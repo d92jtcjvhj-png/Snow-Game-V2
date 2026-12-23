@@ -2138,7 +2138,7 @@ function groundQuat(dt) {
   const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
   const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
   const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
-  anim.slope = -Math.atan(slopeAt(st.phase === 'ground' ? Math.min(view.z, T.zLip) : view.z));   // finché non è in aria la tavola segue la rampa, anche un passo oltre il labbro
+  anim.slope = -Math.atan(slopeAt(st.phase === 'ground' ? Math.min(view.z, T.zLip) : view.z + anim.coast * Math.cos(anim.slope)));   // finché non è in aria la tavola segue la rampa, anche un passo oltre il labbro; a fine corsa conta dove il rider sta ancora scivolando
   const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
   if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
   if (st.switch) q.multiply(quat(AY, Math.PI));
@@ -2663,7 +2663,7 @@ function showResult(r) {
   $('rDiag').className = 'diag ' + (tipped ? 'bad' : offY <= 8 ? 'ok' : offY <= 16 ? 'mid' : 'bad');
   // un solo numero d'errore: quello della tavola. La rotazione si conta attorno all'asse del trick, quindi nei cork la differenza in gradi non è la stessa
   const want = Math.round(r.realDeg - r.offDeg), tilted = Math.abs(Math.abs(r.offDeg) - offY) > 8;
-  $('rDiagTxt').innerHTML = `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${tipped ? ` e inclinata di <b>${lean}°</b>` : swt ? ' (in switch)' : ''}.` + (r.realDeg ? `<br>Hai girato <b>${Math.round(r.realDeg)}°</b>${tilted ? ' attorno all’asse inclinato' : ''}${Math.abs(r.offDeg) <= 8 ? '' : `, ${r.offDeg > 0 ? 'più' : 'meno'} dei ${want}° che servivano`}.` : '');
+  $('rDiagTxt').innerHTML = `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${tipped ? ` e inclinata di <b>${lean}°</b>` : swt ? ' (in switch)' : ''}.` + (r.realDeg ? `<br>Hai girato <b>${Math.round(r.realDeg)}°</b>${tilted ? ' attorno all’asse inclinato' : ''}${Math.abs(r.offDeg) <= 8 ? '' : `, ${r.offDeg > 0 ? 'più' : 'meno'} ${want ? 'dei' : 'degli'} ${want}° che servivano`}.` : '');
   const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessun pop (barra tenuta oltre il labbro)' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
   const where = r.dKnuckle >= 0 ? `${r.dKnuckle.toFixed(1)} m dopo il knuckle` : `${(-r.dKnuckle).toFixed(1)} m prima del knuckle`;
   const rows = [                                         // tre voci corte per riga, due se il testo è lungo

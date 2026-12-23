@@ -22,3 +22,12 @@ Catalogo con la fisica nuova: 655/655 ottenibili, nessuno sotto soglia, finestre
 Unica differenza: Double Cork/Misty 1260 con grab, finestra 0,61 -> 0,29 s perché il gesto migliore ora è sulla linea M.
 `trick.json` ed `extra.json`: gesti con rilascio 0,2 s dopo "Apri ora!"; per 80 voci (10 nomi per grab e lato: Triple 1080, Quad 1440/1620/1800, 5x 1800) la presa lunga non esiste, come prima, e resta il gesto corto del catalogo.
 Misure complete in out/misure/dopo_rotazione (lanciate prima dell'ultima correzione, quella del rollio a terra; dopo ricontrollati 94 trick in m5.json).
+
+## Secondo giro (dopo il verdetto di v-rotazione)
+
+| id | corretto | come | misura prima -> dopo | immagine |
+|---|---|---|---|---|
+| Rilascio dopo il labbro | sì | `airQuatVis`: la pendenza della rampa sfuma in 0,28 s da quando il giro comincia davvero (`anim.spinT`) | `f1c.cjs` 120: nel ritardo 8 su 9 -> 0; resta la rotazione normale a 30 Hz o a passo irregolare | - |
+| MI6 | sì | `placeRider`: `lag` ricalcolato per tutto il tempo in cui la vista non interpola e nel fotogramma dopo | `passo.cjs` stacco: 38 e 102 su 114 -> 0 e 0 (60 e 120 Hz), passo 0,92-1,05 | - |
+| MI1 sporchi | sì | l'appoggio sulla neve si spegne dopo `errD`, quando il corpo ha finito di raddrizzarsi | `sporchi.cjs`: 44 su 69 -> 0 | f5_cmp.png |
+| D6/B3 poca carica | sì | soglia di "almeno un giro" da 330 a 230 gradi stimati | misty/rodeo 360 a caso non capovolti: senza grab 9% -> 0%, col grab 23% -> 3%; 540: 0%. Finestre dei 52 misty del catalogo ed esiti di 12000 gesti identici | - |

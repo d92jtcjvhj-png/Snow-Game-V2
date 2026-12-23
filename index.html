@@ -2330,7 +2330,7 @@ const sightAt = (map, d) => {                            // bontà della vista g
   const e = clamp((Math.asin(clamp(d.y, -1, 1)) / DEG + 75) / 15, 0, 9.999), a = (Math.atan2(d.z, -d.x) / DEG + 360) % 360 / 15, i = Math.floor(e) * 24, j = Math.floor(a) % 24, k = (j + 1) % 24, u = e - Math.floor(e), v = a - Math.floor(a);
   return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
 };
-const VIEWS = []; for (const y of [-.1, .1, .3, .5, .7, .9, 1.1, 1.3]) for (const p of [.16, .26, .36]) VIEWS.push([y, p, 0]);
+const VIEWS = []; for (const y of [-.3, -.1, .1, .3, .5, .7, .9, 1.1, 1.3, 1.5]) for (const p of [.16, .26, .36]) VIEWS.push([y, p, 0]);
 const _eye = V(), _axis = V(), _turn = new THREE.Quaternion(), _board = new THREE.Quaternion();
 // la rotazione in aria è nota (asse fisso e velocità costante durante la presa): serve per sapere dove sarà la tavola fra poco
 function turning() {
@@ -2347,7 +2347,7 @@ const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.a
 function pickStyle(name, now) {
   const sp = view.spin, base = POSES[name].tweak[sp && sp.mode === 'spin' ? sp.tiltType : 'flip'] || NO_TWEAK, rate = turning(); anim.styleYaw = null; if (!rate || sp.mode === 'flip') return base;
   const from = .12, span = horizon(rate, from), dist = cam.view / Math.tan(cam.fov * DEG / 2), tip = V(), w = new THREE.Quaternion(), b0 = anim.q.clone(); let best = -9, out = base;
-  const yaws = [-.1, .1, .3, .5, .7, .9, 1.1, 1.3], eyes = yaws.map((y) => {
+  const yaws = [-.3, -.1, .1, .3, .5, .7, .9, 1.1, 1.3, 1.5], eyes = yaws.map((y) => {
     // il viaggio vero della camera verso quella vista, con la stessa molla e la stessa velocità massima di seekHand
     let aim = (cam.seek || [cam.yaw])[0], yaw = cam.yaw, v = cam.vel.yaw || 0, t = 0; const list = [], h = 1 / 30;
     for (let k = 0; k < 6; k++) {

@@ -2308,7 +2308,8 @@ function bodyPose(dt, t) {
   // andata e ritorno della mano passano al largo delle ginocchia
   for (const i of [0, 1]) { const h = a.hold[i]; h.wide = clamp((h.wide || 0) + (h.w > 0 ? dt / .06 : -dt / .38), 0, 1); if (h.wide) { const k = smooth(0, 1, h.wide); p.hand[i] = p.hand[i].map((v, n) => mix(v, OUTSIDE[n], k)); } }
   // il busto va incontro alla mano con una sola curva continua: la correzione piena si calcola a parte e si dosa. Alla fine della presa resta l'ultima e svanisce, senza rincorrere la mano che si stacca
-  const PULL = ['hx', 'hy', 'hz', 'side', 'fwd']; if (name) { const full = { ...p }; rider.rig.gather(full, [0, 1].map((i) => +(POSES[name].by === i))); PULL.forEach((k, n) => { a.pull[n] = full[k] - p[k]; }); }
+  const PULL = ['hx', 'hy', 'hz', 'side', 'fwd']; if (name !== a.pullOf) { a.pullOf = name; a.pullSoft = a.pullW > 0 ? .45 : 0; } a.pullSoft -= dt;                      // cambio di presa in volo: si passa da una piega all'altra senza salti
+  if (name) { const full = { ...p }, k = a.pullSoft > 0 ? damp(11, dt) : 1; rider.rig.gather(full, [0, 1].map((i) => +(POSES[name].by === i))); PULL.forEach((key, n) => { a.pull[n] += (full[key] - p[key] - a.pull[n]) * k; }); }
   a.pullW = clamp(a.pullW + (name ? dt / .30 : -dt / .34), 0, 1); const pk = smooth(0, 1, a.pullW); PULL.forEach((k, n) => { p[k] += a.pull[n] * pk; });
   applyRig(rider.rig.solve(p));
 }

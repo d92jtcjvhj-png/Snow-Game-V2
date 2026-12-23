@@ -1428,7 +1428,7 @@ async function buildRider(onProgress) {
   const [top, edge] = boardGeo(), deck = new THREE.Mesh(top, rich(toon({ map: boardTexture() }))), rim = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide })), bg = bindingsGeo(), bind = new THREE.Mesh(bg, rich(toon({ vertexColors: true })));
   deck.castShadow = true; deck.receiveShadow = true;
   root.add(mesh, ink, deck, rim, new THREE.Mesh(top, inkMaterial(1)), bind);
-  root.traverse((o) => { o.frustumCulled = false; });
+  root.traverse((o) => { o.frustumCulled = false; o.renderOrder = ORDER.rider; });
   scene.add(root);
 }
 
@@ -1813,9 +1813,9 @@ function buildProps() {
       paint(id, id === 'M' ? 4.6 : 4.2, h, .6, (u, v) => [l.x - u, l.PHYS.groundY(zc + v) + .02, zc + v]);
       paint(id, w, hs, 1, (u, v) => { const z = u0 + u, r = kickRise(l, z), q = v + hs / 2 + r * .12; return [l.x - KICK_W[id] - (1 - q / r) * kickSkirt(l, z) - .03, T.y0 + q + .02, z]; });
     }
-    const g = new THREE.BufferGeometry(), m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const g = new THREE.BufferGeometry(), m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, ...BEHIND }), q = new THREE.Mesh(g, m); q.renderOrder = ORDER.snow;   // prima di onda e scie
     m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a=mix(vColor.a,1.,smoothstep(18.,40.,vFogDepth));\n#include <opaque_fragment>'); };   // da vicino schiarisce: sotto conta il rider
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); scene.add(new THREE.Mesh(g, m)); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); scene.add(q); }
   // manica a vento, pala piantata nella neve, rete arancione
   k.add(rod(.07, 4.6, 6), NAVY, 20.2, TL.y0 + 2.2, TL.zLip - 1); flags.L.push([20.2, TL.y0 + 4.1, TL.zLip - 1, '#ff8a1f', 2.6]);
   { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(19.6, TL.y0 + .12, TL.zLip - 4.5).addScaledVector(ax, t).toArray();
@@ -1892,19 +1892,25 @@ function interpolate(a) {
 
 /* ==================== EFFETTI ==================== */
 const fxScale = { value: 1 };                            // ridotto da solo se il frame rate cala
-// sbuffi di neve pieni, a due toni, con bordo azzurro
+// Ordine di disegno: mondo, poi gli effetti che devono stare DIETRO al rider, poi il rider. Restano nella lista degli opachi (transparent: false)
+// e non scrivono la profondità: la neve e le montagne li nascondono come sempre, ma rider e tavola vengono disegnati dopo e li coprono sempre.
+const BEHIND = { transparent: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+const ORDER = { snow: 1, ring: 2, trail: 3, puffs: 4, rider: 5, front: 6 };
+// sbuffi di neve pieni, a due toni, con bordo azzurro. La nuvola sta dietro al rider e non lo nasconde mai;
+// solo i fiocchi con front: true (piccoli e rasoterra) passano davanti, così la tavola affonda nella neve invece di sembrare incollata sopra.
 const puffs = (() => {
   const N = 420, pos = new Float32Array(N * 3), sz = new Float32Array(N), vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N), s0 = new Float32Array(N), grow = new Float32Array(N), drag = new Float32Array(N), grav = new Float32Array(N);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
   const m = new THREE.ShaderMaterial({
-    uniforms: { h: { value: 800 } },
-    vertexShader: 'attribute float sz;uniform float h;varying float vS;void main(){vec4 q=modelViewMatrix*vec4(position,1.);gl_PointSize=max(0.,sz*h/-q.z);vS=gl_PointSize;gl_Position=sz<=0.?vec4(2.,2.,2.,1.):projectionMatrix*q;}',
+    uniforms: { h: { value: 800 }, side: { value: 1 } }, depthWrite: false,
+    vertexShader: 'attribute float sz;uniform float h,side;varying float vS;void main(){float s=sz*side;vec4 q=modelViewMatrix*vec4(position,1.);gl_PointSize=max(0.,s*h/-q.z);vS=gl_PointSize;gl_Position=s<=0.?vec4(2.,2.,2.,1.):projectionMatrix*q;}',   // sz negativo = fiocco davanti
     fragmentShader: `varying float vS;void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;if(r>1.)discard;float e=1.5/vS;vec3 c=mix(vec3(1.),vec3(.72,.85,1.),smoothstep(-e,e,length(p-vec2(-.07,-.10))-.40));c=mix(c,vec3(.80,.90,1.),smoothstep(-e*2.,e*2.,r-1.+clamp(2.4/vS,.02,.14))*step(length(p-vec2(-.07,-.10)),.40));gl_FragColor=vec4(c,1.);}`,
   });
-  const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); let next = 0;
+  const mf = m.clone(); mf.uniforms = { h: m.uniforms.h, side: { value: -1 } };
+  const F = new Uint8Array(N), P = new THREE.Points(g, m), Q = new THREE.Points(g, mf); P.renderOrder = ORDER.puffs; Q.renderOrder = ORDER.front; for (const o of [P, Q]) { o.frustumCulled = false; scene.add(o); } let next = 0;
   return {
     m,
-    emit(x, y, z, vx, vy, vz, size, t, o = {}) { const i = next; next = (next + 1) % N; const j = i * 3; pos[j] = x; pos[j + 1] = y; pos[j + 2] = z; vel[j] = vx; vel[j + 1] = vy; vel[j + 2] = vz; s0[i] = size; life[i] = max[i] = t; grow[i] = o.grow ?? .8; drag[i] = o.drag ?? 1.6; grav[i] = o.grav ?? 7; },
+    emit(x, y, z, vx, vy, vz, size, t, o = {}) { const i = next; next = (next + 1) % N; const j = i * 3; pos[j] = x; pos[j + 1] = y; pos[j + 2] = z; vel[j] = vx; vel[j + 1] = vy; vel[j + 2] = vz; s0[i] = size; life[i] = max[i] = t; grow[i] = o.grow ?? .8; drag[i] = o.drag ?? 1.6; grav[i] = o.grav ?? 7; F[i] = o.front ? 1 : 0; },
     n(k) { return Math.round(k * fxScale.value); },
     update(dt) {
       for (let i = 0; i < N; i++) {
@@ -1913,7 +1919,7 @@ const puffs = (() => {
         vel[j] *= d; vel[j + 1] = vel[j + 1] * d - grav[i] * dt; vel[j + 2] *= d;
         pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
         if (grav[i] > 0) { const gy = (Math.abs(pos[j]) < 13 ? groundY(pos[j + 2]) : -1e9) + .02; if (pos[j + 1] < gy) { pos[j + 1] = gy; vel[j + 1] = 0; } }
-        sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u));
+        sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u)) * (F[i] ? -1 : 1);
       }
       g.attributes.position.needsUpdate = g.attributes.sz.needsUpdate = true;
     },
@@ -1921,20 +1927,28 @@ const puffs = (() => {
   };
 })();
 
-// scia colorata di punta (gialla) e coda (viola): disegna parabola e rotazione
+// scia colorata di punta (gialla) e coda (viola): disegna parabola e rotazione. Passa sempre dietro al rider e alla tavola (vedi BEHIND);
+// la storia è misurata in secondi, così la scia è lunga uguale a 30, 60 e 120 fotogrammi al secondo.
 const ribbons = (() => {
-  const N = 22, pos = new Float32Array(N * 4 * 3), col = new Float32Array(N * 4 * 3), idx = [], hist = [];
-  const c = [lin('#ffc81a'), lin('#8b4bf5')];
-  for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) for (let e = 0; e < 2; e++) col.set([c[s].r, c[s].g, c[s].b], (s * N * 2 + i * 2 + e) * 3);
+  const N = 26, LIFE = .40, pos = new Float32Array(N * 4 * 3), col = new Float32Array(N * 4 * 4), idx = [], hist = [];
+  const c = [lin('#ffc81a'), lin('#8b4bf5')], solid = (u) => .85 * smooth(0, .10, u) * (1 - smooth(.35, 1, u));   // sfuma dove tocca la tavola e in fondo
+  for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) for (let e = 0; e < 2; e++) col.set([c[s].r, c[s].g, c[s].b, solid(i / (N - 1))], (s * N * 2 + i * 2 + e) * 4);
   for (let s = 0; s < 2; s++) for (let i = 0; i < N - 1; i++) { const a = s * N * 2 + i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.frustumCulled = false; m.visible = false; scene.add(m);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, ...BEHIND })); m.frustumCulled = false; m.visible = false; m.renderOrder = ORDER.trail; scene.add(m);
   const a = V(), b = V();
   return {
-    update(on, mat) {
-      if (on) { const h = []; for (const s of [1, -1]) h.push(V(0, boardRise(.74) + .01, s * .76).applyMatrix4(mat), V(0, boardRise(.5) + .01, s * .50).applyMatrix4(mat)); hist.unshift(h); if (hist.length > N) hist.pop(); } else if (hist.length) hist.length = Math.max(0, hist.length - 3);
+    update(on, mat, dt) {
+      for (const h of hist) h.age += on ? dt : dt * 3;   // dopo l'atterraggio si ritira in fretta
+      if (on) { const p = []; for (const s of [1, -1]) p.push(V(0, boardRise(.74) + .01, s * .76).applyMatrix4(mat), V(0, boardRise(.6) + .01, s * .61).applyMatrix4(mat)); hist.unshift({ age: 0, p }); }
+      while (hist.length > 2 && hist.at(-2).age > LIFE || hist.length && !on && hist.at(-1).age > LIFE) hist.pop();
       m.visible = hist.length > 2; if (!m.visible) return;
-      for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) { const k = Math.min(i, hist.length - 1), h = hist[k], u = i / (N - 1), t = 1 - u; a.copy(h[s * 2]); b.copy(h[s * 2 + 1]).lerp(a, 1 - t * t); a.toArray(pos, (s * N * 2 + i * 2) * 3); b.toArray(pos, (s * N * 2 + i * 2 + 1) * 3); }
+      const from = hist[0].age, span = Math.min(LIFE, hist.at(-1).age) - from;
+      for (let i = 0, k = 0; i < N; i++) {
+        const u = i / (N - 1), t = from + u * span; while (k < hist.length - 2 && hist[k + 1].age < t) k++;
+        const h = hist[k], n = hist[k + 1], f = clamp((t - h.age) / Math.max(1e-4, n.age - h.age), 0, 1);
+        for (let s = 0; s < 2; s++) { a.copy(h.p[s * 2]).lerp(n.p[s * 2], f); b.copy(h.p[s * 2 + 1]).lerp(n.p[s * 2 + 1], f).lerp(a, u * u * .85); a.toArray(pos, (s * N * 2 + i * 2) * 3); b.toArray(pos, (s * N * 2 + i * 2 + 1) * 3); }
+      }
       g.attributes.position.needsUpdate = true;
     },
     clear() { hist.length = 0; m.visible = false; },
@@ -1947,10 +1961,10 @@ const tracks = (() => {
     const pos = new Float32Array(N * 6), uv = new Float32Array(N * 4), idx = []; for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.setDrawRange(0, 0);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: { k: { value: 1 } },
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: { k: { value: 1 } },
       vertexShader: 'varying vec2 u;varying float d;void main(){u=uv;vec4 q=modelViewMatrix*vec4(position,1.);d=-q.z;gl_Position=projectionMatrix*q;}',
       fragmentShader: 'varying vec2 u;varying float d;uniform float k;void main(){float a=abs(u.x),f=fwidth(u.x);vec3 c=mix(vec3(.70,.83,.99),vec3(.52,.70,.96),smoothstep(.45-f,.45+f,u.x));c=mix(c,vec3(1.),smoothstep(1.-f*1.5,1.,a));float w=k*step(.5,u.y)*(1.-smoothstep(60.,260.,d)*.7);gl_FragColor=vec4(mix(vec3(1.),c,w),1.);}',
-    })); m.frustumCulled = false; scene.add(m); return { g, m, pos, uv, n: 0 };
+    })); m.frustumCulled = false; m.renderOrder = ORDER.snow; scene.add(m); return { g, m, pos, uv, n: 0 };
   };
   let cur = make(), old = make(), lx = 0, lz = -1e9, on = false;
   return {
@@ -1964,14 +1978,18 @@ const tracks = (() => {
   };
 })();
 
-// scie di velocità
+// linee di velocità: tutto intorno al rider tranne nel settore fra lui e la camera, dove gli righerebbero il corpo
 const streaks = (() => {
-  const N = 18, m = new THREE.InstancedMesh(box(.03, .03, 1), new THREE.MeshBasicMaterial({ color: '#a5cbff', transparent: true, opacity: .8, fog: false, depthWrite: false }), N); m.frustumCulled = false; scene.add(m);
-  const D = Array.from({ length: N }, () => ({ a: rnd() * 6.283, r: 1.7 + rnd() * 3.6, o: rnd(), k: .8 + rnd() * .7 })), dir = V(), u = V(), w = V();
+  const N = 18, m = new THREE.InstancedMesh(box(.03, .03, 1), new THREE.MeshBasicMaterial({ color: '#a5cbff', opacity: .8, fog: false, ...BEHIND }), N); m.frustumCulled = false; m.renderOrder = ORDER.trail; scene.add(m);
+  const D = Array.from({ length: N }, () => ({ a: rnd() * 6.283, r: 1.7 + rnd() * 3.6, o: rnd(), k: .8 + rnd() * .7 })), dir = V(), u = V(), w = V(), eye = V();
   return { update(p, vel, dt) {
     const sp = vel.length(), k = calm() ? 0 : smooth(9.5, 17, sp) * (fxScale.value > .5 ? 1 : .6); m.visible = k > .02; if (!m.visible) return;
     dir.copy(vel).normalize(); u.crossVectors(dir, AX).normalize(); w.crossVectors(dir, u); _o.quaternion.setFromUnitVectors(AZ, dir);
-    D.forEach((d, i) => { d.o -= sp * dt * d.k / 22; if (d.o < 0) { d.o += 1; d.a = rnd() * 6.283; d.r = 1.7 + rnd() * 3.6; } const s = (d.o - .5) * 22, e = Math.sin(d.o * Math.PI), up = Math.sin(d.a) * d.r; _o.position.copy(p).addScaledVector(dir, s).addScaledVector(u, -Math.abs(up)).addScaledVector(w, Math.cos(d.a) * d.r); _o.position.y += 1.0; _o.scale.set(e, e, (.6 + 1.7 * k) * e * (i / N < k ? 1 : 0)); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix); });
+    eye.copy(camera.position).sub(p); const cu = eye.dot(u), cw = eye.dot(w), cl = Math.hypot(cu, cw) || 1, toEye = (a) => (-Math.abs(Math.sin(a)) * cu + Math.cos(a) * cw) / cl;   // 1 = proprio verso la camera
+    D.forEach((d, i) => {
+      d.o -= sp * dt * d.k / 22; if (d.o < 0) { d.o += 1; d.a = rnd() * 6.283; d.r = 1.7 + rnd() * 3.6; if (toEye(d.a) > .1) d.a = Math.PI - d.a; }   // rinasce dal lato opposto
+      const s = (d.o - .5) * 22, e = Math.sin(d.o * Math.PI) * smooth(.45, .15, toEye(d.a)); _o.position.copy(p).addScaledVector(dir, s).addScaledVector(u, -Math.abs(Math.sin(d.a)) * d.r).addScaledVector(w, Math.cos(d.a) * d.r); _o.position.y += 1.0; _o.scale.set(e, e, (.6 + 1.7 * k) * e * (i / N < k ? 1 : 0)); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix);
+    });
     m.instanceMatrix.needsUpdate = true;
   } };
 })();
@@ -1979,9 +1997,9 @@ const streaks = (() => {
 // cerchio dell'atterraggio previsto (indicatore) e onda d'urto all'impatto
 const ring = (() => {
   const geo = (a, b) => { const g = new THREE.RingGeometry(a, b, 40); g.rotateX(-Math.PI / 2); return g; };
-  const G = new THREE.Group(), o = { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, transparent: true, fog: false };
-  const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = 1; fill.renderOrder = 2; G.add(ink, fill); G.visible = false; scene.add(G);
-  const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = 1; scene.add(wave); let wt = 9;
+  const G = new THREE.Group(), o = { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, fog: false, ...BEHIND };
+  const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = ORDER.ring; fill.renderOrder = ORDER.ring + .1; G.add(ink, fill); G.visible = false; scene.add(G);
+  const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = ORDER.ring; scene.add(wave); let wt = 9;
   return {
     predict(p) { G.visible = !!p; if (!p) return; G.position.set(p.x, p.y + .03, p.z); G.rotation.set(-Math.atan(slopeAt(p.z)), 0, 0); G.scale.setScalar(clamp(camera.position.distanceTo(G.position) / 20, 1, 1.6)); fill.material.color.set(p.efh < 1.5 ? '#22c487' : p.efh < 2.5 ? '#ffa726' : '#e8452c'); },
     hit(z, x) { wt = 0; wave.position.set(x, groundY(z) + .04, z); wave.rotation.set(-Math.atan(slopeAt(z)), 0, 0); },
@@ -1999,11 +2017,16 @@ const flakes = (() => {
 let smokeT = 0;
 function chimney(dt) { smokeT -= dt; if (smokeT > 0 || calm() || Math.abs(camera.position.z - 130) > 60) return; smokeT = .34 / fxScale.value; puffs.emit(24.6 + EX, heightAt(23.5 + EX, 130) + 7.0, 132.1, .3 + rnd() * .3, 1.2, .5, .55 + rnd() * .3, 2.6, { grow: 1.9, grav: 0, drag: .3 }); }
 
+// orlo di fiocchi davanti alla lamina, dal lato della camera: bassi (salgono al massimo di una spanna), coprono solo la soletta
+const lipPuff = (x, z, k, sp) => { for (let i = 0; i < puffs.n(k); i++) { const d = (Math.random() - .5) * 1.7, zz = z + d; puffs.emit(x - .12 - Math.random() * .16, groundY(zz) + .03, zz, -.3 - Math.random() * 1.3, .35 + Math.random() * .75 + slopeAt(zz) * sp * .7, sp * (.62 + Math.random() * .2), .07 + Math.random() * .09, .22 + Math.random() * .26, { grow: .5, grav: 9, front: true }); } };
 const landingPuff = (x, z, I, crash) => {                // nuvola proporzionata all'impatto
-  const y = groundY(z), sl = slopeAt(z), sp = view.s, n = puffs.n(22 + 88 * I);
+  const y = groundY(z), sl = slopeAt(z), sp = view.s, n = puffs.n(22 + 88 * I); lipPuff(x, z, crash ? 6 : 9 + 14 * I, sp);
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random(), v = (1.2 + 5 * I) * (.35 + r), f = sp * (.30 + .30 * Math.random()); puffs.emit(x + Math.cos(a) * .6, y + .1, z + Math.sin(a) * .8, Math.cos(a) * v, .5 + Math.random() * (1.2 + 3.2 * I) + sl * f, Math.sin(a) * v * .7 + f, .12 + Math.random() ** 2 * (.24 + .42 * I), .5 + Math.random() * (.4 + .55 * I), { grow: .7 + .5 * I, grav: 6.5, drag: 1.9 }); }
 };
-const popPuff = (x, z, q) => { const y = groundY(Math.min(z, T.zLip)); for (let i = 0; i < puffs.n(14 + 26 * q); i++) puffs.emit(x + (Math.random() - .5) * 1.3, y + .08, z - Math.random() * 1.2, (Math.random() - .5) * 3.4, .8 + Math.random() * 3.2, view.s * (.25 + Math.random() * .35), .14 + Math.random() * .30, .45 + Math.random() * .4); };
+const popPuff = (x, z, q) => {                           // dal kicker una bella nuvola; nel piccolo ollie in rincorsa uno sbuffo più basso del salto
+  const big = !!st.takeoff?.onKicker, k = big ? 1 : .42, y = groundY(Math.min(z, T.zLip));
+  for (let i = 0; i < puffs.n((14 + 26 * q) * (big ? 1 : .55)); i++) puffs.emit(x + (Math.random() - .5) * 1.3, y + .08, z - Math.random() * 1.2, (Math.random() - .5) * 3.4 * k, (.8 + Math.random() * 3.2) * k, view.s * (.25 + Math.random() * .35), (.14 + Math.random() * .30) * (big ? 1 : .55), .45 + Math.random() * .4 * k);
+};
 
 /* ==================== ANIMAZIONE DEL RIDER ==================== */
 const flat = (p) => [p.hx, p.hy, p.hz, p.pYaw, p.fwd, p.side, p.tw, 0, 0, ...p.hand[0], ...p.hand[1], ...p.pole[0], ...p.pole[1], ...p.knee];
@@ -2176,10 +2199,10 @@ function bodyPose(dt, t) {
 function groundFx(dt, z, x, y) {
   const a = anim, onSnow = a.phase !== 'air' && a.drop <= 0;
   const f = V(0, 0, 1).applyQuaternion(a.q), yaw = Math.atan2(f.x, f.z); if (started || a.coast) tracks.add(x, z, a.phase === 'crash' ? .9 : yaw, onSnow);
-  ribbons.update(a.phase === 'air' && view.airT > .06 && st.phase === 'air', rider.root.matrixWorld);
+  ribbons.update(a.phase === 'air' && view.airT > .06 && st.phase === 'air', rider.root.matrixWorld, dt);
   if (!started && !a.coast) return;
   const sp = st.phase === 'done' ? a.coastV : view.s, side = Math.abs(Math.sin(yaw)); if (!onSnow || sp < 1.5) return;
-  a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 45 : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
+  a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 50 * smooth(1.5, 8, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
   while (a.puffed > 1) {                                // spruzzo: frenata sui talloni, spigolo in curva, scia a tutta velocità
     a.puffed--; const k = (Math.random() - .5) * 1.7, bx = x + k * Math.sin(yaw), bz = z + k * Math.cos(yaw), R = Math.random;
     if (st.phase === 'ground' && a.brake > .3) puffs.emit(bx, groundY(bz) + .05, bz + .45, .5 + (R() - .4) * 2.2, .5 + R() * (.8 + sp * .13), sp * (.95 + R() * .45) + 1.6, .10 + R() * .24, .4 + R() * .4, { grow: 1.1 });

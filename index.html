@@ -398,7 +398,6 @@ const makeSIM = (PHYS, tune) => {
     const p = qMul(qMul(q, [v[0], v[1], v[2], 0]), qInv(q));
     return [p[0], p[1], p[2]];
   }
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sgn = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
@@ -408,8 +407,8 @@ const makeSIM = (PHYS, tune) => {
     T_NOM: 2.2,          // s, airtime of the sweet-spot jump: charge is "dosed" for this
     MAXDEG: 1440,        // full bar
     DEAD: 0.1,           // bar dead zone (straight air)
-    SPIN_MAX: 620,       // deg/s at 100% charge in the compact pose (~1440 on the sweet-spot jump)
-    FLIP_MAX: 320,       // deg/s at 100% stick with no spin (~double flip)
+    SPIN_MAX: 565,       // deg/s at 100% charge in the compact pose. A fondo scala senza grab si finisce apposta a metà fra due multipli di 180: serve gestirla
+    FLIP_MAX: 400,       // deg/s at 100% stick with no spin (doppio sulla M, triplo sulla L, con un po' di margine)
     AXIS_DEAD: 0.2,
     BRAKE: 7,            // m/s^2 extra deceleration while braking
     POP: 1.2,            // m/s, perfect pop (field data: up to ~1.2)
@@ -421,8 +420,17 @@ const makeSIM = (PHYS, tune) => {
     SHOULDER_CAP: 720,   // degrees the shoulders alone can drive
     CARVE_CAP: 1300,     // extra degrees from a full carve in the same direction
     SMALL_BONUS: 180,    // a strong carve can push a small spin up by this much
-    TUCK: 1.2, COMPACT: 1.05, OPEN: 0.85,   // spin-rate factors by pose
-    LEVEL_RATE: 130,     // deg/s: opening levels the cork axis
+    TUCK: 1.25, COMPACT: 1.05, OPEN: 0.8,   // spin-rate factors by pose
+    LEVEL_RATE: 150,     // deg/s: opening levels the cork axis
+    LEVEL_FREE: 8,       // gradi/s: chi non ha preso il grab resta inclinato dopo l'apice e si raddrizza solo in tempo per atterrare
+    AIM: 26,             // gradi/s: quanto il rider aperto può ritoccare la rotazione per arrivare in linea
+    AIM_FAST: 10,        // lo stesso a FAST gradi/s o più: chi gira forte vede peggio l'atterraggio
+    SLOW: 250, FAST: 500, // gradi/s: fra questi due valori la rotazione passa da lenta a veloce
+    YAW_TOL: 40, YAW_FAST: 24,   // gradi: oltre questo errore di tavola si cade (arrivando lenti, arrivando veloci)
+    AIM_FLIP: 0.5,       // quota di ritocco nei flip: a testa in giù si vede meno
+    AIM_FREE: 10,        // gradi: sotto questo errore non corregge, la precisione resta di chi gioca
+    AIM_CUT: 0.65,       // quota dell'errore oltre AIM_FREE che prova a togliere
+    AIM_ACC: 150,        // gradi/s^2: il ritocco entra e esce senza scatti
     BRAKE_RATE: 260,     // deg/s max torso brake
     PARK_MAX: 180,       // deg of rotation the torso can "park"
     PARK_RET: 300,       // deg/s release of parked rotation
@@ -430,6 +438,8 @@ const makeSIM = (PHYS, tune) => {
     START_Z: 75,            // run-in start: natural lip speed ~50 km/h (sweet spot), brake to fine-tune
     LANE_LOCK: 114,         // m: oltre questo punto la linea non si cambia più
     LANE_W: 2.4,            // rad/s, prontezza dello spostamento laterale
+    REACT: 0.18,            // s: tempo di reazione contato da openHint()
+    BIGGER: '',             // nome della linea con più aria, per i consigli
     ...tune,
   };
 
@@ -441,6 +451,7 @@ const makeSIM = (PHYS, tune) => {
       barWasHeld: false, barOff: 0, crouch: 0,
       launchedHeld: false, airT: 0, apex: false, maxY: -1e9, takeoffZ: 0,
       spin: null, inv: 0, wasInv: false,
+      aim: 0, aimTo: null, tLeft: 0,
       grabbing: false, everGrabbed: false, opened: false, grabTimes: {}, curGrab: null, switch: false,
       takeoff: null, result: null, endT: 0, assist: assist || {},
       lastRelease: null,
@@ -524,7 +535,7 @@ const makeSIM = (PHYS, tune) => {
     st.vy = st.vz * sl;
     st.vz += (-sl / n) * pop; st.vy += (1 / n) * pop;
     // takeoff off the heading: you fly on that angle and the pop suffers
-    st.phase = 'air'; st.airT = 0; st.apex = false; st.maxY = st.y; st.takeoffZ = st.z;
+    st.phase = 'air'; st.airT = 0; st.apex = false; st.aim = st.tLeft = 0; st.aimTo = null; st.maxY = st.y; st.takeoffZ = st.z;
     st.takeoff = { sw: !!st.switch, speed: st.s, popQ: q, psi: st.psi, pop, onKicker: PHYS.onKicker(st.z) || st.z >= T.zLip - 0.01 };
     st.flight = flightTimes(st);
     st.launchedHeld = !!keepHeld;
@@ -611,6 +622,73 @@ const makeSIM = (PHYS, tune) => {
     st.barWasHeld = held;
   }
 
+  // ---- l'occhio sull'atterraggio ----
+  // Da aperti il rider vede dove finirebbe e ritocca un po' la rotazione. Non è un pilota automatico: toglie solo una parte
+  // dell'errore e solo a AIM gradi/s, quindi chi apre tardi ha poco tempo per correggere e la finestra si stringe da sola.
+  const turned = (sp) => Math.abs(sp.mode === 'flip' ? sp.theta : sp.phi), lap = (sp) => (sp.mode === 'flip' ? 360 : 180);
+  // secondi all'atterraggio restando aperti: stessa integrazione del volo. Con fine = true toglie la frazione dell'ultimo passo, così da un fotogramma all'altro non saltella
+  function timeLeft(st, dt, fine) {
+    let { y, z, vx, vy, vz } = st, t = 0, h = y - groundY(z); const k = dragK('open');
+    while (t < 9) {
+      const v = Math.hypot(vx, vy, vz), h0 = h;
+      vx -= k * v * vx * dt; vz -= k * v * vz * dt; vy -= (g + k * v * vy) * dt;
+      y += vy * dt; z += vz * dt; t += dt; h = y - groundY(z);
+      if (h <= 0) return fine && h0 > 0 ? t + dt * h / (h0 - h) : t;
+    }
+    return t;
+  }
+  const quick = (rate) => clamp((rate - CFG.SLOW) / (CFG.FAST - CFG.SLOW), 0, 1);
+  const aimMax = (sp) => (CFG.AIM + (CFG.AIM_FAST - CFG.AIM) * quick(sp.omega)) * (sp.mode === 'flip' ? CFG.AIM_FLIP : 1);
+  // errore che resta dopo il ritocco, partendo da e gradi con tl secondi davanti
+  function leftover(e, tl, top) {
+    const a = Math.abs(e), up = top / CFG.AIM_ACC, reach = tl > up ? top * (tl - up / 2) : CFG.AIM_ACC * tl * tl / 2;
+    return a <= CFG.AIM_FREE ? e : sgn(e) * (a - Math.min((a - CFG.AIM_FREE) * CFG.AIM_CUT, reach));
+  }
+  // come finirebbe il salto lasciando il grab fra `wait` secondi (tl = secondi all'atterraggio)
+  function forecast(st, wait, tl) {
+    const sp = st.spin, left = Math.max(0, tl - wait), L = lap(sp);
+    const a = turned(sp) + sp.omega * (CFG.TUCK * (tl - left) + CFG.OPEN * left) + Math.min(sp.parked, CFG.PARK_RET * tl), near = Math.round(a / L) * L;
+    const rest = leftover(a - near, left, aimMax(sp));
+    return { end: near + rest, tilt: Math.max(0, sp.tilt - CFG.LEVEL_RATE * left) };
+  }
+  // più si arriva girando forte, più la tavola deve essere dritta: chi si apre in tempo ha più margine
+  const yawLimit = (sp, shut) => CFG.YAW_TOL + (CFG.YAW_FAST - CFG.YAW_TOL) * (sp && sp.mode === 'spin' ? quick(sp.omega * (shut ? CFG.TUCK : CFG.OPEN)) : 0);
+  // Dice se lasciando il grab adesso, contando il tempo di reazione, si atterra dritti e livellati. Non tocca lo stato.
+  // 'now' = adesso; 'soon' = fra un attimo; 'wait' = tieni ancora; 'late' = da qui non si chiude più.
+  // Se un atterraggio pulito non è più possibile, 'now' segna il momento meno peggio.
+  function openHint(st) {
+    if (st.phase !== 'air' || !st.spin) return 'wait';
+    const sp = st.spin, tl = timeLeft(st, 1 / 120, true), lim = yawLimit(sp), side = sp.dir;
+    if (sp.mode === 'none') return st.apex && tl < 0.9 ? 'now' : 'wait';
+    const cost = (wait) => {                           // fino a 1 = pulito, 9 = caduta
+      const f = forecast(st, wait, tl), e = errors(airQuat({ spin: { ...sp, phi: side * f.end, theta: side * f.end, tilt: f.tilt } }), [0, 0, 1]);
+      return e.errYaw > lim || e.errTilt > 38 ? 9 : Math.max(e.errYaw / 16, e.errTilt / 18);
+    };
+    const now = cost(CFG.REACT); let best = 9, at = 9, from = CFG.REACT;
+    if (now <= 1) {
+      // quanto dura l'occasione, contando da quando si può vedere (dopo l'apice): i lampi sotto 0,15 s si saltano, se più avanti c'è di meglio
+      const reach = (side, max) => { let lo = 0, hi = max; if (cost(CFG.REACT + side * max) <= 1) return max; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (cost(CFG.REACT + side * m) <= 1) lo = m; else hi = m; } return lo; };
+      const ahead = reach(1, 0.15);
+      if (st.apex && ahead + reach(-1, Math.min(0.15, -st.vy / g)) >= 0.15) return 'now';
+      from += ahead;
+    }
+    // istanti di prova fissi nel tempo di volo: da un fotogramma all'altro il confronto non cambia idea
+    for (let w = Math.ceil((st.airT + from) / 0.04 + 0.5) * 0.04 - st.airT; w < tl; w += 0.04) { const c = cost(w); if (c < best) { best = c; at = w; if (c <= 1) break; } }
+    if (now < 9 && best > 1 && now <= best + 0.02) return st.apex ? 'now' : 'soon';
+    return best === 9 ? 'late' : at - CFG.REACT < 0.35 ? 'soon' : 'wait';
+  }
+  // ritocco di velocità (gradi/s) in questo passo
+  function aimRate(st, free, dt) {
+    const sp = st.spin; let want = 0;
+    if (!free) st.aimTo = null;                        // chiuso nel grab, o col pollice sulla barra, comanda chi gioca
+    else {
+      if (st.aimTo === null) st.aimTo = forecast(st, 0, st.tLeft).end;
+      const tl = Math.max(st.tLeft, 0.1), top = aimMax(sp);
+      want = clamp((st.aimTo - turned(sp) - Math.min(sp.parked, CFG.PARK_RET * tl)) / tl - sp.omega * CFG.OPEN, -top, top);
+    }
+    return (st.aim += clamp(want - st.aim, -CFG.AIM_ACC * dt, CFG.AIM_ACC * dt));
+  }
+
   // the spin builds up over the first moments after the lip (shoulders lead, board follows), no jerk
   function rampIn(t) { const u = Math.min(1, t / 0.28); return 0.3 + 0.7 * u * u * (3 - 2 * u); }
   function stepAir(st, inp, dt, held, released) {
@@ -636,6 +714,8 @@ const makeSIM = (PHYS, tune) => {
     }
     st.grabbing = grabbing;
     if (!st.apex && st.vy <= 0) { st.apex = true; if (!st.everGrabbed) st.opened = true; }
+    const open = st.opened && !grabbing;
+    st.tLeft = !open ? 0 : st.tLeft > 0 ? st.tLeft - dt : timeLeft(st, dt);
     const pose = grabbing ? 'tuck' : st.opened ? 'open' : 'normal';
     const pf = grabbing ? CFG.TUCK : st.opened ? CFG.OPEN : CFG.COMPACT;
     st.crouch = grabbing ? 1 : st.opened ? 0 : 0.6;
@@ -648,9 +728,10 @@ const makeSIM = (PHYS, tune) => {
 
     // rotation
     const b = held ? st.barOff : 0;
+    const fix = s2.mode === 'none' ? 0 : aimRate(st, open && !held, dt);
     if (s2.mode === 'spin') {
-      if (st.opened && !grabbing) s2.tilt = Math.max(0, s2.tilt - CFG.LEVEL_RATE * dt);
-      let w = s2.omega * pf * rampIn(st.airT);
+      if (open) s2.tilt = Math.max(0, s2.tilt - (st.everGrabbed || st.tLeft < s2.tilt / CFG.LEVEL_RATE + 0.03 ? CFG.LEVEL_RATE : CFG.LEVEL_FREE) * dt);
+      let w = s2.omega * pf * rampIn(st.airT) + fix;
       const opposite = held && sgn(b) === -s2.dir && Math.abs(b) > 0.08;
       if (held && !opposite) w *= 1 + 0.15 * Math.abs(b);
       let adv = w * dt;
@@ -664,7 +745,7 @@ const makeSIM = (PHYS, tune) => {
       }
       s2.phi += s2.dir * adv;
     } else if (s2.mode === 'flip') {
-      s2.theta += s2.dir * s2.omega * pf * rampIn(st.airT) * dt;
+      s2.theta += s2.dir * (s2.omega * pf * rampIn(st.airT) + fix) * dt;
     } else {
       const target = held ? -b * 85 : 0;
       const d = target - s2.shifty;
@@ -679,6 +760,8 @@ const makeSIM = (PHYS, tune) => {
     if (st.y <= groundY(st.z) && st.airT > 0.05) land(st);
   }
 
+  // inversioni vere del trick: conta solo quelle finite (chi cade a testa in giù non ha chiuso l'ultima), al massimo una ogni 360°
+  function inversions(st, deg) { return Math.min(st.inv - (st.wasInv ? 1 : 0), Math.max(1, Math.floor(deg / 360))); }
   function trickName(st) {
     const sp = st.spin, parts = [];
     let grab = null, best = 0;
@@ -694,7 +777,7 @@ const makeSIM = (PHYS, tune) => {
       parts.push(sw ? (sp.dir > 0 ? 'Cab' : 'Switch Backside') : (sp.dir > 0 ? 'Frontside' : 'Backside'));
       if (sp.tiltType !== 'flat') {
         const nm = { cork: 'Cork', rodeo: 'Rodeo', misty: 'Misty', underflip: 'Underflip' }[sp.tiltType];
-        parts.push(mult(st.inv) + nm);
+        parts.push(mult(inversions(st, deg)) + nm);
       }
       parts.push(String(deg || 0));
     } else if (sp.mode === 'flip') {
@@ -707,58 +790,68 @@ const makeSIM = (PHYS, tune) => {
     return { name: parts.join(' ').replace(/\s+/g, ' ').trim(), grab, grabTime: best, deg };
   }
 
+  // Errori d'atterraggio. La tavola segue la pendenza con le gambe, quindi l'angolo si misura in pianta: è lo stesso che mostra la bussola
+  // (proiettato sulla neve ripida, 18° di rotazione mancante diventavano 31°). L'inclinazione è quella del corpo rispetto alla verticale.
+  // yawSigned va da -180 a 180: oltre 90 si atterra in switch.
+  function errors(q, h) {
+    const f = qRot(q, [0, 0, 1]), u = qRot(q, [0, 1, 0]);
+    const yawSigned = Math.atan2(h[2] * f[0] - h[0] * f[2], h[0] * f[0] + h[2] * f[2]) / DEG, a = Math.abs(yawSigned);
+    return { yawSigned, errYaw: Math.min(a, 180 - a), errTilt: Math.acos(clamp(u[1], -1, 1)) / DEG };
+  }
   function land(st) {
-    const sl = slopeAt(st.z), nn = Math.hypot(1, sl);
-    const n = [0, 1 / nn, -sl / nn];
+    const sl = slopeAt(st.z);
     const h = norm([st.vx, 0, st.vz]);
     const tW = norm([h[0], sl * h[2], h[2]]);
-    const q = worldQuat(st);
-    const fW = qRot(q, [0, 0, 1]), uW = qRot(q, [0, 1, 0]);
-    const fn = dot(fW, n);
-    const fp = norm([fW[0] - n[0] * fn, fW[1] - n[1] * fn, fW[2] - n[2] * fn]);
-    const fd = dot(fp, tW);
-    const errYaw = Math.acos(clamp(Math.abs(fd), 0, 1)) / DEG;
-    // body tilt vs gravity (the board pitches to the slope through the legs)
-    const errTilt = Math.acos(clamp(uW[1], -1, 1)) / DEG;
+    const { errYaw, errTilt, yawSigned } = errors(worldQuat(st), h);
     const H = efh(st.vx, st.vy, st.vz, st.z);
     const tol = st.assist.tolerance ? 1.7 : 1;
     const sp = st.spin;
-    let under = null, offDeg = 0;
-    if (sp && sp.mode === 'spin') {
-      const a = Math.abs(sp.phi), nearest = Math.round(a / 180) * 180;
+    const yawTol = tol * yawLimit(sp, st.grabbing), flip = !!sp && sp.mode === 'flip';
+    let under = null, offDeg = 0, nearest = 0;
+    if (sp && sp.mode !== 'none') {
+      const a = turned(sp), L = lap(sp); nearest = Math.max(flip ? L : 0, Math.round(a / L) * L);
       under = a < nearest ? 'corto' : a > nearest ? 'lungo' : null; offDeg = a - nearest;
     }
-    // signed board angle vs travel on the slope (for the result diagram); fd<0 = switch
-    const cr = [tW[1] * fp[2] - tW[2] * fp[1], tW[2] * fp[0] - tW[0] * fp[2], tW[0] * fp[1] - tW[1] * fp[0]];
-    let yawSigned = Math.atan2(dot(cr, n), fd) / DEG;
     let quality, note = '';
     const dK = st.z - T.zKnuckle;
-    if (errTilt > 60 || errYaw > 40 * tol || errTilt > 38 * tol || H > 4.2 * tol) quality = 'crash';
+    if (errTilt > 60 || errYaw > yawTol || errTilt > 38 * tol || H > 4.2 * tol) quality = 'crash';
     else if (errYaw <= 8 * tol && errTilt <= 10 * tol && H <= 1.5 * tol) quality = 'perfect';
     else if (errYaw <= 16 * tol && errTilt <= 18 * tol && H <= 2.5 * tol) quality = 'clean';
     else quality = 'sketchy';
     if (quality === 'crash') {
-      if (errTilt > 60) note = 'Atterri capovolto o ancora inclinato';
-      else if (errYaw > 40 * tol) note = under === 'corto' ? 'Rotazione troppo corta' : 'Rotazione troppo lunga';
+      if (flip && errTilt > 38 * tol) note = under === 'corto' ? 'Flip non chiuso' : 'Flip troppo lungo';
+      else if (errTilt > 60) note = 'Atterri capovolto o ancora inclinato';
+      else if (errYaw > yawTol) note = !under ? 'Tavola di traverso' : under === 'corto' ? 'Rotazione troppo corta' : 'Rotazione troppo lunga';
       else if (errTilt > 38 * tol) note = 'Asse non livellato: lascia il grab prima';
       else note = dK < 0 ? 'Troppo corto: atterri sul tavolo' : 'Troppo lungo: impatto troppo duro';
     } else if (quality === 'sketchy') {
-      if (errYaw > 16 * tol) note = under === 'corto' ? 'Corto di rotazione: atterri sullo spigolo e scivoli' : 'Un po’ lungo di rotazione';
-      else if (errTilt > 18 * tol) note = 'Asse ancora inclinato';
+      if (errYaw > 16 * tol) note = !under ? 'Tavola di traverso' : under === 'corto' ? 'Corto di rotazione: atterri sullo spigolo e scivoli' : 'Un po’ lungo di rotazione';
+      else if (errTilt > 18 * tol) note = flip ? (under === 'corto' ? 'Flip un po’ corto' : 'Flip un po’ lungo') : 'Asse ancora inclinato';
       else note = dK < 0 ? 'Corto: atterri vicino al knuckle' : 'Lungo: atterraggio duro';
     } else if (quality === 'clean') note = 'Atterraggio pulito';
     else note = 'Nello sweet spot, dritto e livellato';
     let tip = '';
-    if (errYaw > 8 * tol && under) tip = under === 'lungo' ? 'Hai girato troppo: lascia il grab un po’ prima (o carica meno).' : 'Non hai chiuso la rotazione: tieni il grab un po’ di più (o carica di più).';
-    else if (errTilt > 10 * tol) tip = 'Eri ancora inclinato: lascia il grab prima, aprirti raddrizza l’asse.';
+    if (errYaw > 8 * tol || errTilt > 10 * tol) {
+      const bad = quality === 'crash' || quality === 'sketchy', short = under === 'corto', turn = flip || (errYaw > 8 * tol && errTilt <= 38 * tol);
+      const more = flip ? 'dai più levetta' : 'carica di più', less = flip ? 'dai meno levetta' : 'carica meno', lower = nearest - lap(sp);
+      const big = nearest >= (flip ? 1080 : 1260) && (flip ? sp.axisPct : sp.power) > 0.85;   // trick grande tentato quasi a fondo scala
+      if (sp.mode === 'none') tip = 'Tavola di traverso: lascia la barra prima di atterrare, così torna dritta.';
+      else if (!bad) tip = short ? `Per il perfetto mancava qualche grado: ${st.everGrabbed ? 'tieni il grab un attimo in più' : more + ', ma di poco'}.` : turn ? `Per il perfetto c’era qualche grado di troppo: ${st.everGrabbed ? 'lascia il grab un attimo prima' : less + ', ma di poco'}.` : 'Per il perfetto lascia il grab un attimo prima: aprirti raddrizza l’asse.';
+      else if (CFG.BIGGER && big && (short || !turn)) tip = `Qui l’aria è poca per un trick così: sulla linea ${CFG.BIGGER} resti in volo un secondo in più.`;
+      else if (st.grabbing && short && turn) tip = `Eri ancora chiuso nel grab e non bastava: ${more}${lower > 0 ? `, oppure apriti prima e chiudi ${flip ? 'un giro in meno' : `il ${lower}`}` : ''}.`;
+      else if (st.grabbing) tip = 'Sei atterrato ancora chiuso nel grab: lascialo prima, così rallenti e ti raddrizzi.';
+      else if (!turn) tip = 'Eri ancora inclinato: lascia il grab prima, aprirti raddrizza l’asse.';
+      else if (!st.everGrabbed) tip = short ? `Non hai chiuso la rotazione: ${more} o prendi un grab, chiuso giri più veloce.` : `Hai girato troppo: ${less}${flip ? '' : ' o controruota in aria'}.`;
+      else tip = short ? `Non hai chiuso la rotazione: tieni il grab un po’ di più (o ${more}).` : `Hai girato troppo: lascia il grab un po’ prima (o ${less}).`;
+    }
     else if (H > 1.5 * tol) tip = dK < 0 ? 'Sei arrivato corto: vai più veloce (frena meno) o fai un pop migliore.' : 'Sei arrivato lungo: tieni Freno in discesa per rallentare.';
     const tn = trickName(st);
     st.result = {
-      quality, note, tip, yawSigned, offDeg, ...tn, inv: st.inv, errYaw, errTilt, efh: H, airT: st.airT,
-      height: st.maxY - st.y, dKnuckle: dK, switchLand: fd < 0,
+      quality, note, tip, yawSigned, offDeg, ...tn, inv: sp && sp.mode === 'spin' ? inversions(st, tn.deg) : st.inv, errYaw, errTilt, efh: H, airT: st.airT,
+      height: st.maxY - st.y, dKnuckle: dK, switchLand: Math.abs(yawSigned) > 90,
       takeoffKmh: st.takeoff ? st.takeoff.speed * 3.6 : 0, popQ: st.takeoff ? st.takeoff.popQ : 0,
       power: sp ? sp.power : 0, axisPct: sp ? sp.axisPct : 0, tiltType: sp ? sp.tiltType : 'flat', reqDeg: sp ? sp.reqDeg : 0, effDeg: sp ? sp.effDeg : 0, carveUsed: sp ? sp.carveUsed : 0,
-      realDeg: sp && sp.mode === 'spin' ? Math.abs(sp.phi) : 0, release: st.lastRelease,
+      realDeg: sp && sp.mode === 'spin' ? turned(sp) : 0, release: st.lastRelease,
     };
     // continue on the ground
     const along = st.vx * tW[0] + st.vy * tW[1] + st.vz * tW[2];
@@ -789,13 +882,13 @@ const makeSIM = (PHYS, tune) => {
     return null;
   }
 
-  return { CFG, barDegrees, create, step, worldQuat, airQuat, predict, qAxis, qMul, qRot };
+  return { CFG, barDegrees, create, step, worldQuat, airQuat, predict, openHint, qAxis, qMul, qRot };
 };
 
 // ---- le due linee: x = corsia, shape = misure del salto, tune = ritocchi alla SIM ----
 const LINES = {
-  M: { id: 'M', x: -11, shape: {}, tune: {} },
-  L: { id: 'L', x: 11, shape: { steepZ: 122, steepAng: 21 * Math.PI / 180, runLen: 168, kCurve: 9, kStraight: 4, kAng: 30 * Math.PI / 180, deck: 20, landAng: 38 * Math.PI / 180, landMax: 55 * Math.PI / 180, landRamp: 14, landLen: 39.7 }, tune: {} },
+  M: { id: 'M', x: -11, shape: {}, tune: { BIGGER: 'L' } },
+  L: { id: 'L', x: 11, shape: { steepZ: 122, steepAng: 21.5 * Math.PI / 180, runLen: 168, kCurve: 9, kStraight: 4, kAng: 31 * Math.PI / 180, deck: 20, landAng: 38 * Math.PI / 180, landMax: 57 * Math.PI / 180, landRamp: 16, landLen: 37.3 }, tune: { SPIN_MAX: 650 } },
 };
 for (const l of Object.values(LINES)) { l.PHYS = makePHYS(l.shape); l.SIM = makeSIM(l.PHYS, l.tune); }
 if (typeof module !== 'undefined') module.exports = LINES;
@@ -2108,9 +2201,10 @@ function hud(dt) {
     put(msg, dl > 45 ? 'Freno a destra per regolare la velocità' : dl > 0 ? (input.barHeld ? 'Stacca il pollice sul labbro (linea blu)' : 'Pollice sinistro: carica la rotazione') : '');
     put($('trick'), '');
   } else if (air && st.spin) {
-    const m = !assist.indicators ? '' : st.grabbing ? (st.apex ? 'Apri ora!' : 'Tieni il grab…') : st.opened ? 'Aperto' : (st.airT < 0.6 ? 'Grab: tieni un bottone' : '');
+    const open = st.grabbing && SIM.openHint(st) === 'now';   // aprendosi adesso si atterra dritti
+    const m = !assist.indicators ? '' : st.grabbing ? (open ? 'Apri ora!' : 'Tieni il grab…') : st.opened ? 'Aperto' : (st.airT < 0.6 ? 'Grab: tieni un bottone' : '');
     msg.classList.toggle('big', m === 'Apri ora!'); put(msg, m);
-    if (st.grabbing && st.apex && buzzed !== st) { buzzed = st; vibrate(20); }
+    if (open && buzzed !== st) { buzzed = st; vibrate(20); }
     const sp = st.spin, live = sp.mode === 'spin' ? fmtDeg(Math.abs(sp.phi)) : sp.mode === 'flip' ? fmtDeg(Math.abs(sp.theta)) : '';
     put($('trick'), assist.indicators ? `${live}${st.inv ? ' · ' + st.inv + ' inv.' : ''}${st.curGrab ? ' · ' + st.curGrab : ''}` : (st.curGrab || ''));
   } else if (st.result) { put(msg, ''); msg.classList.remove('big'); put($('trick'), st.result.name); }

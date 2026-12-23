@@ -1238,7 +1238,7 @@ const COL = {
   helmet: ['#ea4a2d', '#1b2233', '#1b2233'], scarf: ['#f3b52b', '#d98f12', '#f3b52b'], gFrame: ['#f6f3ec', '#fff', '#fff'], gLens: ['#ff8a1f', '#ffd58a', '#fff'],
 };
 const SMOOTH = { gFrame: 6, gLens: 6, helmet: 4 };        // giri di calmNormals per parte
-const BACK = { helmet: .10, gFrame: 0, gLens: .04, gloves: 0 };   // di quanto arretra il contorno di ogni parte
+const BACK = { helmet: .08, gFrame: 0, gLens: .04, gloves: 0, boots: 0 };   // di quanto arretra il contorno di ogni parte
 const GLOW = { gLens: .5, gFrame: .3 };                  // un po' di luce propria: lo sguardo resta leggibile anche in ombra
 
 // elenco di lavori: ognuno scolpisce una parte, così il caricamento può mostrare il progresso
@@ -1429,8 +1429,8 @@ function bindingsGeo() {
     const R = new THREE.Matrix4().makeRotationY((i ? -1 : 1) * .2).setPosition(0, .02, z);
     const put = (g, col, x, y, e, order = 'XYZ') => { m.compose(V(x, y, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(...e, order)), V(1, 1, 1)).premultiply(R); g.applyMatrix4(m); kit.add(g, col); };
     put(new THREE.CapsuleGeometry(.068 * k, .15 * k, 3, 10).scale(1, 1, .22), '#1b2233', 0, .018, [Math.PI / 2, 0, Math.PI / 2]);
-    const back = new THREE.CylinderGeometry(.098 * k, .088 * k, .24, 14, 2, true, Math.PI * .5 - 1, 2), inner = back.clone(); inner.scale(.93, 1, .93); inner.index.array.reverse(); inner.attributes.normal.array.forEach((v, q, a) => { a[q] = -v; });
-    put(back, '#1b2233', .055, .175, [0, 0, -.10]); put(inner, '#1b2233', .055, .175, [0, 0, -.10]);
+    const back = new THREE.CylinderGeometry(.103 * k, .098 * k, .24, 14, 2, true, Math.PI * .5 - 1, 2), inner = back.clone(); inner.scale(.93, 1, .93); inner.index.array.reverse(); inner.attributes.normal.array.forEach((v, q, a) => { a[q] = -v; });
+    put(back, '#1b2233', .072, .175, [0, 0, -.10]); put(inner, '#1b2233', .072, .175, [0, 0, -.10]);   // schienale staccato dal tallone: più vicino lo scarpone lo bucava
     for (const [x, y, r] of [[-.095, .09, .074], [-.005, .155, .086]]) put(new THREE.TorusGeometry(r * k, .0115 * k, 6, 16, Math.PI * 1.15).scale(1, 1.02, 2.1), '#1b2233', x, y, [0, Math.PI / 2, -Math.PI * .075], 'YXZ');
   }
   return kit.build();

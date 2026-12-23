@@ -2091,8 +2091,8 @@ const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), NO_TWEAK = V();
 function airQuatVis() {
   const sp = view.spin, spin = sp && sp.mode === 'spin', w = new THREE.Quaternion(...SIM.airQuat(view)), up = AY.clone().applyQuaternion(w).y, turn = quat(AY, st.switch ? Math.PI : 0).multiply(w);
   // la tavola segue la curva del salto: dalla pendenza della rampa a quella dell'atterraggio, distribuita su tutto il volo.
-  // Aggiunta solo alla fine faceva accelerare i frontflip e scattare gli spin. Fuori asse aspetta che ci si raddrizzi: così non nasconde né inventa inversioni
-  const land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0, pitch = mix(anim.takeoffPitch, land, smooth(0, 1, view.airT / (view.airT + anim.tGround))) * (spin ? smooth(.1, 1, Math.cos(2 * sp.tilt * DEG)) : 1);
+  // Aggiunta solo alla fine faceva accelerare i frontflip e scattare gli spin. Fuori asse aspetta che ci si raddrizzi, o che manchi poco alla neve: così non nasconde né inventa inversioni
+  const land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0, pitch = mix(anim.takeoffPitch, land, smooth(0, 1, view.airT / (view.airT + anim.tGround))) * (spin ? mix(smooth(.1, 1, Math.cos(2 * sp.tilt * DEG)), 1, smooth(-.8, .9, up) * smooth(.5, .1, anim.tGround)) : 1);
   const q = anim.qPath.copy(quat(AY, view.psi)).multiply(quat(AX, pitch)).clone().multiply(turn); anim.qFlat.copy(quat(AY, view.psi)).multiply(turn);
   // tweak: durante il grab la tavola si inclina di pochi gradi verso la mano, poi torna dritta prima di toccare.
   // Fuori asse dà solo stile: conta com'è il corpo nel punto più inclinato del giro. Non deve raddrizzare chi è a testa in giù né capovolgere chi è solo coricato

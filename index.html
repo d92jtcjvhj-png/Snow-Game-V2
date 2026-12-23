@@ -264,12 +264,12 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
 <div id="rotate" hidden>Gira il telefono in verticale per giocare.</div>
 
 <!-- ==================== FISICA ====================
-     PHYS e SIM vengono dalla v8. Due sole differenze, tutte in land(): un ollie che ricade sul kicker continua la rincorsa
-     (prima il rider scivolava giù dal labbro senza saltare) e tre consigli non parlano più di curve, ma di carica e freno.
+     PHYS e SIM vengono dalla v8, ma ora si costruiscono una volta per linea: M è il salto di sempre, L quello più grande.
+     Le due linee dividono la stessa discesa fino a LANE_LOCK; steerLane() porta il rider davanti al salto scelto.
      La grafica legge lo stato, non lo scrive mai. -->
 <script>
 // Snow prototype physics (deterministic, fixed step). Shared by browser + node tests.
-const PHYS = (() => {
+const makePHYS = (shape) => {
   const g = 9.81, MU = 0.06, MASS = 75, RHO = 1.0;
   const DEG = Math.PI / 180;
 
@@ -277,6 +277,8 @@ const PHYS = (() => {
   const T = {};
   T.runLen = 160;            // run-in length (m)
   T.runAng = 15 * DEG;
+  T.steepZ = 1e9;            // da qui la rincorsa diventa più ripida (solo linea L)
+  T.steepAng = 15 * DEG;
   T.flatLen = 6;             // transition flat
   T.kCurve = 7;              // kicker curved part (m)
   T.kStraight = 3;           // kicker straight last part (m)
@@ -287,10 +289,11 @@ const PHYS = (() => {
   T.landRamp = 20;          // metres to reach steepest
   T.landLen = 55;
   T.outCurve = 18;           // curve from landing angle to flat
+  Object.assign(T, shape);   // misure proprie della linea
   T.build = function () {
     const k = Math.tan(this.kAng) / (2 * this.kCurve);
     this.z0 = this.runLen;                       // end run-in
-    this.y0 = -Math.tan(this.runAng) * this.runLen;
+    this.y0 = runY(this.runLen);
     this.z1 = this.z0 + this.flatLen;            // kicker start
     this.zc = this.z1 + this.kCurve;             // straight start
     this.yc = this.y0 + k * this.kCurve * this.kCurve;
@@ -305,13 +308,17 @@ const PHYS = (() => {
     if (typeof buildLanding === 'function') buildLanding();
     return this;
   };
+  // rincorsa: pendenza costante, più un tratto ripido raccordato su 8 m
+  function runY(z) {
+    const u = z - T.steepZ;
+    return -Math.tan(T.runAng) * z - (u <= 0 ? 0 : (Math.tan(T.steepAng) - Math.tan(T.runAng)) * (u < 8 ? u * u / 16 : u - 4));
+  }
   // smooth knuckle: blend over 3 m
   function groundY(z) {
-    if (z < 0) return -Math.tan(T.runAng) * z;
-    if (z < T.z0 - 4) return -Math.tan(T.runAng) * z;
+    if (z < T.z0 - 4) return runY(z);
     if (z < T.z0 + 4) { // blend run-in to flat
-      const u = (z - (T.z0 - 4)) / 8, a = -Math.tan(T.runAng);
-      const yA = a * (T.z0 - 4);
+      const u = (z - (T.z0 - 4)) / 8, a = -Math.tan(T.z0 - 4 > T.steepZ + 8 ? T.steepAng : T.runAng);
+      const yA = runY(T.z0 - 4);
       // cubic hermite from slope a to 0, ending at y0
       const h00 = 2*u*u*u - 3*u*u + 1, h10 = u*u*u - 2*u*u + u, h01 = -2*u*u*u + 3*u*u;
       return h00 * yA + h10 * 8 * a + h01 * T.y0;
@@ -370,11 +377,10 @@ const PHYS = (() => {
   }
 
   return { g, MU, DEG, T, groundY, slopeAt, onKicker, dragK, efh, CDA };
-})();
-if (typeof module !== 'undefined') module.exports = PHYS;
+};
 
 // Snow prototype: rider simulation (deterministic, fixed step, no rendering).
-const SIM = (() => {
+const makeSIM = (PHYS, tune) => {
   const { g, MU, DEG, T, groundY, slopeAt, dragK, efh } = PHYS;
 
   // ---- tiny quaternion helpers [x,y,z,w] ----
@@ -422,12 +428,15 @@ const SIM = (() => {
     PARK_RET: 300,       // deg/s release of parked rotation
     START_SPEED: 3,
     START_Z: 75,            // run-in start: natural lip speed ~50 km/h (sweet spot), brake to fine-tune
+    LANE_LOCK: 114,         // m: oltre questo punto la linea non si cambia più
+    LANE_W: 2.4,            // rad/s, prontezza dello spostamento laterale
+    ...tune,
   };
 
   function create(assist) {
     return {
       phase: 'ground', t: 0,
-      x: 0, z: CFG.START_Z, y: groundY(CFG.START_Z), s: CFG.START_SPEED, psi: 0, psiDot: 0, carve: 0,
+      x: 0, laneX: 0, laneV: 0, z: CFG.START_Z, y: groundY(CFG.START_Z), s: CFG.START_SPEED, psi: 0, psiDot: 0, carve: 0,
       vx: 0, vy: 0, vz: 0,
       barWasHeld: false, barOff: 0, crouch: 0,
       launchedHeld: false, airT: 0, apex: false, maxY: -1e9, takeoffZ: 0,
@@ -536,7 +545,8 @@ const SIM = (() => {
   function worldQuat(st) { return qMul(qAxis(0, 1, 0, st.psi), airQuat(st)); }
 
   function stepGround(st, inp, dt) {
-    const sl = slopeAt(st.z), n = Math.hypot(1, sl), cosS = 1 / n, sinDown = -sl / n;
+    // negli ultimi 5 cm la pendenza si misura sulla rampa: a cavallo del labbro sembrerebbe un muro e il rider ci resterebbe incollato
+    const sl = slopeAt(st.z <= T.zLip ? Math.min(st.z, T.zLip - 0.06) : st.z), n = Math.hypot(1, sl), cosS = 1 / n, sinDown = -sl / n;
     const canSteer = st.phase === 'ground' || st.phase === 'ride';
     st.psiDot = canSteer ? -inp.stickX * CFG.TURN : 0;
     if (st.phase === 'ride') st.psiDot += -st.psi * 1.5; // straighten after landing
@@ -549,12 +559,20 @@ const SIM = (() => {
     st.s = Math.max(st.phase === 'crash' ? 0 : 0.5, st.s + a * dt);
     st.x += st.s * Math.sin(st.psi) * dt;
     st.z += st.s * Math.cos(st.psi) * cosS * dt;
-    if (Math.abs(st.x) > 13) { st.x = 13 * Math.sign(st.x); st.s *= 0.985; st.psi *= 0.9; }
     st.y = groundY(st.z);
+  }
+
+  // il rider si porta da solo sulla corsia scelta: spostamento solo laterale, velocità e salto non cambiano
+  function steerLane(st, dt) {
+    const e = st.laneX - st.x, top = 0.62 * st.s + 0.8;
+    if (st.z >= T.z1 || (Math.abs(e) < 0.004 && Math.abs(st.laneV) < 0.02)) { st.x = st.laneX; st.laneV = 0; return; }
+    st.laneV = clamp(st.laneV + (CFG.LANE_W * CFG.LANE_W * e - 2 * CFG.LANE_W * st.laneV) * dt, -top, top);
+    st.x += st.laneV * dt;
   }
 
   function step(st, inp, dt) {
     st.t += dt;
+    if (st.z < T.zLip && (st.phase === 'ground' || st.phase === 'air')) steerLane(st, dt);
     const held = !!inp.barHeld;
     const released = st.barWasHeld && !held;
     if (held) st.barOff = clamp(inp.barOff, -1, 1);
@@ -772,8 +790,15 @@ const SIM = (() => {
   }
 
   return { CFG, barDegrees, create, step, worldQuat, airQuat, predict, qAxis, qMul, qRot };
-})();
-if (typeof module !== 'undefined') module.exports = SIM;
+};
+
+// ---- le due linee: x = corsia, shape = misure del salto, tune = ritocchi alla SIM ----
+const LINES = {
+  M: { id: 'M', x: -11, shape: {}, tune: {} },
+  L: { id: 'L', x: 11, shape: { steepZ: 122, steepAng: 21 * Math.PI / 180, runLen: 168, kCurve: 9, kStraight: 4, kAng: 30 * Math.PI / 180, deck: 20, landAng: 38 * Math.PI / 180, landMax: 55 * Math.PI / 180, landRamp: 14, landLen: 39.7 }, tune: {} },
+};
+for (const l of Object.values(LINES)) { l.PHYS = makePHYS(l.shape); l.SIM = makeSIM(l.PHYS, l.tune); }
+if (typeof module !== 'undefined') module.exports = LINES;
 </script>
 <script>
 // Se three.js non arriva (rete assente) il gioco lo dice invece di restare fermo sul caricamento.
@@ -784,8 +809,10 @@ setTimeout(() => { if (!window.__ready) document.getElementById('start').textCon
 import * as THREE from 'three';
 
 /* ==================== UTILITÀ ==================== */
-const { T, groundY, slopeAt, DEG } = PHYS;
-const CFG = SIM.CFG;
+const DEG = LINES.M.PHYS.DEG, TM = LINES.M.PHYS.T, TL = LINES.L.PHYS.T;
+let line, SIM, CFG, T, groundY, slopeAt;                 // linea in uso: cambiano insieme, solo prima di LANE_LOCK
+function bindLine(id) { line = LINES[id]; SIM = line.SIM; CFG = SIM.CFG; ({ T, groundY, slopeAt } = line.PHYS); }
+bindLine('M');
 const $ = (id) => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1250,34 +1277,38 @@ function applyRig(rig) {
 
 /* ==================== MONDO ====================
    La neve su cui si scia coincide con groundY() della fisica; fianchi, bosco e montagne sono solo scena. */
-const KICK_W = 4.2;                                      // mezza larghezza del kicker scolpito
-const kickRise = (z) => (z > T.z1 && z <= T.zLip + .001 ? groundY(z) - T.y0 : 0);
-const kickSkirt = (z) => .4 + kickRise(z) * .5;
-const baseY = (z) => (z > T.z1 && z < T.zKnuckle - 3 ? T.y0 : groundY(z));
+const EDGE = 22.5, EX = EDGE - 13;                       // bordo della pista a due corsie; le scene ai lati partono da qui
+const KICK_W = { M: 4.2, L: 5 };                         // mezza larghezza dei kicker scolpiti
+const MID = [-4.6, 3];                                   // scarpata tra le due corsie
+const lineAt = (x) => (x < (MID[0] + MID[1]) / 2 ? LINES.M : LINES.L);
+const kickRise = (l, z) => { const T = l.PHYS.T; return z > T.z1 && z <= T.zLip + .001 ? l.PHYS.groundY(z) - T.y0 : 0; };
+const kickSkirt = (l, z) => .4 + kickRise(l, z) * .5;
+const baseY = (l, z) => { const T = l.PHYS.T; return z > T.z1 && z < T.zKnuckle - 3 ? T.y0 : l.PHYS.groundY(z); };
 function sideY(x, z) {                                   // fuori pista: ondulato, più basso dove sta la camera
-  const d = Math.abs(x) - 13; if (d <= 0) return 0;
+  const d = Math.abs(x) - EDGE; if (d <= 0) return 0;
   const n = (noise(x * .045 + 9, 1.3, z * .035) - .5) * 5 * smooth(0, 14, d);
   return x > 0 ? 1.5 * smooth(0, 5, d) + n - Math.max(0, d - 14) * .18 - Math.max(0, d - 45) * .5 : .4 * smooth(0, 3, d) + n * .5 - Math.max(0, d - 4) * .34;
 }
 function heightAt(x, z) {
-  const ax = Math.abs(x), k = kickRise(z);
-  return baseY(z) + sideY(x, z) + (k ? k * (1 - clamp((ax - KICK_W) / kickSkirt(z), 0, 1)) : 0);
+  const l = lineAt(x), w = smooth(MID[0], MID[1], x), k = kickRise(l, z), b = w <= 0 ? baseY(LINES.M, z) : w >= 1 ? baseY(LINES.L, z) : mix(baseY(LINES.M, z), baseY(LINES.L, z), w);
+  return b + sideY(x, z) + (k ? k * (1 - clamp((Math.abs(x - l.x) - KICK_W[l.id]) / kickSkirt(l, z), 0, 1)) : 0);
 }
 function normalAt(x, z) { const e = .6; return V(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); }
 let rndSeed = 7; const rnd = () => ((rndSeed = (rndSeed * 16807) % 2147483647) / 2147483647);
 
-const Z0 = -40, Z1 = T.zOut + 190;
+const Z0 = -40, Z1 = Math.max(TM.zOut, TL.zOut) + 190;
 function buildSnow() {
-  const zs = [];
-  for (let z = Z0; z < Z1;) { zs.push(z); z += z < T.z0 - 6 ? 3 : z < T.z1 - .3 ? .8 : z < T.zLip - .3 ? .25 : z < T.zKnuckle - 3.5 ? 1.2 : z < T.zKnuckle + 5 ? .35 : z < T.zOut + 6 ? 1 : 4; }
-  zs.push(T.zLip, T.zLip + .03, T.zKnuckle); zs.sort((a, b) => a - b);
-  // colonne: [x fisso] oppure [frazione del fianco del kicker]
-  const cols = [-95, -70, -52, -40, -31, -25, -20, -17, -15, -14, -13, -9.5, ['-', 1], ['-', .66], ['-', .33], ['-', 0], -2.1, 0, 2.1, ['+', 0], ['+', .33], ['+', .66], ['+', 1], 9.5, 13, 14, 15, 17, 19.5, 23, 27, 32, 38, 46, 58, 75, 100];
+  const zs = [], stepAt = (T, z) => (z < T.z0 - 6 ? 3 : z < T.z1 - .3 ? .8 : z < T.zLip - .3 ? .25 : z < T.zKnuckle - 3.5 ? 1.2 : z < T.zKnuckle + 5 ? .35 : z < T.zOut + 6 ? 1 : 4);
+  for (let z = Z0; z < Z1;) { zs.push(z); z += Math.min(stepAt(TM, z), stepAt(TL, z)); }
+  for (const T of [TM, TL]) zs.push(T.zLip, T.zLip + .03, T.zKnuckle); zs.sort((a, b) => a - b);
+  // colonne: x fisso oppure [linea, lato, frazione del fianco del kicker]
+  const kick = (l) => [-1, 1].map((q) => [0, .33, .66, 1].map((f) => [LINES[l], q, f])), [ML, MR] = kick('M'), [LL, LR] = kick('L');
+  const cols = [-105, -80, -62, -50, -41, -34.5, -29.5, -26.5, -24.5, -23.5, -22.5, -18.5, ...ML.reverse(), -13.1, -11, -8.9, ...MR, -4.6, -3.4, -2.1, -.8, .5, 1.8, 3, ...LL.reverse(), 8.5, 11, 13.5, ...LR, 20, 22.5, 23.5, 24.5, 26.5, 29, 32.5, 36.5, 41.5, 47.5, 55.5, 67.5, 84.5, 110];
   const pos = [], nor = [], wall = [], idx = [];
   for (const z of zs) for (const c of cols) {
-    const f = Array.isArray(c) ? c[1] : -1, x = f < 0 ? c : (c[0] === '-' ? -1 : 1) * (KICK_W + f * kickSkirt(z)), drop = z > T.zLip && z < T.zLip + .1;
-    const y = drop && Math.abs(x) < 7 ? T.y0 : heightAt(x, z), n = normalAt(x, z);
-    pos.push(x, y, z); nor.push(n.x, n.y, n.z); wall.push(f >= 0 ? f : Math.abs(x) < KICK_W ? 0 : 1, kickRise(z));
+    const f = Array.isArray(c) ? c[2] : -1, x = f < 0 ? c : c[0].x + c[1] * (KICK_W[c[0].id] + f * kickSkirt(c[0], z)), l = lineAt(x), T = l.PHYS.T, ax = Math.abs(x - l.x), drop = z > T.zLip && z < T.zLip + .1;
+    const y = drop && ax < KICK_W[l.id] + 3 ? T.y0 : heightAt(x, z), n = normalAt(x, z);
+    pos.push(x, y, z); nor.push(n.x, n.y, n.z); wall.push(f >= 0 ? f : ax < KICK_W[l.id] ? 0 : 1, kickRise(l, z));
   }
   const W = cols.length;
   for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + 1, d = a + W, e = d + 1; idx.push(a, d, b, b, d, e); }
@@ -1286,7 +1317,7 @@ function buildSnow() {
   const mat = new THREE.ShaderMaterial({
     lights: true, side: THREE.DoubleSide,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, {
-      uK: { value: new THREE.Vector4(T.z1, T.zLip, T.zKnuckle, KICK_W) }, uY0: { value: T.y0 }, uSun: { value: SUN },
+      uKM: { value: new THREE.Vector4(TM.z1, TM.zLip, TM.zKnuckle, KICK_W.M) }, uKL: { value: new THREE.Vector4(TL.z1, TL.zLip, TL.zKnuckle, KICK_W.L) }, uLane: { value: new THREE.Vector4(LINES.M.x, LINES.L.x, TM.y0, TL.y0) }, uSun: { value: SUN },
       snow: { value: lin('#f6faff') }, soft: { value: lin('#dbe9fd') }, tint: { value: lin('#bfd8fa') }, shade: { value: lin('#8fb6f1') }, deep: { value: lin('#6c97e2') },
       blue: { value: lin('#1f6fe0') }, red: { value: lin('#e8452c') }, haze: { value: lin('#cdeaff') },
     }]),
@@ -1305,7 +1336,7 @@ function buildSnow() {
       }`,
     fragmentShader: `
       varying vec3 vW, vN; varying vec2 vWall;
-      uniform vec4 uK; uniform float uY0; uniform vec3 uSun, snow, soft, tint, shade, deep, blue, red, haze;
+      uniform vec4 uKM, uKL, uLane; uniform vec3 uSun, snow, soft, tint, shade, deep, blue, red, haze;
       #include <common>
       #include <bsdfs>
       #include <lights_pars_begin>
@@ -1315,8 +1346,11 @@ function buildSnow() {
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
       float stripe(float x, float c, float w){ float f = fwidth(x); return smoothstep(-f, f, w - abs(x - c)); }
       void main(){
-        float ax = abs(vW.x), fx = fwidth(vW.x), dist = length(vW - cameraPosition), far = smoothstep(60., 420., dist);
-        float off = smoothstep(13., 13.8, ax + (vn(vW.xz * .5) - .5) * 1.4);
+        // ogni metà pista usa le misure della propria linea
+        bool isL = vW.x > -.8; vec4 uK = isL ? uKL : uKM; float uY0 = isL ? uLane.w : uLane.z;
+        float ax = abs(vW.x - (isL ? uLane.y : uLane.x)), wx = abs(vW.x), fx = fwidth(vW.x), dist = length(vW - cameraPosition), far = smoothstep(60., 420., dist);
+        float edge = (vn(vW.xz * .5) - .5) * 1.4, mid = smoothstep(-5.0, -4.2, vW.x + edge) * (1. - smoothstep(2.4, 3.2, vW.x + edge));
+        float off = max(smoothstep(22.5, 23.3, wx + edge), mid);
         // fuori pista: gobbe morbide a bordo netto
         float w = vn(vW.xz * vec2(.10, .055)) * .65 + vn(vW.xz * vec2(.27, .16) + 7.) * .35, fw = fwidth(w) + .002;
         vec3 col = mix(snow, soft, off * .55);
@@ -1337,11 +1371,11 @@ function buildSnow() {
         float slab = fract((vW.y - uY0) * 1.55), block = fract(vW.z * .55 + floor((vW.y - uY0) * 1.55) * .5);
         vec3 wallCol = mix(shade, deep, step(.88, slab) * .6); wallCol = mix(wallCol, deep, stripe(block, .5, .018) * .5); wallCol = mix(wallCol, tint, smoothstep(.72, .76, 1. - vWall.x) * .7);
         col = mix(col, wallCol, side);
-        col = mix(col, shade, (1. - side) * step(uK.x + 1., vW.z) * step(vW.z, uK.y + 1.6) * step(uK.w, ax) * (1. - smoothstep(6.0, 6.6, ax)) * .55);   // ombra ai piedi
-        col = mix(col, deep, step(uK.y + .001, vW.z) * step(vW.z, uK.y + .035) * step(uY0 + .03, vW.y) * step(ax, 7.));                          // faccia dietro il labbro
+        col = mix(col, shade, (1. - side) * step(uK.x + 1., vW.z) * step(vW.z, uK.y + 1.6) * step(uK.w, ax) * (1. - smoothstep(uK.w + 1.8, uK.w + 2.4, ax)) * .55);   // ombra ai piedi
+        col = mix(col, deep, step(uK.y + .001, vW.z) * step(vW.z, uK.y + .035) * step(uY0 + .03, vW.y) * step(ax, uK.w + 2.8));                          // faccia dietro il labbro
         // linee colorate nelle posizioni della v8
         col = mix(col, blue, stripe(vW.z, uK.y - .20, .20) * step(ax, uK.w));
-        float inP = step(ax, 13.);
+        float inP = step(wx, 22.5) * (1. - mid);
         col = mix(col, snow, inP * stripe(vW.z, uK.z, .46)); col = mix(col, red, inP * stripe(vW.z, uK.z, .30));
         float d = vW.z - uK.z;
         for (int i = 1; i <= 5; i++) col = mix(col, blue, stripe(d, float(i) * 6., .11) * step(ax, 2.5));
@@ -1382,11 +1416,11 @@ function buildForest() {
   const drop = (x, z, h) => { const k = rnd() < .45 ? 0 : rnd() < .5 ? 1 : 2; spots[k].push([x, z, k === 1 ? h * .72 : k === 2 ? h * 1.18 : h]); shadows.push([x, z, h]); };
   let guard = 0;
   while (shadows.length < 128 && guard++ < 4000) {       // lato a monte dell'inquadratura: gruppi con radure, così si vedono le montagne
-    const z = -20 + rnd() * 330, x = 17 + Math.pow(rnd(), 1.4) * 46, d = noise(x * .06, 4.2, z * .045); if (d < .50 || (x < 27 && z > 118 && z < 142)) continue;
-    if (shadows.some((s) => Math.hypot(s[0] - x, s[1] - z) < 2.6)) continue; drop(x, z, mix(3.4, 8.2, rnd()) * (x < 21 ? .72 : 1));
+    const z = -20 + rnd() * 330, x = 17 + EX + Math.pow(rnd(), 1.4) * 46, d = noise(x * .06, 4.2, z * .045); if (d < .50 || (x < 27 + EX && z > 118 && z < 142)) continue;
+    if (shadows.some((s) => Math.hypot(s[0] - x, s[1] - z) < 2.6)) continue; drop(x, z, mix(3.4, 8.2, rnd()) * (x < 21 + EX ? .72 : 1));
   }
-  for (let i = 0; i < 22; i++) drop(-(38 + rnd() * 26), -20 + rnd() * 330, 4 + rnd() * 4);
-  for (let i = 0; i < 40; i++) { const x = -80 + rnd() * 160; drop(x, T.zOut + 78 + Math.abs(x) * .1 + rnd() * 46, 5 + rnd() * 5); }
+  for (let i = 0; i < 22; i++) drop(-(38 + EX + rnd() * 26), -20 + rnd() * 330, 4 + rnd() * 4);
+  for (let i = 0; i < 40; i++) { const x = -80 + rnd() * 160; drop(x, TL.zOut + 78 + Math.abs(x) * .1 + rnd() * 46, 5 + rnd() * 5); }
   const m = toon({ vertexColors: true, side: THREE.DoubleSide }), o = new THREE.Object3D(), col = new THREE.Color();
   spots.forEach((list, k) => {
     const im = new THREE.InstancedMesh(kinds[k], m, list.length); im.frustumCulled = false;
@@ -1481,7 +1515,7 @@ function buildFar() {
 /* ---------- oggetti di scena: cancelletto, pali, rifugio, seggiovia, gatto delle nevi ---------- */
 const flagTime = { value: 0 };
 let chairs = null;
-const LIFT = { x: 31, zs: [28, 84, 140, 196, 252, 308], top: (z) => heightAt(31, z) + 9.2 };
+const LIFT = { x: 31 + EX, zs: [28, 84, 140, 196, 252, 308], top: (z) => heightAt(31 + EX, z) + 9.2 };
 const liftY = (z) => { const i = clamp(Math.floor((z - LIFT.zs[0]) / 56), 0, LIFT.zs.length - 2), t = (z - LIFT.zs[i]) / 56; return mix(LIFT.top(LIFT.zs[i]), LIFT.top(LIFT.zs[i + 1]), t) - Math.sin(clamp(t, 0, 1) * Math.PI) * 1.5; };
 function buildProps() {
   const k = new Kit(), NAVY = '#1d2b4f', WOOD = '#a8623c', WOOD2 = '#7f452b', RED = '#e8452c', SUNY = '#ffc81a', WHITE = '#ffffff', VIO = '#7434e0', GREY = '#8b9bb8';
@@ -1493,21 +1527,21 @@ function buildProps() {
   for (let i = 0; i < 6; i++) k.add(new THREE.CylinderGeometry(.34, .34, .05, 3), i % 2 ? WHITE : SUNY, -1.95 + i * .78, gy + 3.22, gz - .075, -Math.PI / 2, 0, 0);
   k.add(box(5.2, .3, 3), WOOD, 0, gy + .12, gz - 2.2); for (const s of [-1, 1]) k.add(box(.1, .1, 3), WOOD2, s * 2.5, gy + 1.3, gz - 2.2), k.add(rod(.05, 1.2, 6), WOOD2, s * 2.5, gy + .75, gz - 3.6), k.add(rod(.05, 1.2, 6), WOOD2, s * 2.5, gy + .75, gz - 2.2);
   // pali delle bandierine: stesse posizioni della v8
-  const flags = []; for (let z = T.zLip - 30; z < T.zOut; z += 8) for (const sx of [-1, 1]) { const x = sx * 13.4, y = heightAt(x, z); k.add(rod(.045, 1.7, 6), NAVY, x, y + .8, z); flags.push([x, y + 1.42, z, RED, 1]); }
+  const flags = []; for (const [sx, T] of [[-1, TM], [1, TL]]) for (let z = T.zLip - 30; z < T.zOut; z += 8) { const x = sx * (EDGE + .4), y = heightAt(x, z); k.add(rod(.045, 1.7, 6), NAVY, x, y + .8, z); flags.push([x, y + 1.42, z, RED, 1]); }
   // il labbro e il knuckle hanno un segnale verticale ai bordi
-  for (const sx of [-1, 1]) { const x = sx * (KICK_W + .28); k.add(rod(.055, 1.9, 6), NAVY, x, T.yLip + .5, T.zLip - .2); flags.push([x, T.yLip + 1.2, T.zLip - .2, '#1f6fe0', 1.25]); }
+  for (const l of [LINES.M, LINES.L]) for (const sx of [-1, 1]) { const T = l.PHYS.T, x = l.x + sx * (KICK_W[l.id] + .28); k.add(rod(.055, 1.9, 6), NAVY, x, T.yLip + .5, T.zLip - .2); flags.push([x, T.yLip + 1.2, T.zLip - .2, '#1f6fe0', 1.25]); }
   // manica a vento, pala piantata nella neve, rete arancione
-  k.add(rod(.07, 4.6, 6), NAVY, 9.2, T.y0 + 2.2, T.zLip - 1); flags.push([9.2, T.y0 + 4.1, T.zLip - 1, '#ff8a1f', 2.6]);
-  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(6.9, T.y0 + .12, T.zLip - 4.5).addScaledVector(ax, t).toArray();
+  k.add(rod(.07, 4.6, 6), NAVY, 20.2, TL.y0 + 2.2, TL.zLip - 1); flags.push([20.2, TL.y0 + 4.1, TL.zLip - 1, '#ff8a1f', 2.6]);
+  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(19.6, TL.y0 + .12, TL.zLip - 4.5).addScaledVector(ax, t).toArray();
     k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }
-  for (let z = T.zKnuckle + 14; z < T.zKnuckle + 50; z += 3) { const x = 14.6, y = heightAt(x, z), y2 = heightAt(x, z + 3), an = Math.atan2(y2 - y, 3); k.add(rod(.05, 1.9, 6), NAVY, x, y + .8, z); for (const h of [.35, .75, 1.15, 1.5]) k.add(box(.03, .10, 3 / Math.cos(an)), h > 1.4 ? RED : '#ff8a1f', x, (y + y2) / 2 + h, z + 1.5, -an, 0, 0); }
+  for (let z = TL.zKnuckle + 14; z < TL.zKnuckle + 50; z += 3) { const x = 14.6 + EX, y = heightAt(x, z), y2 = heightAt(x, z + 3), an = Math.atan2(y2 - y, 3); k.add(rod(.05, 1.9, 6), NAVY, x, y + .8, z); for (const h of [.35, .75, 1.15, 1.5]) k.add(box(.03, .10, 3 / Math.cos(an)), h > 1.4 ? RED : '#ff8a1f', x, (y + y2) / 2 + h, z + 1.5, -an, 0, 0); }
   // gatto delle nevi accanto al tavolo
-  { const x = 18.4, z = T.zKnuckle - 5.5, y = heightAt(x, z) + .15, a = -.55, at = (g, c, dx, dy, dz, rx = 0, ry = 0, rz = 0) => { const p = V(dx, dy, dz).applyAxisAngle(AY, a); k.add(g, c, x + p.x, y + p.y, z + p.z, rx, a + ry, rz); };
+  { const x = 18.4 + EX, z = TL.zKnuckle - 5.5, y = heightAt(x, z) + .15, a = -.55, at = (g, c, dx, dy, dz, rx = 0, ry = 0, rz = 0) => { const p = V(dx, dy, dz).applyAxisAngle(AY, a); k.add(g, c, x + p.x, y + p.y, z + p.z, rx, a + ry, rz); };
     for (const s of [-1, 1]) { at(box(1.0, .85, 4.4), '#2a3552', s * 1.35, .5, 0); for (let i = -1; i <= 1; i++) at(rod(.27, 1.06, 10), GREY, s * 1.35, .5, i * 1.3, 0, 0, Math.PI / 2); }
     at(box(2.3, .9, 3.8), RED, 0, 1.25, -.1); at(box(2.1, 1.35, 1.9), RED, 0, 2.2, .55); at(box(2.14, .75, 1.94), '#aee3ff', 0, 2.38, .58); at(box(2.3, .16, 2.1), WHITE, 0, 2.95, .55); at(box(.5, .18, .3), SUNY, 0, 3.1, .5);
     at(box(4.4, .95, .18), SUNY, 0, .55, 3.1, -.2); for (const s of [-1, 1]) at(box(.16, .16, 1.2), NAVY, s * .8, .65, 2.6); at(box(3.8, .4, .7), NAVY, 0, .4, -2.7); }
   // rifugio con camino
-  { const x = 23.5, z = 130, y = heightAt(x, z) - .4, r = 2.35;
+  { const x = 23.5 + EX, z = 130, y = heightAt(x, z) - .4, r = 2.35;
     k.add(box(6, .8, 7.6), GREY, x, y + .3, z); k.add(box(5.4, 2.6, 7), WOOD, x, y + 1.9, z); for (let i = 0; i < 4; i++) k.add(box(.06, .1, 7.02), WOOD2, x - 2.71, y + .95 + i * .62, z);
     for (const s of [-1, 1]) { k.add(box(.32, 4.35, 8.2), WOOD2, x + s * 1.72, y + 4.35, z, 0, 0, s * 1.0); k.add(box(.62, 4.5, 8.5), WHITE, x + s * 1.80, y + 4.74, z, 0, 0, s * 1.0); }
     for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(3.1, 3.1, .12, 3).scale(1, 1, .62), WOOD, x, y + 4.15, z + s * 3.44, -Math.PI / 2, 0, 0);
@@ -1544,11 +1578,21 @@ try { Object.assign(assist, JSON.parse(localStorage.getItem('snowproto.assist') 
 function saveAssist() { try { localStorage.setItem('snowproto.assist', JSON.stringify(assist)); } catch (e) {} }
 
 const STEP = 1 / 120;
-let st = SIM.create(assist);
+// linea scelta: si può cambiare finché le due corsie sono ancora la stessa neve; il rider si sposta da solo
+let picked = 'M'; try { if (localStorage.getItem('snowproto.line') === 'L') picked = 'L'; } catch (e) {}
+bindLine(picked);
+const newRun = () => { const s = SIM.create(assist); s.laneX = line.x; return s; };
+const canPick = () => started && st.phase === 'ground' && st.z < CFG.LANE_LOCK;
+function pickLine(id) {
+  if (!LINES[id] || !canPick()) return false;
+  picked = id; bindLine(id); st.laneX = line.x; try { localStorage.setItem('snowproto.line', id); } catch (e) {}
+  return true;
+}
+let st = newRun();
 let started = false, shown = false, acc = 0, last = performance.now(), clock = 0;
 
 // Vista interpolata tra due passi della SIM: movimento fluido a qualunque frame rate, senza toccare lo stato.
-const FIELDS = ['x', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
+const FIELDS = ['x', 'laneV', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
 const prev = { spin: {} }, view = { spin: null };
 function snapshot() { prev.phase = st.phase; prev.src = st.spin; for (const k of FIELDS) prev[k] = st[k]; if (st.spin) for (const k of SPIN_FIELDS) prev.spin[k] = st.spin[k]; }
 function interpolate(a) {
@@ -1665,7 +1709,7 @@ const flakes = (() => {
   const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); return m;
 })();
 let smokeT = 0;
-function chimney(dt) { smokeT -= dt; if (smokeT > 0 || calm() || Math.abs(camera.position.z - 130) > 60) return; smokeT = .34 / fxScale.value; puffs.emit(24.6, heightAt(23.5, 130) + 7.0, 132.1, .3 + rnd() * .3, 1.2, .5, .55 + rnd() * .3, 2.6, { grow: 1.9, grav: 0, drag: .3 }); }
+function chimney(dt) { smokeT -= dt; if (smokeT > 0 || calm() || Math.abs(camera.position.z - 130) > 60) return; smokeT = .34 / fxScale.value; puffs.emit(24.6 + EX, heightAt(23.5 + EX, 130) + 7.0, 132.1, .3 + rnd() * .3, 1.2, .5, .55 + rnd() * .3, 2.6, { grow: 1.9, grav: 0, drag: .3 }); }
 
 const landingPuff = (x, z, I, crash) => {                // nuvola proporzionata all'impatto
   const y = groundY(z), sl = slopeAt(z), sp = view.s, n = puffs.n(22 + 88 * I);
@@ -1682,14 +1726,14 @@ const DIM = FLAT.ride.length, HX = 0, HY = 1, HZ = 2, PYAW = 3, FWD = 4, LEAN = 
 const anim = {
   x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), gw: [0, 0], grab: null,
   phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
-  xOff: 0, xVel: 0, xAcc: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, land: null, puffed: 0,
+  xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, land: null, puffed: 0,
 };
 const swMix = (name) => { const a = FLAT[name], b = FLIP[name], s = anim.sw; return (i) => mix(a[i], b[i], s); };
 const toward = (name, w, mirror = true) => { if (w <= 0) return; const f = mirror ? swMix(name) : (i) => FLAT[name][i]; for (let i = 0; i < DIM; i++) if (i !== LY && i !== LP) anim.goal[i] = mix(anim.goal[i], f(i), w); };
 function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega * dt); for (let i = 0; i < DIM; i++) { const w = i === LY || i === LP ? 9 : omega, ee = w === omega ? e : Math.exp(-w * dt), c1 = x[i] - goal[i], c2 = v[i] + w * c1; x[i] = goal[i] + (c1 + c2 * dt) * ee; v[i] = (c2 - w * (c1 + c2 * dt)) * ee; } }
 
 function resetAnim() {
-  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, grab: null, puffed: 0 });
+  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, grab: null, puffed: 0 });
   anim.x.set(FLAT.ride); anim.v.fill(0); anim.gw = [0, 0]; anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
 }
 
@@ -1701,7 +1745,9 @@ function groundQuat(dt) {
   if (st.phase === 'ground' && dl > 0 && dl < CL) { const u = 1 - dl / CL; if (held && !anim.turn && u < .7) { anim.turn = input.barOff < 0 ? 1 : -1; anim.turnU = u; } if (held) anim.turnA = Math.max(anim.turnA, Math.min(1, Math.abs(input.barOff) * 1.5)); } else if (st.phase === 'ground') anim.turn = anim.turnA = 0;
   const u = anim.turn ? clamp((1 - dl / CL - anim.turnU) / (1 - anim.turnU), 0, 1) : 0, goal = st.phase === 'ground' && anim.turn ? anim.turn * anim.turnA * 1.75 * (1 - anim.turnU) ** 1.6 * (1 - Math.cos(u * Math.PI * 2)) / 2 : 0;
   const w = 9, a = w * w * (goal - anim.xOff) - 2 * w * anim.xVel; anim.xAcc += (a - anim.xAcc) * damp(14, dt); anim.xVel += a * dt; anim.xOff += anim.xVel * dt;
-  const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45), lean = clamp(anim.xAcc * .022, -.42, .42);
+  // cambio di corsia: la tavola punta dove va il rider e il corpo si inclina verso l'interno della curva
+  const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
+  const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
   const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
   anim.slope = -Math.atan(slopeAt(view.z));
   const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
@@ -1736,7 +1782,7 @@ function placeRider(dt, still) {
   const air = a.phase === 'air', crash = a.phase === 'crash';
   // dopo la fine il rider scivola fino a fermarsi (solo immagine)
   if (st.phase === 'done') { if (!a.coastV) a.coastV = Math.max(.01, st.s); a.coastV *= Math.exp(-(crash ? 5 : 2.6) * dt); a.coast += a.coastV * dt; }
-  const z = view.z + a.coast * Math.cos(a.slope), px = clamp(view.x, -3.5, 3.5) + a.xOff;
+  const z = view.z + a.coast * Math.cos(a.slope), px = view.x + a.xOff;
   let y = a.coast ? groundY(z) : view.y;
   // se la SIM scende di colpo dal labbro mentre scivola, la discesa si vede
   if (!air && !still && a.lastY !== undefined && a.lastPhase === a.phase) { const jump = a.lastY - y; if (jump > 1.2) { a.drop += jump; a.dropV = 0; } }
@@ -1833,7 +1879,7 @@ function groundFx(dt, z, x, y) {
 
 /* ==================== CAMERA ====================
    Tre quarti laterale: da dietro in rincorsa, più di lato in volo, per leggere insieme parabola e rotazione. */
-const cam = { yaw: .5, pitch: .2, dist: 13, y: 0, aheadZ: 3, downY: 0, lift: 0, side: 0, follow: .5, fov: 48, shake: 0, kick: 0, snap: true, mode: 'title', pos: V(), look: V() };
+const cam = { yaw: .5, pitch: .2, dist: 13, x: 0, y: 0, aheadZ: 3, downY: 0, lift: 0, side: 0, follow: .5, fov: 48, shake: 0, kick: 0, snap: true, mode: 'title', pos: V(), look: V() };
 const titleFit = { dist: 8.7, lift: 0 };                 // nel titolo il rider sta nello spazio libero tra il logo e la scritta
 function fitTitle() {
   if ($('title').hidden) return;
@@ -1856,7 +1902,8 @@ function placeCamera(dt) {
   if (steep > 0 && a.phase !== 'air' && !done) yaw = mix(yaw, .16, steep);
   const e = cam.snap ? 1 : damp(k, dt); for (const [n, v] of [['yaw', yaw], ['pitch', pitch], ['dist', dist], ['aheadZ', ahead], ['downY', down], ['lift', lift], ['side', side], ['follow', done ? 1 : .5], ['fov', fov]]) cam[n] += (v - cam[n]) * e;
   cam.y = cam.snap ? a.pos.y : cam.y + (a.pos.y - cam.y) * damp(16, dt);
-  const fx = a.pos.x * cam.follow, cp = Math.cos(cam.pitch), f = cam.look.set(fx, cam.y + 1.15 - cam.downY, a.pos.z + cam.aheadZ);
+  cam.x = cam.snap ? a.pos.x : cam.x + (a.pos.x - cam.x) * damp(5, dt);
+  const fx = mix(cam.x, a.pos.x, cam.follow), cp = Math.cos(cam.pitch), f = cam.look.set(fx, cam.y + 1.15 - cam.downY, a.pos.z + cam.aheadZ);
   cam.pos.set(f.x - Math.cos(cam.yaw) * cp * cam.dist, f.y + Math.sin(cam.pitch) * cam.dist, f.z - Math.sin(cam.yaw) * cp * cam.dist);
   cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.0);
   if (done) for (let t = .1; t < .95; t += .1) {          // nella scheda finale nessuna gobba di neve deve coprire il rider
@@ -1945,6 +1992,7 @@ function keyboard(dt) {
   const ky = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
   const z = keys.KeyZ, x = keys.KeyX, sp = keys.Space, kg = keys.KeyQ || keys.KeyW || keys.KeyE || keys.KeyR;
   const any = !!(ky || z || x || sp || kg || keys.KeyB);
+  if (keys.ArrowLeft) { keys.ArrowLeft = false; pickLine('L'); } else if (keys.ArrowRight) { keys.ArrowRight = false; pickLine('M'); }   // L sta a sinistra di chi scende
   if (!any && !kbUsed) return;
   kbUsed = any;
   if (!L) {
@@ -2017,7 +2065,7 @@ function showResult(r) {
 }
 function wipe() { const w = $('wipe'); if (calm()) return; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 function restart() {
-  st = SIM.create(assist); shown = false; acc = 0; slowT = 0; snapshot(); interpolate(1);
+  st = newRun(); shown = false; acc = 0; slowT = 0; snapshot(); interpolate(1);
   $('result').hidden = true; document.body.classList.remove('done'); put($('trick'), '');
   resetAnim(); puffs.clear(); ribbons.clear(); tracks.next(); cam.snap = true; cam.shake = 0;
 }
@@ -2131,7 +2179,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
   last = performance.now(); requestAnimationFrame(frame);
 })();
 window.__st = () => st;
-window.__lab = { renderer, scene, camera, cam, anim, rider, quality, input, applyTier };  // solo lettura per le verifiche
+window.__lab = { line: () => line.id, pickLine, renderer, scene, camera, cam, anim, rider, quality, input, applyTier };  // solo lettura per le verifiche
 </script>
 </body>
 </html>

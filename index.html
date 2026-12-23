@@ -443,9 +443,11 @@ const makeSIM = (PHYS, tune) => {
     FLIP_MAX: 400,       // deg/s at 100% stick with no spin (doppio sulla M, triplo sulla L, con un po' di margine)
     AXIS_DEAD: 0.2,
     BRAKE: 7,            // m/s^2 extra deceleration while braking
-    FALL_STOP: 2.5, FALL_DRAG: 1,   // m/s^2 e 1/s: chi cade affonda nella neve e rallenta comunque, anche dove il pendio lo farebbe accelerare
+    FALL_STOP: 2.5, FALL_DRAG: 0.7,   // m/s^2 e 1/s: chi cade affonda nella neve e rallenta comunque, anche dove il pendio lo farebbe accelerare
     POP: 1.2,            // m/s, perfect pop (field data: up to ~1.2)
     OLLIE: 1.8,          // m/s, pop on flat
+    OLLIE_TURN: 0.35,    // carica da cui un ollie in rincorsa diventa un 180
+    OLLIE_OFF: 11,       // gradi in meno o in più di 180 fra quella carica e il fondo scala
     POP_WIN: 0.18,       // s before the lip for a perfect pop
     TURN: 1.1,           // rad/s at full stick
     CARVE_DRAG: 0.12,    // speed loss per rad/s of turning
@@ -454,8 +456,16 @@ const makeSIM = (PHYS, tune) => {
     CARVE_CAP: 1300,     // extra degrees from a full carve in the same direction
     SMALL_BONUS: 180,    // a strong carve can push a small spin up by this much
     TUCK: 1.25, COMPACT: 1.05, OPEN: 0.8,   // spin-rate factors by pose
-    LEVEL_RATE: 150,     // deg/s: opening levels the cork axis
-    LEVEL_FREE: 8,       // gradi/s: chi non ha preso il grab resta inclinato dopo l'apice e si raddrizza solo in tempo per atterrare
+    LEVEL_RATE: 150,     // gradi/s: il più in fretta che ci si raddrizza, quando si apre tardi
+    LEVEL_EASE: 1.5,     // chi ha tempo si raddrizza piano: velocità = LEVEL_EASE x inclinazione / secondi all'atterraggio, così arriva a zero senza strappi...
+    LEVEL_CALM: 45,      // ...e comincia solo quando servono almeno questi gradi/s: fino ad allora resta fuori asse
+    LEVEL_ACC: 450,      // gradi/s^2
+    LEVEL_OUT: 110,      // gradi/s: dal capovolto al solo fuori asse, a cavallo del momento in cui il corpo è dritto
+    AXIS_LOW: 34, AXIS_LOW2: 40,     // gradi: asse di chi resta coricato (il corpo arriva a 68-80 dalla verticale), con poca e con più levetta
+    AXIS_HIGH: 58, AXIS_HIGH2: 70,   // gradi: asse di chi va a testa in giù (116-140 dalla verticale)
+    PUSH_INV: 46.4,      // sopra questa spinta il prossimo giro passa a testa in giù
+    PUSH_OPEN: 150,      // gradi/s: aprendo il grab la spinta fuori asse finisce subito...
+    PUSH_FREE: 10,       // ...senza grab cala piano dopo l'apice: quante inversioni si fanno dipende da quanta levetta si è data
     AIM: 26,             // gradi/s: quanto il rider aperto può ritoccare la rotazione per arrivare in linea
     AIM_FAST: 10,        // lo stesso a FAST gradi/s o più: chi gira forte vede peggio l'atterraggio
     SLOW: 250, FAST: 500, // gradi/s: fra questi due valori la rotazione passa da lenta a veloce
@@ -517,7 +527,7 @@ const makeSIM = (PHYS, tune) => {
   function initSpin(st, off, sy, q) {
     // v5: the charge is rotation POWER (spin speed), not degrees. Degrees come from power x airtime.
     // off = in-axis charge (-1..1, sign = side), sy = off-axis stick (-1..1, up = cork, down = misty/rodeo)
-    const sp = { mode: 'none', dir: 0, omega: 0, phi: 0, parked: 0, tilt: 0, tiltSgn: 0, tiltType: 'flat', theta: 0, shifty: 0, stall: 0, stalled: false, reqDeg: 0, effDeg: 0, carveUsed: 0, power: 0, axisPct: 0 };
+    const sp = { mode: 'none', dir: 0, omega: 0, phi: 0, parked: 0, tilt: 0, push: 0, low: 0, lev: 0, over: false, first: false, tiltSgn: 0, tiltType: 'flat', theta: 0, shifty: 0, stall: 0, stalled: false, reqDeg: 0, effDeg: 0, carveUsed: 0, power: 0, axisPct: 0 };
     const ad = Math.abs(off), ay = Math.abs(sy), qf = 0.55 + 0.45 * q;
     sp.power = ad; sp.axisPct = ay;
     if (ad < CFG.DEAD) {
@@ -532,11 +542,26 @@ const makeSIM = (PHYS, tune) => {
       if (ay >= CFG.AXIS_DEAD) {
         const fs = sp.dir > 0, up = sy > 0, a = Math.min(1, (ay - CFG.AXIS_DEAD) / (1 - CFG.AXIS_DEAD));
         sp.tiltSgn = up ? 1 : -1;
-        sp.tilt = 35 + 35 * a;
+        sp.push = 35 + 35 * a;
         sp.tiltType = up ? 'cork' : (fs ? 'misty' : 'rodeo');
+        // o ci si corica o si va davvero a testa in giù, niente vie di mezzo: così le inversioni contate nel nome si vedono tutte.
+        // Misty e rodeo nascono da un front/backflip: se c'è almeno un giro intero, il primo è sempre capovolto
+        const mid = CFG.PUSH_INV, F = st.flight, est = sp.omega * (CFG.COMPACT * F.tA + CFG.OPEN * (F.T - F.tA));
+        sp.first = !up && est > 330; sp.over = sp.first || sp.push > mid;
+        sp.low = CFG.AXIS_LOW + (CFG.AXIS_LOW2 - CFG.AXIS_LOW) * clamp((sp.push - 35) / (mid - 35), 0, 1);
+        sp.tilt = sp.over ? CFG.AXIS_HIGH + (CFG.AXIS_HIGH2 - CFG.AXIS_HIGH) * clamp((sp.push - mid) / (70 - mid), 0, 1) : sp.low;
       }
     }
     st.spin = sp;
+  }
+
+  // Ollie in rincorsa: l'aria è poca (0,4 s) e sempre quella, quindi la carica non dà una velocità ma decide che cosa si fa: sotto OLLIE_TURN la tavola
+  // accenna il giro e torna dritta, sopra è un 180 dosato sul volo (con la carica si arriva appena corti o appena lunghi). Niente asse né giri in più col grab.
+  function ollieSpin(st) {
+    const sp = st.spin, T0 = st.flight.T, room = T0 > 0.3, turn = room && sp.mode === 'spin' && sp.power >= CFG.OLLIE_TURN, u = Math.min(1, T0 / 0.28);   // chi stacca a ridosso del kicker ci atterra subito sopra: resta dritto
+    Object.assign(sp, { tilt: 0, push: 0, over: false, first: false, tiltSgn: 0, tiltType: 'flat', small: true });
+    if (turn) sp.omega = (180 + CFG.OLLIE_OFF * (2 * (sp.power - CFG.OLLIE_TURN) / (1 - CFG.OLLIE_TURN) - 1)) / (0.3 * T0 + 0.7 * (0.28 * (u * u * u - u * u * u * u / 2) + Math.max(0, T0 - 0.28)));   // diviso per l'integrale di rampIn()
+    else { sp.kick = room && sp.mode === 'spin' ? sp.dir * 30 * sp.power / CFG.OLLIE_TURN : 0; sp.mode = 'none'; sp.dir = 0; sp.omega = 0; }
   }
 
   // expected airtime and time to apex from the current velocity (the rider "reads" the jump)
@@ -573,6 +598,7 @@ const makeSIM = (PHYS, tune) => {
     st.flight = flightTimes(st);
     st.launchedHeld = !!keepHeld;
     if (!keepHeld) initSpin(st, st.barOff, inp.axis !== undefined ? inp.axis : inp.stickY, q);
+    if (!keepHeld && !st.takeoff.onKicker) ollieSpin(st);
     if (!keepHeld) st.barOff = 0;
     else st.spin = { mode: 'none', dir: 0, omega: 0, phi: 0, parked: 0, tilt: 0, tiltSgn: 0, tiltType: 'flat', theta: 0, shifty: 0, stall: 0, stalled: false, reqDeg: 0, effDeg: 0, carveUsed: 0 };
   }
@@ -692,6 +718,7 @@ const makeSIM = (PHYS, tune) => {
   function openHint(st) {
     if (st.phase !== 'air' || !st.spin) return 'wait';
     const sp = st.spin, tl = timeLeft(st, 1 / 120, true), lim = yawLimit(sp), side = sp.dir;
+    if (sp.small) return 'wait';                       // ollie: il grab non cambia la rotazione
     if (sp.mode === 'none') return st.apex && tl < 0.9 ? 'now' : 'wait';
     const cost = (wait) => {                           // fino a 1 = pulito, 9 = caduta
       const f = forecast(st, wait, tl), e = errors(airQuat({ spin: { ...sp, phi: side * f.end, theta: side * f.end, tilt: f.tilt } }), [0, 0, 1]);
@@ -722,6 +749,19 @@ const makeSIM = (PHYS, tune) => {
     return (st.aim += clamp(want - st.aim, -CFG.AIM_ACC * dt, CFG.AIM_ACC * dt));
   }
 
+  // Inclinazione dell'asse in questo passo. Finché la spinta basta ogni giro passa a testa in giù; poi il rider resta solo coricato e, da aperto,
+  // si raddrizza distribuendo la rotazione nel tempo che resta. Chi apre in ritardo va a LEVEL_RATE fisso: forecast() conta su questo limite.
+  function level(st, open, dt) {
+    const sp = st.spin, a = turned(sp), next = 180 + 360 * Math.max(0, Math.ceil((a - 210) / 360)), going = a > next - 90;   // prossimo passaggio a testa in giù; già di lato lo si finisce
+    if (open) sp.push = Math.max(0, sp.push - (st.everGrabbed ? CFG.PUSH_OPEN : CFG.PUSH_FREE) * dt);
+    if (sp.over && ((!going && sp.push < CFG.PUSH_INV && !(sp.first && a < 210)) || (open && a + sp.omega * CFG.OPEN * st.tLeft < next + 45))) sp.over = false;
+    const need = open ? sp.tilt / Math.max(st.tLeft, dt) : 0, ease = CFG.LEVEL_EASE * need;
+    let rate = sp.over ? (need > 0.85 * CFG.LEVEL_RATE ? CFG.LEVEL_RATE : 0) : ease > CFG.LEVEL_CALM ? Math.min(CFG.LEVEL_RATE, ease) : 0;
+    if (!sp.over && sp.tilt > sp.low) rate = Math.max(rate, CFG.LEVEL_OUT);
+    if (need < 0.85 * CFG.LEVEL_RATE) rate = Math.min(rate, sp.lev + CFG.LEVEL_ACC * dt);   // con un po' di tempo parte dolce
+    sp.lev = rate; sp.tilt = Math.max(0, sp.tilt - rate * dt);
+  }
+
   // the spin builds up over the first moments after the lip (shoulders lead, board follows), no jerk
   function rampIn(t) { const u = Math.min(1, t / 0.28); return 0.3 + 0.7 * u * u * (3 - 2 * u); }
   function stepAir(st, inp, dt, held, released) {
@@ -750,7 +790,7 @@ const makeSIM = (PHYS, tune) => {
     const open = st.opened && !grabbing;
     st.tLeft = !open ? 0 : st.tLeft > 0 ? st.tLeft - dt : timeLeft(st, dt);
     const pose = grabbing ? 'tuck' : st.opened ? 'open' : 'normal';
-    const pf = grabbing ? CFG.TUCK : st.opened ? CFG.OPEN : CFG.COMPACT;
+    const pf = s2.small ? 1 : grabbing ? CFG.TUCK : st.opened ? CFG.OPEN : CFG.COMPACT;
     st.crouch = grabbing ? 1 : st.opened ? 0 : 0.6;
 
     // flight
@@ -761,9 +801,9 @@ const makeSIM = (PHYS, tune) => {
 
     // rotation
     const b = held ? st.barOff : 0;
-    const fix = s2.mode === 'none' ? 0 : aimRate(st, open && !held, dt);
+    const fix = s2.mode === 'none' || s2.small ? 0 : aimRate(st, open && !held, dt);
     if (s2.mode === 'spin') {
-      if (open) s2.tilt = Math.max(0, s2.tilt - (st.everGrabbed || st.tLeft < s2.tilt / CFG.LEVEL_RATE + 0.03 ? CFG.LEVEL_RATE : CFG.LEVEL_FREE) * dt);
+      if (s2.tilt > 0) level(st, open, dt);
       let w = s2.omega * pf * rampIn(st.airT) + fix;
       const opposite = held && sgn(b) === -s2.dir && Math.abs(b) > 0.08;
       if (held && !opposite) w *= 1 + 0.15 * Math.abs(b);
@@ -780,14 +820,14 @@ const makeSIM = (PHYS, tune) => {
     } else if (s2.mode === 'flip') {
       s2.theta += s2.dir * (s2.omega * pf * rampIn(st.airT) + fix) * dt;
     } else {
-      const target = held ? -b * 85 : 0;
+      const target = held ? -b * 85 : s2.kick ? s2.kick * Math.sin(Math.PI * Math.min(1, st.airT / (0.85 * st.flight.T))) : 0;
       const d = target - s2.shifty;
       s2.shifty += Math.sign(d) * Math.min(Math.abs(d), 400 * dt);
       s2.maxShifty = Math.max(s2.maxShifty || 0, Math.abs(s2.shifty));
     }
     // inversions
     const up = qRot(airQuat(st), [0, 1, 0]);
-    if (up[1] < -0.05 && !st.wasInv) { st.inv++; st.wasInv = true; }
+    if (up[1] < -0.25 && !st.wasInv) { st.inv++; st.wasInv = true; }   // almeno 105 gradi dalla verticale: un'inversione contata si deve vedere
     if (up[1] > 0.3) st.wasInv = false;
 
     if (st.y <= groundY(st.z) && st.airT > 0.05) land(st);
@@ -2016,7 +2056,7 @@ const DIM = FLAT.ride.length, HX = 0, HY = 1, HZ = 2, PYAW = 3, FWD = 4, LEAN = 
 const anim = {
   x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), hold: [0, 1].map(() => ({ to: null, w: 0, s: 1, age: 0, p: V(), q: new THREE.Quaternion(), p0: V(), q0: new THREE.Quaternion(), c: 0 })), tweak: V(),
   phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
-  xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
+  xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), spinV: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
 };
 const swMix = (name) => { const a = FLAT[name], b = FLIP[name], s = anim.sw; return (i) => mix(a[i], b[i], s); };
 const toward = (name, w, mirror = true) => { if (w <= 0) return; const f = mirror ? swMix(name) : (i) => FLAT[name][i]; for (let i = 0; i < DIM; i++) if (i !== LY && i !== LP) anim.goal[i] = mix(anim.goal[i], f(i), w); };
@@ -2047,21 +2087,30 @@ function groundQuat(dt) {
   if (view.spin && st.phase !== 'ground') { const e = SIM.airQuat(view); q.multiply(new THREE.Quaternion(...e)); }
   return q;
 }
-const _eu = new THREE.Euler(), NO_TWEAK = V();
+const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), NO_TWEAK = V();
 function airQuatVis() {
-  const w = SIM.airQuat(view), blend = Math.max(0, 1 - view.airT / .35), up = AY.clone().applyQuaternion(new THREE.Quaternion(...w)).y;
-  // prima di toccare, le gambe portano la tavola parallela alla neve
-  const near = smooth(.42, .02, anim.tGround) * smooth(.5, .95, up), land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0;
-  const q = quat(AY, view.psi).multiply(quat(AX, anim.takeoffPitch * blend + land * near)); if (st.switch) q.multiply(quat(AY, Math.PI));
-  // tweak: durante il grab la tavola si inclina di pochi gradi verso la mano, poi torna dritta prima di toccare
-  anim.near = near; const tw = anim.tweak, k = 1 - near; return q.multiply(new THREE.Quaternion(...w)).multiply(_qi.setFromEuler(_eu.set(tw.x * k, tw.y * k, tw.z * k, 'YXZ')));
+  const sp = view.spin, spin = sp && sp.mode === 'spin', w = new THREE.Quaternion(...SIM.airQuat(view)), up = AY.clone().applyQuaternion(w).y, turn = quat(AY, st.switch ? Math.PI : 0).multiply(w);
+  // la tavola segue la curva del salto: dalla pendenza della rampa a quella dell'atterraggio, distribuita su tutto il volo.
+  // Aggiunta solo alla fine faceva accelerare i frontflip e scattare gli spin. Fuori asse conta meno: non deve nascondere né inventare inversioni
+  const land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0, pitch = mix(anim.takeoffPitch, land, smooth(0, 1, view.airT / (view.airT + anim.tGround))) * (spin ? smooth(-.6, 1, up) : 1);
+  const q = quat(AY, view.psi).multiply(quat(AX, pitch)).multiply(turn); anim.qFlat.copy(quat(AY, view.psi)).multiply(turn);
+  // tweak: durante il grab la tavola si inclina di pochi gradi verso la mano, poi torna dritta prima di toccare.
+  // Fuori asse dà solo stile: conta com'è il corpo nel punto più inclinato del giro. Non deve raddrizzare chi è a testa in giù né capovolgere chi è solo coricato
+  const near = anim.near = smooth(.42, .02, anim.tGround) * smooth(.5, .95, up), tw = anim.tweak; let k = 1 - near;
+  if (spin && sp.tilt > 0 && tw.lengthSq() > 1e-6) {
+    const top = Math.cos(2 * sp.tilt * DEG), more = top - AY.clone().applyQuaternion(_qi.setFromEuler(_eu.set(tw.x, tw.y, tw.z, 'YXZ'))).applyQuaternion(_qa.set(...SIM.airQuat({ spin: { ...sp, phi: 180 } }))).y;   // > 0: il tweak inclina di più
+    k *= mix(more > 0 ? clamp((top - .12) / Math.max(more, .01), 0, 1) : 1, more < 0 ? .25 : 1, smooth(44, 56, sp.tilt));
+  }
+  return q.multiply(_qi.setFromEuler(_eu.set(tw.x * k, tw.y * k, tw.z * k, 'YXZ')));
 }
 
 function phaseChange(from, to) {
   anim.phase = to; anim.t = 0; anim.errT = 0; anim.q0.copy(anim.q); anim.offErr.copy(anim.off);
-  if (to === 'air') { anim.takeoffPitch = anim.slope; anim.errD = .28; popPuff(anim.pos.x, st.takeoff.onKicker ? T.zLip : st.z, st.takeoff.pop > 0 ? st.takeoff.popQ : .15); cam.kick = st.takeoff.pop > 0 ? 1 : 0; }
+  if (to === 'air') { anim.takeoffPitch = anim.slope; anim.errEase = 0; anim.errD = .28; popPuff(anim.pos.x, st.takeoff.onKicker ? T.zLip : st.z, st.takeoff.pop > 0 ? st.takeoff.popQ : .15); cam.kick = st.takeoff.pop > 0 ? 1 : 0; }
   if (from === 'air') {
     const r = st.result || st.hop, I = clamp((r ? r.efh : .4) / 3.2, .08, 1); anim.impact = I; anim.quality = r ? r.quality : 'clean'; anim.errD = r && r.quality === 'sketchy' ? .62 : .34;
+    // la neve ferma la tavola, il busto no: spalle e bacino portano avanti la rotazione e la molla li richiama in pochi fotogrammi
+    const w = anim.spinV; anim.errEase = to === 'crash' ? 0 : smooth(1, 6, Math.abs(w)); if (to !== 'crash') { anim.v[TW] += w * .55; anim.v[PYAW] += w * .25; }
     landingPuff(anim.pos.x, st.z, to === 'crash' ? Math.max(.75, I) : I, to === 'crash');
     if (to !== 'ground') { ring.hit(st.z, anim.pos.x); if (!calm()) { if (to === 'crash' || r.efh > 2.5) cam.shake = clamp(.35 + I * .65, 0, 1); if (r.quality === 'perfect') slowT = .38; } }
   }
@@ -2084,10 +2133,11 @@ function placeRider(dt, still) {
   a.land = air ? SIM.predict(st) : null; a.tGround = a.land ? (a.land.z - view.z) / Math.max(1, view.vz) : 9;
   a.tweak.lerp(air && st.grabbing && POSES[st.curGrab]?.tweak || NO_TWEAK, damp(9, dt));
   let q = air ? airQuatVis() : groundQuat(dt);
+  if (air) { const s = view.spin; a.spinV = s && s.mode === 'spin' ? s.dir * s.omega * (st.grabbing ? CFG.TUCK : CFG.OPEN) * DEG : 0; }   // rad/s attorno all'asse della tavola
   const off = a.off.set(0, 0, 0);
   if (air) { const k = smooth(.02, .30, view.airT); off.set(0, COM, 0).sub(V(0, COM, a.x[HZ] * .6 * RIDER_SCALE).applyQuaternion(q)).multiplyScalar(k * (1 - a.near)); a.xOff *= Math.exp(-3 * dt); }
   if (crash) q = tumble(off);
-  else if (a.errT < a.errD) { if (a.errT <= dt + 1e-6) a.qErr.copy(q).invert().multiply(a.q0); const u = 1 - a.errT / a.errD; q.multiply(_qi.identity().slerp(a.qErr, u * u * (3 - 2 * u))); }
+  else if (a.errT < a.errD) { if (a.errT <= dt + 1e-6) a.qErr.copy(q).invert().multiply(a.q0); const u = 1 - a.errT / a.errD; q.multiply(_qi.identity().slerp(a.qErr, mix(u * u * (3 - 2 * u), u ** 5, a.errEase))); }   // chi arriva girando forte consuma l'errore subito, non da fermo
   if (!crash && a.phase === 'ride' && a.quality === 'sketchy') q.multiply(quat(AY, Math.sin(a.t * 13) * .20 * Math.exp(-a.t * 2.6))).multiply(quat(AX, Math.sin(a.t * 17) * .05 * Math.exp(-a.t * 3)));
   off.addScaledVector(a.offErr, crash ? 0 : Math.exp(-a.errT * 13));
   if (air || crash) off.y += Math.max(0, -bodyLow(q, y + off.y, z + off.z));          // a testa in giù il corpo tocca prima della tavola: scivola sulla neve, non ci entra
@@ -2499,7 +2549,7 @@ function hud(dt) {
   toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
   // bussola: tavola rispetto alla direzione di marcia, vista dall'alto
   if (assist.indicators && air && !canPick() && st.spin && st.spin.mode !== 'none') {
-    const f = V(0, 0, 1).applyQuaternion(anim.q), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = Math.hypot(f.x, f.z);
+    const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = Math.hypot(f.x, f.z);
     let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
     show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${Math.max(0.3, len).toFixed(2)})`;
     compass.className = off <= 8 ? 'ok' : off <= 16 ? 'mid' : 'bad'; put(cTxt, u.y < 0 ? 'Capovolto' : off <= 8 ? 'In linea' : `${Math.round(off)}°`);

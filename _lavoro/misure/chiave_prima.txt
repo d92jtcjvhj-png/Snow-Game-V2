@@ -1,0 +1,33 @@
+trick                   1659
+esiti                   perfect 1617 sketchy 16 clean 26
+nomiDiversi             0
+presaCmMax              0
+aggancioS               0.18
+manoVista% N/M/I/T      64/62/60/91
+manoMaiVista02s         112
+manoPx2                 82
+sciaSuTesta50           181
+sciaSuMano20            37
+ribaltaStacco>30°       130
+staccoMax               119.9
+ingressoTestaCm/f       31.4
+singhiozzoCm/f p95      10.4
+arrivo°/f p95           15.4
+arrivo>1.4xGiro         97
+sbandaPx/f>5            170
+tocco°/f max            23.1
+tavolaNeve>8cm          58
+tavolaNeveCm            -170
+dopoArrivo>10cm         28
+corpoNeve               11
+bussolaErr° med/max     12.5/32.8
+passoStacco             0.77
+passoFine               1.96
+rimbalzoCameraPx        16.2
+testaGira°/f>20         170
+pen>12cm                231
+camera°/s max           30.2
+fuoriSchermo            0
+sottoHUD                0
+dietroNeve              165
+dietroOggetti           0

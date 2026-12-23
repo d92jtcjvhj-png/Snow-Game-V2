@@ -4,7 +4,7 @@ S=/tmp/claude-0/s/750120663453/scratchpad; D=/home/user/Snow-Game-V2/_lavoro; cd
 mkdir -p lib capo rev fisica scelta pose misure
 cp $S/BRIEF.md $S/REVISIONE.md $S/CORREZIONE.md . ; cp $S/lib/*.cjs $S/lib/*.py lib/; cp $S/out/capo/{trick,extra,tutti_extra}.json $S/out/capo/giro.cjs capo/
 cp $S/out/rev/*.json rev/ 2>/dev/null; cp $S/out/fisica/{catalogo,salto,verifica,cerca,base}.cjs fisica/; gzip -c $S/out/fisica/catalogo.json > fisica/catalogo.json.gz
-cp $S/out/scelta/{check,comandi,lib2}.cjs scelta/ 2>/dev/null; cp $S/out/pose/{num,extra,lab}.cjs pose/ 2>/dev/null; cp $S/out/misure/*.cjs misure/ 2>/dev/null
+cp $S/out/scelta/{check,comandi,lib2}.cjs scelta/ 2>/dev/null; cp $S/out/pose/{num,extra,lab}.cjs pose/ 2>/dev/null; cp $S/out/misure/*.cjs $S/out/misure/tutto.sh $S/out/misure/chiave_prima.txt misure/ 2>/dev/null
 # modifiche dei correttori non ancora unite, come patch
 mkdir -p rami; for w in $S/wt/r2-*; do n=$(basename $w); git -C $w diff $(git -C $w merge-base HEAD claude/youthful-pascal-h8ssb3) -- index.html > rami/$n.patch; done
 cd ..; git add _lavoro index.html; git commit -qm "${1:-Salvataggio del lavoro in corso}

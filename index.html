@@ -168,7 +168,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
 #wipe{position:fixed;inset:-10% -60%;z-index:5;background:#fff;pointer-events:none;transform:translateX(-130%) skewX(-14deg);visibility:hidden}
 #wipe.go{visibility:visible;animation:wipe .46s cubic-bezier(.5,0,.3,1) both}
 @keyframes wipe{from{transform:translateX(0) skewX(-14deg)}to{transform:translateX(130%) skewX(-14deg)}}
-#result .card{animation:rise .34s cubic-bezier(.2,.9,.3,1) both}
+#result .card{animation:rise .34s .28s cubic-bezier(.2,.9,.3,1) both}
 @keyframes rise{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
 #msg.big,#read.hit{animation:pop .22s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pop{from{scale:.7}to{scale:1}}
@@ -2229,12 +2229,13 @@ function groundFx(dt, z, x, y) {
   ribbons.update(a.phase === 'air' && view.airT > .06 && st.phase === 'air', rider.root.matrixWorld, dt);
   if (!started && !a.coast) return;
   const sp = st.phase === 'done' ? a.coastV : view.s, side = Math.abs(Math.sin(yaw)); if (!onSnow || sp < 1.5) return;
-  a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 50 * smooth(1.5, 8, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
+  a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 130 * smooth(1.5, 10, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
+  const sl = slopeAt(z);                                 // gli spruzzi scendono col pendio: con la sola spinta in avanti restavano sospesi a mezz'aria come bolle
   while (a.puffed > 1) {                                // spruzzo: frenata sui talloni, spigolo in curva, scia a tutta velocità
     a.puffed--; const k = (Math.random() - .5) * 1.7, bx = x + k * Math.sin(yaw), bz = z + k * Math.cos(yaw), R = Math.random;
-    if (st.phase === 'ground' && a.brake > .3) puffs.emit(bx, groundY(bz) + .05, bz + .45, .5 + (R() - .4) * 2.2, .5 + R() * (.8 + sp * .13), sp * (.95 + R() * .45) + 1.6, .10 + R() * .24, .4 + R() * .4, { grow: 1.1 });
-    else if (Math.abs(a.xAcc) > 3 && a.phase === 'ground') puffs.emit(bx, groundY(bz) + .04, bz, -Math.sign(a.xAcc) * (1.2 + R() * 2.6), .7 + R() * 2.0, sp * (.45 + R() * .2), .12 + R() * .22, .4 + R() * .35);
-    else puffs.emit(x + (R() - .5) * .4, groundY(z - .6) + .04, z - .7, (R() - .5) * 1.6, .4 + R() * 1.1, sp * (.35 + R() * .2), .10 + R() * .16 + side * .2, .35 + R() * .3);
+    if (st.phase === 'ground' && a.brake > .3) { const f = sp * (.95 + R() * .45) + 1.6; puffs.emit(bx, groundY(bz) + .05, bz + .45, .5 + (R() - .4) * 2.2, .5 + R() * (.8 + sp * .13) + sl * f, f, .10 + R() * .24, .4 + R() * .4, { grow: 1.1 }); }
+    else if (Math.abs(a.xAcc) > 3 && a.phase === 'ground') { const f = sp * (.45 + R() * .2); puffs.emit(bx, groundY(bz) + .04, bz, -Math.sign(a.xAcc) * (1.2 + R() * 2.6), .7 + R() * 2.0 + sl * f, f, .12 + R() * .22, .4 + R() * .35); }
+    else { const f = sp * (.35 + R() * .2); puffs.emit(x + (R() - .5) * (a.phase === 'crash' ? .9 : .4), groundY(z - .6) + .03, z - .3 - R() * .6, (R() - .5) * 1.8, .2 + R() * R() * 1.6 + sl * f, f, .06 + R() ** 3 * .24 + side * .08, .3 + R() * .35); }
   }
 }
 
@@ -2275,7 +2276,7 @@ function placeCamera(dt) {
   const g = { yaw: 1, pitch: .27, view: wide ? 7.4 : 10.3, fov: wide ? 48 : 64, nx: wide ? -.34 : Math.max(-.25, 292 / innerWidth - 1), ny: wide ? .04 : aim.fly, lift: 0, side: 0, follow: .5 }; let w = 4.4;
   if (cam.snap) cam.swung = false;
   if (!started && !done) { Object.assign(g, { yaw: wide ? -.50 : -.36, pitch: .10, view: (wide ? 7.2 : titleFit.dist) * T40, fov: 40, nx: wide ? .33 : 0, ny: 0, lift: wide ? 0 : titleFit.lift }); w = 60; }
-  else if (done) { Object.assign(g, { yaw: a.phase === 'crash' ? .30 : .22, pitch: .24, view: (wide ? 9 : resultDist) * T40, fov: 40, nx: wide ? -.30 : 0, ny: 0, side: wide ? 0 : .08, lift: wide ? 0 : resultLift, follow: 1 }); w = 5; }
+  else if (done) { Object.assign(g, { yaw: a.phase === 'crash' ? .30 : .22, pitch: .24, view: (wide ? 9 : resultDist) * T40, fov: 40, nx: wide ? -.30 : 0, ny: 0, side: wide ? 0 : .08, lift: wide ? 0 : resultLift, follow: 1 }); w = still ? 60 : 8; }   // rapida: la scheda entra 0,3 s dopo (CSS), quando il rider è già sopra; con meno animazioni è uno stacco
   else if (a.phase === 'ground' || air && !big) {
     // la spazzata parte al blocco, oppure poco dopo una scelta esplicita, quando il rider è quasi in linea; non torna indietro
     if (st.z > CFG.LANE_LOCK || chosen.run === st && st.t - chosen.t > 1.1 && Math.abs(st.laneX - st.x) < 1.5) cam.swung = true;
@@ -2292,8 +2293,9 @@ function placeCamera(dt) {
     const e = Math.exp(-w * dt), c1 = cam[n] - goal, c2 = (cam.vel[n] || 0) + w * c1; cam[n] = goal + (c1 + c2 * dt) * e; cam.vel[n] = (c2 - w * (c1 + c2 * dt)) * e;
   };
   for (const n in g) ease(n, g[n], w);
-  cam.y = cam.snap ? a.pos.y : clamp(cam.y + (a.pos.y - cam.y) * damp(26, dt), a.pos.y - .7, a.pos.y + .7);
-  cam.x = cam.snap ? a.pos.x : clamp(cam.x + (a.pos.x - cam.x) * damp(5, dt), a.pos.x - 1.6, a.pos.x + 1.6);
+  // l'inseguimento usa il tempo del rider: nel rallentatore, col tempo vero, lo raggiungeva e poi lo riperdeva con un sobbalzo
+  cam.y = cam.snap ? a.pos.y : clamp(cam.y + (a.pos.y - cam.y) * damp(26, a.dt), a.pos.y - .7, a.pos.y + .7);
+  cam.x = cam.snap ? a.pos.x : clamp(cam.x + (a.pos.x - cam.x) * damp(5, a.dt), a.pos.x - 1.6, a.pos.x + 1.6);
   cam.look.set(mix(cam.x, a.pos.x, cam.follow), cam.y + 1, a.pos.z);
   // nessuna gobba di neve deve coprire il rider: se serve la camera si alza, con calma
   let need = 0; for (aimCamera(cam.pitch); need < .8 && snowBetween(); aimCamera(cam.pitch + need)) need += .06;
@@ -2457,7 +2459,9 @@ function showResult(r) {
   $('rBoard').style.transform = `rotate(${-ys}deg)`;
   const offY = Math.min(Math.abs(ys), 180 - Math.abs(ys));
   $('rDiag').className = 'diag ' + (offY <= 8 ? 'ok' : offY <= 16 ? 'mid' : 'bad');
-  $('rDiagTxt').innerHTML = r.realDeg ? `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${swt ? ' (in switch)' : ''}.<br>Rotazione: <b>${Math.round(r.realDeg)}°</b>${Math.abs(r.offDeg) >= 5 ? ` (${r.offDeg > 0 ? '+' : ''}${Math.round(r.offDeg)}° rispetto a ${Math.round(r.realDeg - r.offDeg)}°)` : ''}.` : `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea.`;
+  // un solo numero d'errore: quello della tavola. La rotazione si conta attorno all'asse del trick, quindi nei cork la differenza in gradi non è la stessa
+  const want = Math.round(r.realDeg - r.offDeg), tilted = Math.abs(Math.abs(r.offDeg) - offY) > 8;
+  $('rDiagTxt').innerHTML = `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${swt ? ' (in switch)' : ''}.` + (r.realDeg ? `<br>Hai girato <b>${Math.round(r.realDeg)}°</b>${tilted ? ' attorno all’asse inclinato' : ''}${Math.abs(r.offDeg) < 5 ? '' : `, ${r.offDeg > 0 ? 'più' : 'meno'} dei ${want}° che servivano`}.` : '');
   const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessun pop (barra tenuta oltre il labbro)' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
   const where = r.dKnuckle >= 0 ? `${r.dKnuckle.toFixed(1)} m dopo il knuckle` : `${(-r.dKnuckle).toFixed(1)} m prima del knuckle`;
   const rows = [                                         // tre voci corte per riga, due se il testo è lungo
@@ -2578,7 +2582,7 @@ function frame(now) {
   const ms = now - last, real = Math.min(0.05, ms / 1000); last = now; watchFrameRate(ms);
   keyboard(real);
   if (slowT > 0) slowT -= real;
-  const scale = (assist.slowmo ? 0.5 : 1) * (slowT > 0 && st.phase === 'ride' ? .32 : 1);
+  const scale = (assist.slowmo ? 0.5 : 1) * (st.phase === 'ride' ? mix(1, .32, smooth(0, .16, slowT)) : 1);
   if (started && st.phase !== 'done') {
     acc += real * scale;
     while (acc >= STEP) { snapshot(); SIM.step(st, inputForSim(), STEP); acc -= STEP; if (st.phase === 'done') break; }

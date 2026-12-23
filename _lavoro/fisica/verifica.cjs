@@ -1,0 +1,8 @@
+// rifà nel gioco vero un campione del catalogo: GAME=... node verifica.cjs [quanti] [trick|stalled|oltre1800] [seme]
+process.env.GAME=process.env.GAME||'/tmp/claude-0/s/750120663453/scratchpad/wt/fisica/index.html';
+const {game}=require('/tmp/claude-0/s/750120663453/scratchpad/lib/drive.cjs'),{jump}=require('/tmp/claude-0/s/750120663453/scratchpad/lib/jump.cjs'),{salto}=require('./salto.cjs');
+const J=require('./catalogo.json'),[n=24,quale='trick',seed=1]=process.argv.slice(2);
+(async()=>{let L=J[quale];if(+n>=L.length){L.tutti=1}const must=L.filter(t=>/Quad Rodeo 1440 Tail|5x|Triple Cork 1440 Indy|Triple Frontflip|Backside 1800$|Frontside 180 Nose|Triple Misty 1080 Mute|Straight air$/.test(t.nome));let s=+seed;const pick=L.tutti?[...L]:[...must.slice(0,Math.ceil(n/2))];while(!L.tutti&&pick.length<n){s=(s*16807)%2147483647;const t=L[s%L.length];if(!pick.includes(t))pick.push(t)}
+ const g=await game({touch:true});let ok=0,qual=0;const t0=Date.now();
+ for(const t of pick){const r=t.controrotazione?await salto(g,t):await jump(g,{line:t.linea,px:t.px,ax:t.asse,grab:t.grab,g0:t.g0,g1:t.g1});const a=r.name===t.nome,b=r.quality===t.atteso.qualita;ok+=a;qual+=b;if(!L.tutti||!(a&&b))console.log(a&&b?'ok ':a?'NOME OK':'DIVERSO',t.nome.padEnd(34),t.linea,'atteso',t.atteso.qualita,t.atteso.errTavola+'°/'+t.atteso.errInclinazione+'°','-> gioco',a?'':r.name,r.quality,r.errYaw+'°/'+r.errTilt+'°',r.airT+'s')}
+ console.log(`nomi uguali ${ok}/${pick.length}, qualità uguale ${qual}/${pick.length}, ${((Date.now()-t0)/1e3).toFixed(0)} s, errori pagina:`,g.logs.filter(l=>!/GL Driver|GPU stall/.test(l)));await g.br.close()})();

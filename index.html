@@ -2081,7 +2081,8 @@ function placeRider(dt, still) {
   if (a.drop > 0) { a.dropV += 9.8 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); y += a.drop; } a.lastY = y - a.drop; a.lastPhase = a.phase;
 
   a.land = air ? SIM.predict(st) : null; a.tGround = a.land ? (a.land.z - view.z) / Math.max(1, view.vz) : 9;
-  a.tweak.lerp(air && st.grabbing && POSES[st.curGrab]?.tweak?.[st.spin?.tiltType === 'flat' && st.spin.mode !== 'spin' ? 'flip' : st.spin?.tiltType] || NO_TWEAK, damp(st.grabbing ? 14 : 9, dt));
+  if (!air || !st.grabbing) a.style = null; else if (a.styleOf !== st.curGrab || !a.style) { a.styleOf = st.curGrab; a.style = pickStyle(st.curGrab); }
+  a.tweak.lerp(a.style || NO_TWEAK, damp(st.grabbing ? 14 : 9, dt));
   let q = air ? airQuatVis() : groundQuat(dt);
   const off = a.off.set(0, 0, 0);
   if (air) { const k = smooth(.02, .30, view.airT); off.set(0, COM, 0).sub(V(0, COM, a.x[HZ] * .6 * RIDER_SCALE).applyQuaternion(q)).multiplyScalar(k * (1 - a.near)); a.xOff *= Math.exp(-3 * dt); }
@@ -2242,18 +2243,40 @@ const sightAt = (map, d) => {                            // quota di guanto visi
   return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
 };
 const VIEWS = []; for (const y of [-.1, .1, .3, .5, .7, .9, 1.1, 1.3]) for (const p of [.16, .26, .36]) VIEWS.push([y, p, 0]);
-const _eye = V(), _axis = V(), _turn = new THREE.Quaternion();
-// sposta la vista g (yaw, pitch) verso il lato migliore. La rotazione è nota: si prova ogni vista sui prossimi istanti di presa e si fa una media pesata, così la camera non salta mai da una all'altra
-function seekHand(g, dt) {
-  const sp = view.spin, now = st.grabbing && SIGHT[st.curGrab]; if (!sp || sp.mode === 'none' || st.opened && !now) { cam.seek = null; return; }
-  const names = now ? [st.curGrab] : Object.keys(SIGHT), brake = input.barHeld && Math.sign(input.barOff) === -sp.dir ? Math.abs(input.barOff) * CFG.BRAKE_RATE : 0;       // prima della presa va bene il lato buono in media per i quattro grab
-  const rate = sp.dir * Math.max(0, sp.omega * CFG.TUCK - brake) * DEG, tilt = (sp.tiltSgn || 0) * sp.tilt * DEG; if (sp.mode === 'flip') _axis.set(1, 0, 0); else _axis.set(0, Math.cos(tilt), Math.sin(tilt));
+const _eye = V(), _axis = V(), _turn = new THREE.Quaternion(), _board = new THREE.Quaternion();
+// la rotazione in aria è nota (asse fisso e velocità costante durante la presa): serve per sapere dove sarà la tavola fra poco
+function turning() {
+  const sp = view.spin; if (!sp || sp.mode === 'none') return 0;
+  const brake = input.barHeld && Math.sign(input.barOff) === -sp.dir ? Math.abs(input.barOff) * CFG.BRAKE_RATE : 0, tilt = (sp.tiltSgn || 0) * sp.tilt * DEG;
+  if (sp.mode === 'flip') _axis.set(1, 0, 0); else _axis.set(0, Math.cos(tilt), Math.sin(tilt));
   _axis.applyQuaternion(_turn.setFromAxisAngle(AY, view.psi + (st.switch ? Math.PI : 0)));
-  // se gira forte conta un giro intero (la vista resta ferma), se gira piano contano i prossimi istanti (la vista segue)
-  const from = Math.max(.08, now ? .2 - anim.hold[POSES[st.curGrab].by].age : .42 - view.airT), turn = Math.PI * 2 / Math.max(.1, Math.abs(rate)), span = Math.min(turn < .9 ? Math.max(.45, turn) : Math.max(.4, 1.8 - turn), Math.max(.1, anim.tGround - .1 - from)), N = 7, dist = cam.view / Math.tan(cam.fov * DEG / 2); let best = -9;
+  return sp.dir * Math.max(0, sp.omega * CFG.TUCK - brake) * DEG;
+}
+// quanto spazio di tempo guardare: se gira forte un giro intero (la vista resta ferma), se gira piano solo i prossimi istanti (la vista segue)
+const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.abs(rate)); return Math.min(turn < .9 ? Math.max(.45, turn) : Math.max(.4, 1.8 - turn), Math.max(.1, anim.tGround - .1 - from)); };
+// all'inizio della presa sceglie di quanto inclinare la tavola: parte dallo stile del grab per quell'asse e prova piccole varianti, tenendo conto della camera che si sta spostando
+function pickStyle(name) {
+  const sp = view.spin, base = POSES[name].tweak[sp && sp.mode === 'spin' ? sp.tiltType : 'flip'] || NO_TWEAK, rate = turning(); if (!rate || sp.mode === 'flip') return base;
+  const from = .12, span = horizon(rate, from), dist = cam.view / Math.tan(cam.fov * DEG / 2), tip = V(), w = new THREE.Quaternion(), b0 = anim.q.clone(); let best = -9, out = base;
+  const eyes = VIEWS.map(([y, p]) => Array.from({ length: 6 }, (_, k) => { const t = from + span * (k + .5) / 6, e = Math.exp(-5.5 * t) * (1 + 5.5 * t); return eyeFrom(mix(y, cam.yaw, e), mix(p, cam.pitch, e), dist, V()).applyQuaternion(_turn.setFromAxisAngle(_axis, rate * t).multiply(b0).invert()); }));
+  for (const dx of STYLE) for (const dy of STYLE) for (const dz of STYLE) {
+    tip.set(base.x + dx, base.y + dy, base.z + dz); if (tip.length() > .62) continue;
+    w.setFromEuler(_eu.set(tip.x, tip.y, tip.z, 'YXZ')).invert(); let top = -9;
+    for (let i = 0; i < VIEWS.length; i++) { let v = -.03 * ((VIEWS[i][0] - .75) / .5) ** 2 - .25 * ((VIEWS[i][1] - .24) / .3) ** 2; for (const e of eyes[i]) v += smooth(.25, .7, sightAt(SIGHT[name], _low.copy(e).applyQuaternion(w).addScaledVector(POSES[name].edge, -RIDER_SCALE).normalize())) / 6; if (v > top) top = v; }
+    top -= .5 * (dx * dx + dy * dy + dz * dz); if (top > best) { best = top; out = tip.clone(); }
+  }
+  return out;
+}
+const STYLE = [0, -.3, .3];
+// sposta la vista g (yaw, pitch) verso il lato migliore: prova ogni vista sui prossimi istanti di presa e fa una media pesata, così la camera non salta mai da una all'altra
+function seekHand(g, dt) {
+  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || st.opened && !now) { cam.seek = null; return; }
+  const names = now ? [st.curGrab] : Object.keys(SIGHT);   // prima della presa va bene il lato buono in media per i quattro grab
+  const from = Math.max(.08, now ? .2 - anim.hold[POSES[st.curGrab].by].age : .42 - view.airT), span = horizon(rate, from), N = 7, dist = cam.view / Math.tan(cam.fov * DEG / 2); let best = -9;
+  _board.copy(anim.q); if (anim.style) _board.multiply(_qi.setFromEuler(_eu.set(anim.tweak.x, anim.tweak.y, anim.tweak.z, 'YXZ')).invert()).multiply(_qi.setFromEuler(_eu.set(anim.style.x, anim.style.y, anim.style.z, 'YXZ')));
   for (const v of VIEWS) v[2] = -.03 * ((v[0] - .75) / .5) ** 2 - .25 * ((v[1] - .24) / .3) ** 2;       // a parità di mano vince il tre quarti laterale
   for (let k = 0; k < N; k++) {
-    _turn.setFromAxisAngle(_axis, rate * (from + span * (k + .5) / N)).multiply(anim.q).invert();
+    _turn.setFromAxisAngle(_axis, rate * (from + span * (k + .5) / N)).multiply(_board).invert();
     for (const v of VIEWS) { eyeFrom(v[0], v[1], dist, _eye).applyQuaternion(_turn); for (const n of names) v[2] += smooth(.25, .7, sightAt(SIGHT[n], _low.copy(_eye).addScaledVector(POSES[n].edge, -RIDER_SCALE).normalize())) / N / names.length; }
   }
   for (const v of VIEWS) best = Math.max(best, v[2]);

@@ -2356,27 +2356,31 @@ function yawToSee(dz, dy, lo, hi) {
    SIGHT: per ogni grab, quanto è buona la vista (guanto scoperto, e in piccola parte il casco) da 264 direzioni nel riferimento della tavola (azimut ogni 15° dal lato punte alla punta, altezza ogni 15° da -75° a 75°).
    Si calcola una volta sola dalla posa del grab, con corpo e gambe ridotti a capsule: se la posa cambia, la mappa la segue. */
 const SIGHT = {}, FACE = .12;
-function buildSight() {
+function buildSight() {                                   // raggi tarati sulla sagoma vera del rider vestito, disegnata da 264 direzioni
   const behind = (p, d, [a, b, r]) => {                  // la capsula a-b passa davanti a p, guardando da d?
     const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, x = p.x - a.x, y = p.y - a.y, z = p.z - a.z, c = bx * bx + by * by + bz * bz + 1e-9, k = d.x * bx + d.y * by + d.z * bz, m = d.x * x + d.y * y + d.z * z, e = bx * x + by * y + bz * z;
     const t = clamp((k * Math.max(0, (k * e - c * m) / Math.max(1e-7, c - k * k)) + e) / c, 0, 1), s = Math.max(0, t * k - m);
-    return s > .03 && Math.hypot(x + d.x * s - bx * t, y + d.y * s - by * t, z + d.z * s - bz * t) < r;
+    return s > .047 && Math.hypot(x + d.x * s - bx * t, y + d.y * s - by * t, z + d.z * s - bz * t) < r;
   };
-  const deck = (p, d) => [BOARD_LO, BOARD_HI].some((h) => { const s = (h + boardRise(p.z) - p.y) / (d.y || 1e-6), z = Math.abs(p.z + d.z * s); return s > .008 && z < BOARD_LEN / 2 && Math.abs(p.x + d.x * s) < .166 * Math.sqrt(1 - clamp((z - .6) / .18, 0, 1) ** 2.3); });   // coperto da una delle due facce della tavola?
+  const deck = (p, d) => {                                // la tavola in mezzo: una scatola con il suo spessore, che vista di taglio copre mezzo guanto
+    const y = p.y - boardRise(p.z), m = .009; let near = .018, far = 9;
+    for (const [o, v, lo, hi] of [[p.x, d.x, -.145, .145], [y, d.y, BOARD_LO - m, BOARD_HI + m], [p.z, d.z, -.75, .75]]) { const k = 1 / (v || 1e-6), a = (lo - o) * k, b = (hi - o) * k; near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b)); }
+    return far > near;
+  };
   for (const name in POSES) {
     const P = POSES[name]; if (!P.edge) continue;
     const i = P.by, two = (a, b) => (i ? [b, a] : [a, b]), R = new Rig().solve({ ...P, grab: two(1, 0), wrist: [P.gripW, P.gripW], wristQ: [P.gripQ, P.gripQ], elbow: [P.elbow, P.elbow], arc: [P.arc, P.arc], curl: two(P.gripC, SPREAD) });
-    const b = LIMB(i), glove = [], caps = [[R.hip, R.chest, .195], [R.chest, R.neck.clone().lerp(R.chest, .2), .165], [R.sh[0], R.sh[1], .10], [R.head, R.head, .185]], out = SIGHT[name] = new Float32Array(264);
+    const b = LIMB(i), glove = [], caps = [[R.hip, R.chest, .265], [R.chest, R.neck.clone().lerp(R.chest, .2), .165], [R.sh[0], R.sh[1], .10], [R.head, R.head, .185]], out = SIGHT[name] = new Float32Array(264);
     for (const z of [-.05, 0, .05]) for (const [k, x, y] of [[b.hand, -.045, 0], [b.hand, .05, 0], [b.hand, -.04, .055], [b.hand, .04, .055], [b.hand, -.035, .105], [b.hand, .04, .105], [b.fing, .034, .05], [b.tip, .03, .04]]) glove.push(V(x, y, z).applyQuaternion(R.q[k]).add(R.pos[k]));
     for (const j of [0, 1]) {
-      const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .108], [V(.06, .13, A.z), V(.05, .27, A.z), .088], [V(.07, .10, A.z), V(-.10, .095, A.z), .066]);
-      caps.push([R.sh[j], R.el[j], .087], [R.el[j], own ? R.wr[j].clone().lerp(R.el[j], .3) : R.ha[j], .068]);
+      const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .148], [V(.06, .13, A.z), V(.05, .27, A.z), .108], [V(.07, .10, A.z), V(-.10, .095, A.z), .091]);
+      caps.push([R.sh[j], R.el[j], .087], [R.el[j], own ? R.wr[j].clone().lerp(R.el[j], .3) : R.ha[j], .098]);
     }
     const helmet = [[0, 0, 0], [-.1, 0, 0], [0, .1, 0], [0, 0, .1], [0, 0, -.1]].map(([x, y, z]) => V(x, y, z).add(R.head)), d = V(); for (let e = 0, n = 0; e < 11; e++) for (let a = 0; a < 24; a++, n++) {
       const el = (e * 15 - 75) * DEG, az = a * 15 * DEG; d.set(-Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
       let seen = 0, face = 0; for (const p of glove) if (!deck(p, d) && !caps.some((c) => behind(p, d, c))) seen += 1 / glove.length;
       for (const p of helmet) if (!deck(p, d) && !caps.some((c) => c[0] !== R.head && behind(p, d, c))) face += 1 / helmet.length;
-      out[n] = smooth(.35, .85, seen) + FACE * face;
+      out[n] = smooth(.3, .7, seen) + FACE * face;
     }
   }
 }
@@ -2422,8 +2426,8 @@ function pickStyle(name, now) {
 const STYLE = [0, -.25, .25, -.5, .5], NUDGE = [0, -.2, .2];
 // sposta la vista g (yaw, pitch) verso il lato migliore: prova ogni vista sui prossimi istanti di presa e fa una media pesata, così la camera non salta mai da una all'altra
 function seekHand(g, dt) {
-  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || st.opened && !now) {
-    // lasciata la presa si torna alla vista larga a velocità limitata, senza scatti
+  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || !now && (st.opened || view.airT > .8)) {
+    // lasciata la presa, o se la presa non arriva, si torna alla vista larga a velocità limitata, senza scatti
     const S = cam.seek; if (!S) return; const dy = g.yaw - S[0], dp = g.pitch - S[1], m = Math.max(Math.abs(dy) / 1.0, Math.abs(dp) / .6, .001); if (m <= dt) { cam.seek = null; return; }
     S[0] += dy * Math.min(1, dt / m); S[1] += dp * Math.min(1, dt / m); g.yaw = S[0]; g.pitch = S[1]; return true;
   }
@@ -2473,7 +2477,7 @@ function placeCamera(dt) {
     if (st.z > CFG.LANE_LOCK || chosen.run === st && st.t - chosen.t > 1.1 && Math.abs(st.laneX - st.x) < 1.5) cam.swung = true;
     if (!cam.swung) { const k = clamp(a.pos.x / 11, -1, 1); Object.assign(g, { yaw: Math.PI / 2 + k * .32, pitch: .40, view: wide ? 8.2 : 11, nx: k * (wide ? -.25 : -.42), ny: wide ? -.30 : aim.pick }); w = 5; }   // si sposta di lato e l'inquadratura resta sui due cartelli e sui due salti
     else {
-      const plan = st.pending || (input.barHeld ? { off: input.barOff, axis: input.axis } : null), side = !still && plan && Math.abs(plan.off) >= CFG.DEAD && plan.axis < -CFG.AXIS_DEAD ? .4 * smooth(20, 6, T.zLip - a.pos.z) : 0;   // misty e rodeo si leggono di lato: la camera comincia a girare già sul kicker
+      const plan = st.pending || (input.barHeld ? { off: input.barOff, axis: input.axis } : null), side = !still && plan && Math.abs(plan.off) >= CFG.DEAD && plan.axis < -CFG.AXIS_DEAD ? .4 * smooth(.30, .55, Math.abs(plan.off)) * smooth(20, 6, T.zLip - a.pos.z) : 0;   // misty e rodeo si leggono di lato: la camera comincia a girare già sul kicker. Quelli lenti no: lì la mano si vede da dietro
       g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
   } else if (air) {
     // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra

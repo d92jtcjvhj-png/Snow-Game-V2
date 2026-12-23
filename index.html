@@ -545,9 +545,9 @@ const makeSIM = (PHYS, tune) => {
         sp.push = 35 + 35 * a;
         sp.tiltType = up ? 'cork' : (fs ? 'misty' : 'rodeo');
         // o ci si corica o si va davvero a testa in giù, niente vie di mezzo: così le inversioni contate nel nome si vedono tutte.
-        // Misty e rodeo nascono da un front/backflip: se c'è almeno un giro intero, il primo è sempre capovolto
+        // Misty e rodeo nascono da un front/backflip: se c'è almeno un giro intero, il primo è sempre capovolto (230: col grab si gira più di quanto stimato qui)
         const mid = CFG.PUSH_INV, F = st.flight, est = sp.omega * (CFG.COMPACT * F.tA + CFG.OPEN * (F.T - F.tA));
-        sp.first = !up && est > 330; sp.over = sp.first || sp.push > mid;
+        sp.first = !up && est > 230; sp.over = sp.first || sp.push > mid;
         sp.low = CFG.AXIS_LOW + (CFG.AXIS_LOW2 - CFG.AXIS_LOW) * clamp((sp.push - 35) / (mid - 35), 0, 1);
         sp.tilt = sp.over ? CFG.AXIS_HIGH + (CFG.AXIS_HIGH2 - CFG.AXIS_HIGH) * clamp((sp.push - mid) / (70 - mid), 0, 1) : sp.low;
       }

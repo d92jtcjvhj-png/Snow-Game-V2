@@ -390,7 +390,8 @@ const makePHYS = (shape) => {
     return LT.ys[i] + (LT.ys[i + 1] - LT.ys[i]) * (f - i);
   }
   T.build();
-  function slopeAt(z) { const e = 0.05; return (groundY(z + e) - groundY(z - e)) / (2 * e); }
+  // il labbro è un gradino: a meno di 6 cm la differenza lo scavalcherebbe e sembrerebbe un muro, quindi si misura dal lato in cui si è
+  function slopeAt(z) { const e = 0.05; if (Math.abs(z - T.zLip) < 0.06) z = T.zLip + (z <= T.zLip ? -0.06 : 0.06); return (groundY(z + e) - groundY(z - e)) / (2 * e); }
   // is there "air" at z right after the lip? (deck lower than lip)
   function onKicker(z) { return z >= T.z1 && z <= T.zLip; }
 
@@ -442,6 +443,7 @@ const makeSIM = (PHYS, tune) => {
     FLIP_MAX: 400,       // deg/s at 100% stick with no spin (doppio sulla M, triplo sulla L, con un po' di margine)
     AXIS_DEAD: 0.2,
     BRAKE: 7,            // m/s^2 extra deceleration while braking
+    FALL_STOP: 2.5, FALL_DRAG: 1,   // m/s^2 e 1/s: chi cade affonda nella neve e rallenta comunque, anche dove il pendio lo farebbe accelerare
     POP: 1.2,            // m/s, perfect pop (field data: up to ~1.2)
     OLLIE: 1.8,          // m/s, pop on flat
     POP_WIN: 0.18,       // s before the lip for a perfect pop
@@ -596,8 +598,8 @@ const makeSIM = (PHYS, tune) => {
     // carve memory (signed: + = turning left = heel edge for a regular rider)
     st.carve = clamp(st.carve * Math.exp(-dt / 0.9) + (st.psiDot / CFG.TURN) * dt * 1.5, -1, 1);
     const pose = st.crouch > 0.5 ? 'tuck' : 'normal';
-    const a = g * sinDown * Math.cos(st.psi) - MU * g * cosS - dragK(pose) * st.s * st.s
-      - CFG.CARVE_DRAG * Math.abs(st.psiDot) * st.s - (st.phase === 'crash' ? 4 : 0) - (inp.brake && st.phase === 'ground' ? CFG.BRAKE : 0);
+    const a = st.phase === 'crash' ? -CFG.FALL_STOP - CFG.FALL_DRAG * st.s : g * sinDown * Math.cos(st.psi) - MU * g * cosS - dragK(pose) * st.s * st.s
+      - CFG.CARVE_DRAG * Math.abs(st.psiDot) * st.s - (inp.brake && st.phase === 'ground' ? CFG.BRAKE : 0);
     st.s = Math.max(st.phase === 'crash' ? 0 : 0.5, st.s + a * dt);
     st.x += st.s * Math.sin(st.psi) * dt;
     st.z += st.s * Math.cos(st.psi) * cosS * dt;
@@ -647,7 +649,7 @@ const makeSIM = (PHYS, tune) => {
       stepAir(st, inp, dt, held, released);
     } else if (st.phase === 'ride' || st.phase === 'crash') {
       st.crouch = Math.max(0, st.crouch - dt * 3);
-      stepGround(st, { stickX: st.phase === 'ride' ? inp.stickX : 0 }, dt);
+      stepGround(st, { stickX: st.phase === 'ride' && !inp.grabF && !inp.grabR ? inp.stickX : 0 }, dt);   // col grab ancora tenuto stickX dice quale presa è, non dove sterzare
       if (st.t >= st.endT) st.phase = 'done';
     }
     st.barWasHeld = held;
@@ -2038,7 +2040,7 @@ function groundQuat(dt) {
   const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
   const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
   const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
-  anim.slope = -Math.atan(slopeAt(view.z));
+  anim.slope = -Math.atan(slopeAt(st.phase === 'ground' ? Math.min(view.z, T.zLip) : view.z));   // finché non è in aria la tavola segue la rampa, anche un passo oltre il labbro
   const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
   if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
   if (st.switch) q.multiply(quat(AY, Math.PI));

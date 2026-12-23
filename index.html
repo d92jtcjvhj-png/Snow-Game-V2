@@ -82,6 +82,7 @@ kbd{display:none}
 #stick{position:relative;width:132px;height:132px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);touch-action:none;margin-bottom:14px}
 #stick .rail{position:absolute;inset:0;color:var(--ink);pointer-events:none}
 #stickKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--violet);border:3px solid var(--ink);pointer-events:none}
+#stick.cork .up span,#stick.misty .dn span{background:var(--sun);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .slbl{position:absolute;left:-22px;right:-22px;text-align:center;pointer-events:none}
 .slbl span{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--ink);color:#fff;font:700 13px/1.25 var(--disp);white-space:nowrap}
 .slbl.up{top:-15px}.slbl.dn{bottom:-17px}
@@ -234,13 +235,13 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
     <ul>
       <li><b>Discesa</b>: il rider scende da solo. Tieni <b>Freno</b> (a destra) per rallentare: più veloce = salto più lungo.</li>
       <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. La curva prima del salto la fa il rider da solo.</li>
-      <li><b>Levetta destra</b>, insieme alla carica: su = cork, giù = misty o rodeo. Senza rotazione: su = frontflip, giù = backflip.</li>
+      <li><b>Levetta destra</b>: impostala quando vuoi, resta dove la lasci. Con la carica: su = cork, giù = misty o rodeo. Senza: su = frontflip, giù = backflip. Al centro = salto in asse.</li>
       <li><b>Stacca il pollice sinistro sul labbro</b> (linea blu): è l'ollie. Senza carica = salto dritto.</li>
       <li><b>In aria</b> compaiono 4 grab (Nose, Mute, Indy, Tail). Tienine uno: ti chiudi e giri più veloce. Lascialo: ti apri, rallenti e ti raddrizzi.</li>
       <li><b>Controrotazione</b>: in aria trascina il pollice sinistro dal lato opposto per frenare la rotazione (dallo stesso lato spingi).</li>
       <li>I gradi non sono fissi: dipendono da carica e tempo in aria. Atterra con la tavola in linea (o al contrario, in switch).</li>
     </ul>
-    <p class="sub">Aiuti per l’allenamento (cerchio, bussola, gradi in diretta, “Apri ora!”) da <svg class="ico inline" viewBox="0 0 24 24" aria-label="Impostazioni"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>. Tastiera: Z/X carica, Spazio centro, frecce su/giù asse, B freno, Q/W/E/R grab.</p>
+    <p class="sub">Aiuti per l’allenamento (cerchio, bussola, gradi in diretta, “Apri ora!”) da <svg class="ico inline" viewBox="0 0 24 24" aria-label="Impostazioni"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>. Tastiera: Z/X carica, Spazio centro, frecce su/giù levetta, B freno, Q/W/E/R grab.</p>
     </div>
     <div class="foot"><button class="cta" id="start2">Gioca</button></div>
   </div>
@@ -1858,6 +1859,9 @@ function placeCamera(dt) {
   const fx = a.pos.x * cam.follow, cp = Math.cos(cam.pitch), f = cam.look.set(fx, cam.y + 1.15 - cam.downY, a.pos.z + cam.aheadZ);
   cam.pos.set(f.x - Math.cos(cam.yaw) * cp * cam.dist, f.y + Math.sin(cam.pitch) * cam.dist, f.z - Math.sin(cam.yaw) * cp * cam.dist);
   cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.0);
+  if (done) for (let t = .1; t < .95; t += .1) {          // nella scheda finale nessuna gobba di neve deve coprire il rider
+    const h = heightAt(mix(f.x, cam.pos.x, t), mix(f.z, cam.pos.z, t)) + .3 - mix(f.y, cam.pos.y, t); if (h > 0) cam.pos.y += h / t;
+  }
   if (cam.shake > .01 && !calm()) { const s = cam.shake * .30, t = clock; cam.pos.y += Math.sin(t * 61) * s; cam.pos.x += Math.sin(t * 47 + 1) * s * .6; cam.look.y += Math.sin(t * 53 + 2) * s * .7; cam.shake *= Math.exp(-6.5 * dt); } else cam.shake = 0;
   camera.position.copy(cam.pos); camera.lookAt(f); if (camera.fov !== cam.fov) camera.fov = cam.fov;
   const W = innerWidth, H = innerHeight; camera.setViewOffset(W, H, Math.round(cam.side * W), Math.round(cam.lift * H), W, H);            // sposta l'inquadratura sopra la scheda finale
@@ -1867,9 +1871,9 @@ function placeCamera(dt) {
 }
 
 /* ==================== COMANDI ====================
-   Stessi della v8: zone, soglie in pixel, tempi di risposta e tasti non cambiano.
+   Come nella v8: zone, soglie in pixel, tempi di risposta e tasti non cambiano.
    Pollice sinistro: tocca ovunque nella metà sinistra, trascina di lato = potenza (il lato dà il verso), stacca = ollie; in aria frena o spinge.
-   Destra a terra: Freno e levetta fuori asse. Destra in aria: 4 grab. */
+   Destra a terra: Freno e levetta fuori asse, che a differenza della v8 resta dove la lasci. Destra in aria: 4 grab. */
 const input = { stickX: 0, stickY: 0, barHeld: false, barOff: 0, grabF: false, grabR: false, axis: 0, brake: false, grabPick: null };
 const PX_DEAD = 10, PX_FULL = 120;
 const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
@@ -1896,21 +1900,25 @@ zoneL.addEventListener('pointermove', (e) => {
 const upL = (e) => { if (!L || e.pointerId !== L.id) return; L = null; input.barHeld = false; bar.hidden = true; };
 zoneL.addEventListener('pointerup', upL); zoneL.addEventListener('pointercancel', upL);
 
-// levetta fuori asse
+// Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
 const stick = $('stick'), sKnob = $('stickKnob');
 let stickPointer = null;
+function setAxis(v) {
+  input.axis = Math.abs(v) < CFG.AXIS_DEAD ? 0 : Math.max(-1, Math.min(1, v));   // sotto il 20% la fisica la ignora: scatto al centro
+  sKnob.style.transform = `translateY(${-input.axis * 36}px)`;
+  stick.className = input.axis > 0 ? 'cork' : input.axis < 0 ? 'misty' : '';
+}
 function stickFromEvent(e) {
   const r = stick.getBoundingClientRect(), Rr = r.width / 2;
-  let dy = -(e.clientY - (r.top + Rr)) / (Rr - 16);
-  dy = Math.max(-1, Math.min(1, dy));
-  input.axis = Math.abs(dy) < 0.08 ? 0 : dy;
-  sKnob.style.transform = `translateY(${-dy * (Rr - 30)}px)`;
+  setAxis(-(e.clientY - (r.top + Rr)) / (Rr - 16));
 }
 stick.addEventListener('pointerdown', (e) => { e.preventDefault(); stickPointer = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (err) {} stickFromEvent(e); });
 stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickPointer) stickFromEvent(e); });
-const stickUp = (e) => { if (e.pointerId !== stickPointer) return; stickPointer = null; input.axis = 0; sKnob.style.transform = ''; };
+const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null; };
 stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
-function resetStick() { stickPointer = null; input.axis = 0; sKnob.style.transform = ''; }
+// L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
+const simInput = {};
+function inputForSim() { Object.assign(simInput, input); if (st.phase === 'ground' && st.z < T.z1 - .3) simInput.axis = 0; return simInput; }
 
 // freno e grab: si tengono premuti
 const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
@@ -1928,11 +1936,11 @@ function holdBtn(el, on, off) {
 holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
 for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
 
-// tastiera: Z/X carica, Spazio centro, frecce su/giù asse, B freno, Q/W/E/R grab
+// tastiera: Z/X carica, Spazio centro, frecce su/giù levetta, B freno, Q/W/E/R grab
 const keys = {};
 window.addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-let kbBar = 0, kbUsed = false;
+let kbBar = 0, kbUsed = false, kbCentre = 0;
 function keyboard(dt) {
   const ky = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
   const z = keys.KeyZ, x = keys.KeyX, sp = keys.Space, kg = keys.KeyQ || keys.KeyW || keys.KeyE || keys.KeyR;
@@ -1944,7 +1952,11 @@ function keyboard(dt) {
     const held = !!(z || x || sp);
     input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
   }
-  if (stickPointer === null) input.axis = ky;
+  // le frecce spostano la levetta, che resta lì; passando dal centro si ferma un istante, così è facile azzerarla
+  kbCentre = ky ? Math.max(0, kbCentre - dt) : 0;
+  if (ky && stickPointer === null && !kbCentre && st.phase === 'ground') {
+    const a = input.axis; setAxis(a === 0 ? ky * CFG.AXIS_DEAD : a + ky * dt * 1.8); if (a !== 0 && input.axis === 0) kbCentre = .35;
+  }
   input.brake = !!keys.KeyB || $('brakeBtn').classList.contains('on');
   if (!grabHeld) {
     const k = keys.KeyQ ? 'gNose' : keys.KeyW ? 'gMute' : keys.KeyE ? 'gIndy' : keys.KeyR ? 'gTail' : null;
@@ -2028,7 +2040,7 @@ function hud(dt) {
   const ground = st.phase === 'ground', air = st.phase === 'air';
   if (ground) {
     put(barDeg, input.barHeld ? (pct >= 10 ? `${input.barOff < 0 ? '← ' : ''}${pct}%${input.barOff > 0 ? ' →' : ''}` : 'Ollie') : '');
-    put(axisLbl, axName ? (pct >= 10 ? `${axName} ${axPct}%` : `${ax > 0 ? 'Frontflip' : 'Backflip'} ${axPct}%`) : '');
+    put(axisLbl, axName ? (!input.barHeld ? `Fuori asse ${axPct}%` : pct >= 10 ? `${axName} ${axPct}%` : `${ax > 0 ? 'Frontflip' : 'Backflip'} ${axPct}%`) : '');
     bar.classList.toggle('charging', input.barHeld);
   } else if (input.barHeld && air) {
     put(barDeg, st.spin && st.spin.mode === 'spin' ? (Math.sign(input.barOff) === -st.spin.dir ? 'Controrotazione' : 'Spinta') : 'Shifty');
@@ -2038,7 +2050,7 @@ function hud(dt) {
   show($('meter'), ground && input.barHeld); $('meterFill').style.transform = `scaleX(${input.barOff})`;
   if (air !== shownAir) {
     shownAir = air; $('grabsPad').hidden = !air;
-    if (air) { resetStick(); input.brake = false; $('brakeBtn').classList.remove('on'); }
+    if (air) { stickPointer = null; input.brake = false; $('brakeBtn').classList.remove('on'); }
     else { grabHeld = null; applyGrab(); for (const id of Object.keys(GRAB)) $(id).classList.remove('on'); }
   }
   show($('groundPad'), ground); show($('hintL'), ground && !L);   // dopo l'atterraggio il freno non serve: campo libero
@@ -2092,7 +2104,7 @@ function frame(now) {
   const scale = (assist.slowmo ? 0.5 : 1) * (slowT > 0 && st.phase === 'ride' ? .32 : 1);
   if (started && st.phase !== 'done') {
     acc += real * scale;
-    while (acc >= STEP) { snapshot(); SIM.step(st, input, STEP); acc -= STEP; if (st.phase === 'done') break; }
+    while (acc >= STEP) { snapshot(); SIM.step(st, inputForSim(), STEP); acc -= STEP; if (st.phase === 'done') break; }
   }
   interpolate(started && st.phase !== 'done' ? acc / STEP : 1);
   if (st.phase === 'done' && !shown) { shown = true; showResult(st.result); }

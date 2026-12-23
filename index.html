@@ -2276,7 +2276,7 @@ function placeCamera(dt) {
   const g = { yaw: 1, pitch: .27, view: wide ? 7.4 : 10.3, fov: wide ? 48 : 64, nx: wide ? -.34 : Math.max(-.25, 292 / innerWidth - 1), ny: wide ? .04 : aim.fly, lift: 0, side: 0, follow: .5 }; let w = 4.4;
   if (cam.snap) cam.swung = false;
   if (!started && !done) { Object.assign(g, { yaw: wide ? -.50 : -.36, pitch: .10, view: (wide ? 7.2 : titleFit.dist) * T40, fov: 40, nx: wide ? .33 : 0, ny: 0, lift: wide ? 0 : titleFit.lift }); w = 60; }
-  else if (done) { Object.assign(g, { yaw: a.phase === 'crash' ? .30 : .22, pitch: .24, view: (wide ? 9 : resultDist) * T40, fov: 40, nx: wide ? -.30 : 0, ny: 0, side: wide ? 0 : .08, lift: wide ? 0 : resultLift, follow: 1 }); w = still ? 60 : 8; }   // rapida: la scheda entra 0,3 s dopo (CSS), quando il rider è già sopra; con meno animazioni è uno stacco
+  else if (done) { Object.assign(g, { yaw: a.phase === 'crash' ? .30 : .22, pitch: .24, view: (wide ? 9 : resultDist) * T40, fov: 40, nx: wide ? -.30 : 0, ny: 0, side: wide ? 0 : a.phase === 'crash' ? .08 : .14, lift: wide ? 0 : resultLift, follow: 1 }); w = still ? 60 : 8; }   // rapida: la scheda entra 0,3 s dopo (CSS), quando il rider è già sopra; con meno animazioni è uno stacco
   else if (a.phase === 'ground' || air && !big) {
     // la spazzata parte al blocco, oppure poco dopo una scelta esplicita, quando il rider è quasi in linea; non torna indietro
     if (st.z > CFG.LANE_LOCK || chosen.run === st && st.t - chosen.t > 1.1 && Math.abs(st.laneX - st.x) < 1.5) cam.swung = true;

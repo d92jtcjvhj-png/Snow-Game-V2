@@ -2303,7 +2303,7 @@ function placeCamera(dt) {
   // nessuna gobba di neve deve coprire il rider: se serve la camera si alza, con calma
   let need = 0; for (aimCamera(cam.pitch); need < .8 && snowBetween(); aimCamera(cam.pitch + need)) need += .06;
   if (need) for (let i = 0, s = .03; i < 4; i++, s /= 2) { aimCamera(cam.pitch + need - s); if (!snowBetween()) need -= s; }
-  ease('bump', need, w === 60 ? w : need > cam.bump ? 11 : 2.5); aimCamera(cam.pitch + cam.bump);
+  ease('bump', need, w === 60 ? w : need > cam.bump ? (done ? 30 : 11) : 2.5); aimCamera(cam.pitch + cam.bump);
   cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + .7);
   const eye = camera.position.copy(cam.pos); _r.copy(cam.pos).add(cam.dir);
   if (cam.shake > .01 && !still) { const s = cam.shake * .30, t = clock; eye.y += Math.sin(t * 61) * s; eye.x += Math.sin(t * 47 + 1) * s * .6; _r.x += Math.sin(t * 47 + 1) * s * .6; _r.y += Math.sin(t * 61) * s + Math.sin(t * 53 + 2) * s * .04; cam.shake *= Math.exp(-6.5 * dt); } else cam.shake = 0;

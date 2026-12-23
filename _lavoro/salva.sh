@@ -8,7 +8,7 @@ cp $S/out/scelta/{check,comandi,lib2}.cjs scelta/ 2>/dev/null; cp $S/out/pose/{n
 mkdir -p rotazione; cp $S/out/rotazione/{trick,extra,tutti_extra}.json $S/out/rotazione/consegna.md rotazione/ 2>/dev/null; cp $S/out/rotazione/*.cjs rotazione/ 2>/dev/null; for f in $S/out/*/verdetto.md $S/out/*/consegna.md; do [ -f "$f" ] && cp "$f" rev/$(basename $(dirname $f))_$(basename $f); done
 cp $S/out/fase2/*.cjs $S/out/fase2/LEGGIMI.txt fase2/ 2>/dev/null
 # modifiche dei correttori non ancora unite, come patch
-mkdir -p rami; for w in $S/wt/r2-*; do n=$(basename $w); git -C $w diff $(git -C $w merge-base HEAD claude/youthful-pascal-h8ssb3) -- index.html > rami/$n.patch; done
+mkdir -p rami; rm -f rami/r2-*; for w in $S/wt/f2-*; do n=$(basename $w); git -C $w diff $(git -C $w merge-base HEAD claude/youthful-pascal-h8ssb3) -- index.html > rami/$n.patch; done
 cd ..; git add _lavoro index.html; git commit -qm "${1:-Salvataggio del lavoro in corso}
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

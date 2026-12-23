@@ -2265,13 +2265,16 @@ function pickStyle(name) {
     for (const list of eyes) { let v = 0; for (const e of list) v += smooth(.35, .85, sightAt(SIGHT[name], _low.copy(e).applyQuaternion(w).addScaledVector(POSES[name].edge, -RIDER_SCALE).normalize())) / 6; if (v > top) { top = v; at = list; } }
     top -= .3 * (dx * dx + dy * dy + dz * dz); if (top > best) { best = top; out = tip.clone(); anim.styleYaw = yaws[eyes.indexOf(at)]; }
   }
-  if (window.__pk) window.__pk.push([name, best, out.toArray().map((v) => +v.toFixed(2)), base.toArray()]);
   return out;
 }
 const STYLE = [0, -.25, .25, -.5, .5];
 // sposta la vista g (yaw, pitch) verso il lato migliore: prova ogni vista sui prossimi istanti di presa e fa una media pesata, così la camera non salta mai da una all'altra
 function seekHand(g, dt) {
-  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || st.opened && !now) { cam.seek = null; return; }
+  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || st.opened && !now) {
+    // lasciata la presa si torna alla vista larga a velocità limitata, senza scatti
+    const S = cam.seek; if (!S) return; const dy = g.yaw - S[0], dp = g.pitch - S[1], m = Math.max(Math.abs(dy) / 1.0, Math.abs(dp) / .6, .001); if (m <= dt) { cam.seek = null; return; }
+    S[0] += dy * Math.min(1, dt / m); S[1] += dp * Math.min(1, dt / m); g.yaw = S[0]; g.pitch = S[1]; return true;
+  }
   const names = now ? [st.curGrab] : Object.keys(SIGHT);   // prima della presa va bene il lato buono in media per i quattro grab
   const from = Math.max(.08, now ? .2 - anim.hold[POSES[st.curGrab].by].age : .42 - view.airT), span = horizon(rate, from), N = 7, dist = cam.view / Math.tan(cam.fov * DEG / 2); let best = -9;
   _board.copy(anim.q); if (anim.style) _board.multiply(_qi.setFromEuler(_eu.set(anim.tweak.x, anim.tweak.y, anim.tweak.z, 'YXZ')).invert()).multiply(_qi.setFromEuler(_eu.set(anim.style.x, anim.style.y, anim.style.z, 'YXZ')));
@@ -2284,8 +2287,8 @@ function seekHand(g, dt) {
   for (const v of VIEWS) best = Math.max(best, v[2]);
   let sum = 0, y = 0, p = 0; for (const v of VIEWS) { const e = Math.exp((v[2] - best) / .03); sum += e; y += e * v[0]; p += e * v[1]; }
   // la meta cambia piano anche quando la presa parte di colpo; prima di atterrare torna la vista larga che scopre l'atterraggio
-  const k = damp(14, dt), t = anim.tGround, S = cam.seek || (cam.seek = [cam.yaw, cam.pitch]); S[0] += (y / sum - S[0]) * k; S[1] += (p / sum - S[1]) * k;
-  g.yaw = mix(S[0], g.yaw, smooth(1.15, .5, t)); g.pitch = mix(S[1], g.pitch, smooth(1.5, .9, t)); return true;
+  const k = damp(14, dt), t = anim.tGround, S = cam.seek || (cam.seek = [cam.yaw, cam.pitch]); S[0] += clamp((y / sum - S[0]) * k, -1.8 * dt, 1.8 * dt); S[1] += clamp((p / sum - S[1]) * k, -.8 * dt, .8 * dt);
+  g.yaw = S[0] = mix(S[0], g.yaw, smooth(1.15, .5, t)); g.pitch = S[1] = mix(S[1], g.pitch, smooth(1.5, .9, t)); return true;
 }
 const _r = V(), _u = V();
 // dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati

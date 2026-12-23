@@ -2139,7 +2139,7 @@ function placeRider(dt, still) {
   if (air) { const s = view.spin; a.spinV = s && s.mode === 'spin' ? s.dir * s.omega * (st.grabbing ? CFG.TUCK : CFG.OPEN) * DEG : 0; }   // rad/s attorno all'asse della tavola
   const off = a.off.set(0, 0, 0);
   if (air) { const k = smooth(.02, .30, view.airT); off.set(0, COM, 0).applyQuaternion(a.qPath).sub(V(0, COM, a.x[HZ] * .6 * RIDER_SCALE).applyQuaternion(q)).multiplyScalar(k * (1 - a.near));   // il baricentro sta sopra la tavola lungo la curva del salto: a terra il perno è già sotto i piedi, senza sbandate
-    a.xOff *= Math.exp(-3 * dt); }
+    const e = Math.exp(-3 * dt); a.xOff *= e; a.xVel *= e; a.xAcc *= e; }   // la curva di rincorsa si spegne in volo: tenuta da parte, all'atterraggio inclinava la tavola di lato
   if (crash) q = tumble(off);
   else if (a.errT < a.errD) { if (a.errT <= dt + 1e-6) a.qErr.copy(q).invert().multiply(a.q0); const u = 1 - a.errT / a.errD; q.multiply(_qi.identity().slerp(a.qErr, mix(u * u * (3 - 2 * u), u ** 5, a.errEase))); }   // chi arriva girando forte consuma l'errore subito, non da fermo
   if (!crash && a.phase === 'ride' && a.quality === 'sketchy') q.multiply(quat(AY, Math.sin(a.t * 13) * .20 * Math.exp(-a.t * 2.6))).multiply(quat(AX, Math.sin(a.t * 17) * .05 * Math.exp(-a.t * 3)));

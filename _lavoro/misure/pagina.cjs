@@ -8,7 +8,7 @@ exports.open=async(o={})=>{const src=o.file||process.env.GAME;if(!src)throw Erro
 const GUIDA=()=>{const X=window.__x,lab=window.__lab;
  const until=(f,max=6000)=>{let i=0;while(i++<max&&!f(window.__st()))window.__tick(1);return i<max};
  window.__salto=(o,hook,tail=30)=>{const pe=window.__pe,S=()=>window.__st();
-  document.getElementById('title').hidden?document.getElementById('retry').click():document.getElementById('start').click();window.__tick(2);lab.pickLine(o.line);
+  document.getElementById('title').hidden?document.getElementById('retry').click():document.getElementById('start').click();window.__tick(2);if(o.fase)window.__tick(1,o.fase);lab.pickLine(o.line);
   const lip=LINES[o.line].PHYS.T.zLip,sb=document.getElementById('stick').getBoundingClientRect(),R=sb.width/2,y=sb.top+R-(o.ax||0)*(R-16);
   if(o.brake){until(s=>s.z>95);pe('brakeBtn','pointerdown',300,630,4);until(s=>s.z>95+o.brake);pe('brakeBtn','pointerup',300,630,4)}
   pe('stick','pointerdown',sb.left+R,y,3);pe('stick','pointerup',sb.left+R,y,3);

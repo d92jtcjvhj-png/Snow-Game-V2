@@ -1,0 +1,375 @@
+[
+ {
+  "id": "F1",
+  "gravita": "grave",
+  "categoria": "stacco",
+  "trick": [
+   "tutti i trick: dipende da dove cade l'ultimo fotogramma a terra, non dal trick"
+  ],
+  "fogli": [],
+  "momento": "ultimo fotogramma sul labbro e primi 0,2 s di volo",
+  "descrizione": "In circa 1 stacco su 10 il rider si ribalta sulla schiena in UN fotogramma: tavola verticale, testa a livello neve, poi si raddrizza in circa 0,25 s. Scatto misurato 110 gradi su M, 120 su L; la testa si sposta di 3 m. Succede su M e L, regular e switch, qualunque trick. Misura: 21 stacchi su 192 (60 e 120 Hz, freno e inizio carica variati). I fogli non lo mostrano perche' il banco ripete sempre gli stessi tempi: tutti i revisori possono averlo mancato.",
+  "causa_probabile": "groundQuat: anim.slope = -Math.atan(slopeAt(view.z)). slopeAt fa la differenza centrale con passo 0,05 m: se l'ultimo fotogramma a terra cade negli ultimi 5 cm prima di T.zLip prende il gradino del labbro (88-89 gradi invece di -22/-31). phaseChange lo copia poi in anim.takeoffPitch, che pesa per 0,35 s. La SIM si protegge gia' con Math.min(z, T.zLip - .06). Provato su una copia in out/F/prova.html con lo stesso limite in fase ground: 0 scatti su 192.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c16.jpg",
+  "come_verificare": "cd out/F; GAME=/home/user/Snow-Game-V2/index.html node rate2.cjs (conta gli scatti >40 gradi; deve dare 0). Immagini: c16.jpg righe 3-5 contro 1-2; in switch c14.jpg righe 1,3,4,5."
+ },
+ {
+  "id": "F2",
+  "gravita": "grave",
+  "categoria": "copertura",
+  "trick": [
+   "Stalled Frontside Triple Cork 1260 Nose",
+   "Stalled Frontside Double Cork 1440",
+   "Stalled Frontside Triple Cork 1440 Mute",
+   "Stalled Frontside Quad Cork 1440 Tail",
+   "Stalled Frontside Cork 1620 Indy",
+   "Stalled Backside Cork 1620 Mute",
+   "Stalled Frontside Quad Cork 1620 Mute",
+   "Stalled Frontside Double Cork 1800 Indy",
+   "Stalled Frontside Triple Cork 1800 Nose",
+   "Stalled Frontside Quad Cork 1800",
+   "Stalled Frontside 5x Cork 1800 Mute",
+   "Stalled Backside 5x Cork 1800 Nose",
+   "Frontside Cork 2160 Indy",
+   "Frontside Cork 2340 Nose",
+   "Frontside Cork 2520 Indy",
+   "Frontside Cork 2700 Nose",
+   "Frontside 6x Cork 2160 Indy",
+   "Frontside Quad Cork 1980 Nose",
+   "Frontside 5x Cork 2160 Indy",
+   "Frontside Triple Cork 1980 Nose",
+   "Frontside 6x Cork 2340 Indy",
+   "Frontside Quad Cork 2160 Nose",
+   "Frontside 5x Cork 2340 Nose",
+   "Frontside Triple Cork 2160 Nose",
+   "Frontside 6x Cork 2520 Indy",
+   "Frontside Quad Cork 2340 Nose",
+   "Frontside 7x Cork 2700 Indy",
+   "Frontside 5x Cork 2520 Nose",
+   "Frontside 8x Cork 2880 Nose",
+   "Stalled Backside Triple Rodeo 1080 Indy",
+   "Stalled Backside Rodeo 1440 Mute",
+   "Stalled Frontside Quad Misty 1440 Mute",
+   "Stalled Backside Quad Rodeo 1440 Nose",
+   "Backside 6x Rodeo 2160 Tail",
+   "Backside 7x Rodeo 2520 Tail",
+   "Backside 6x Rodeo 2520 Tail",
+   "Backside 8x Rodeo 2880 Mute"
+  ],
+  "fogli": [
+   "foglio_011.jpg",
+   "foglio_012.jpg",
+   "foglio_015.jpg",
+   "foglio_016.jpg",
+   "foglio_017.jpg",
+   "foglio_018.jpg",
+   "foglio_019.jpg",
+   "foglio_022.jpg",
+   "foglio_023.jpg",
+   "foglio_028.jpg",
+   "foglio_029.jpg",
+   "foglio_032.jpg",
+   "foglio_033.jpg",
+   "foglio_034.jpg",
+   "foglio_035.jpg",
+   "foglio_036.jpg",
+   "foglio_037.jpg",
+   "foglio_038.jpg",
+   "foglio_040.jpg",
+   "foglio_042.jpg",
+   "foglio_043.jpg",
+   "foglio_044.jpg"
+  ],
+  "momento": "durante la presa lunga, a ogni giro (circa meta' del giro)",
+  "descrizione": "Il nastro giallo della punta passa davanti a testa, viso e mano che tiene la tavola. Nei cork frontside si ripete a ogni giro; nello Stalled FS Quad Cork 1620 Mute a 1,52-1,67 s la testa e' sotto il giallo. In rodeo e misty lo fa, meno forte, il nastro viola della coda. Gravita' al limite fra grave e media: ogni copertura dura 0,15-0,2 s.",
+  "causa_probabile": "ribbons.update/ribbons: opacita' .8, larghezza piena vicino alla tavola (da .50 a .76 m) e nessuna esclusione della zona del corpo; la scia parte dalla punta che in quel momento e' fra camera e rider.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c18.jpg",
+  "come_verificare": "cd out/F; python3 g18.py; GAME=... node film2.cjs c18.json c18.jpg gioco 170 200 (ritaglio della camera di gioco, passo 0,05 s), righe 1, 2 e 4."
+ },
+ {
+  "id": "F3",
+  "gravita": "grave",
+  "categoria": "caduta",
+  "trick": [
+   "tutte le cadute su M e L, con e senza grab tenuto; piu' forte su L"
+  ],
+  "fogli": [],
+  "momento": "da +0,12 a +0,45 s dopo l'impatto",
+  "descrizione": "Gli sbuffi coprono quasi tutto il rider proprio mentre fa la capriola: si vede una nuvola con un braccio o la tavola che spunta. Peggio sulla linea L e negli impatti duri. Senza sbuffi (c4.jpg) la capriola e' credibile e pulita, quindi il lavoro c'e' ma non si vede.",
+  "causa_probabile": "landingPuff(..., crash) piu' groundFx: a.phase === 'crash' ? 45 sbuffi al secondo emessi nella posizione del rider, che poi viaggiano con lui.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c5.jpg",
+  "come_verificare": "c5.jpg righe 1-3 e 10, c19.jpg righe 6-9, contro c4.jpg (sbuffi nascosti); a schermo intero s1_1.png."
+ },
+ {
+  "id": "F4",
+  "gravita": "media",
+  "categoria": "atterraggio",
+  "trick": [
+   "ogni trick Tail con il grab tenuto fino a terra, per esempio Straight air Tail, Backflip Tail, Backside 540 Tail"
+  ],
+  "fogli": [],
+  "momento": "primi due fotogrammi dopo il contatto",
+  "descrizione": "Atterrando col Tail ancora tenuto la tavola si inclina di lato di 17,8 gradi in un fotogramma, la testa salta di 0,36 m e la mano libera di 0,58 m, poi rientra in 0,34 s. Capita anche con atterraggio perfetto, dove il rallentatore lo rende piu' visibile. Con Nose, Mute e Indy tenuti non succede.",
+  "causa_probabile": "GRAB.gTail usa stickX = 1; nel passo di atterraggio stepGround('ride') lo legge come sterzata (psiDot = -1,1 per un fotogramma) e groundQuat lo mette nel rollio (-st.psiDot*.28), che finisce in anim.qErr. Resta anche una deriva di 0,5 gradi. Basta ignorare stickX quando viene dal grab.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c9.jpg",
+  "come_verificare": "c9.jpg riga 1 contro riga 2; misura: GAME=... node out/F/dbg3.cjs (psiDot -1.100 nel primo fotogramma 'ride' solo con gTail)."
+ },
+ {
+  "id": "F5",
+  "gravita": "media",
+  "categoria": "corpo",
+  "trick": [
+   "Stalled Backside Double Rodeo 1260 Nose",
+   "Stalled Backside Quad Rodeo 1440 Nose",
+   "Stalled Backside 5x Rodeo 1800 Nose",
+   "Frontside 6x Misty 2160 Nose",
+   "Frontside 5x Misty 2160 Nose",
+   "Frontside 6x Misty 2340 Nose",
+   "Frontside 6x Misty 2520 Nose"
+  ],
+  "fogli": [
+   "foglio_013.jpg",
+   "foglio_017.jpg",
+   "foglio_025.jpg",
+   "foglio_038.jpg",
+   "foglio_039.jpg",
+   "foglio_042.jpg"
+  ],
+  "momento": "rider rovesciato o di schiena con la coda in alto, 0,1-0,15 s per giro",
+  "descrizione": "Misty e rodeo col Nose: il braccio libero steso davanti copre la testa, il rider sembra senza testa e la mano sulla punta resta nascosta da tavola e gambe.",
+  "causa_probabile": "POSES.Nose, mano libera hand[1] [-.33,.47,.22]: con la schiena alla camera finisce davanti al casco. Nessuna correzione in bodyPose per il caso capovolto.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c2.jpg",
+  "come_verificare": "c2.jpg righe 1-2; c18.jpg riga 5 (1,36-1,46 s) e riga 6 (1,86-1,91 s)."
+ },
+ {
+  "id": "F6",
+  "gravita": "media",
+  "categoria": "corpo",
+  "trick": [
+   "Stalled Frontside Double Cork 720 Mute",
+   "Stalled Frontside Double Cork 900 Mute",
+   "Stalled Frontside Double Cork 1080 Mute",
+   "Stalled Frontside Double Cork 1260 Indy",
+   "Stalled Frontside Cork 1620 Indy",
+   "Stalled Frontside Double Cork 1620 Nose",
+   "Stalled Frontside Quad Cork 1620 Mute",
+   "Stalled Frontside 5x Cork 1800 Mute"
+  ],
+  "fogli": [
+   "foglio_005.jpg",
+   "foglio_007.jpg",
+   "foglio_009.jpg",
+   "foglio_012.jpg",
+   "foglio_018.jpg",
+   "foglio_019.jpg",
+   "foglio_023.jpg"
+  ],
+  "momento": "parte capovolta del giro, visto da dietro",
+  "descrizione": "Cork con Mute o Indy: da capovolto il casco sparisce del tutto dietro busto, orlo della giacca o guanto. In parte e' occlusione naturale, ma la sagoma diventa una macchia blu e scura che non si legge.",
+  "causa_probabile": "POSES.Mute e POSES.Indy: busto molto chiuso sulle ginocchia e camera sempre da dietro; bodyPose non apre il collo quando 'up' e' negativo.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c2.jpg",
+  "come_verificare": "c2.jpg riga 3 (0,70-1,53 s); c18.jpg riga 2 (1,56-1,71 s)."
+ },
+ {
+  "id": "F7",
+  "gravita": "media",
+  "categoria": "corpo",
+  "trick": [
+   "Stalled Backside Rodeo 1080 Mute",
+   "Stalled Backside Double Rodeo 900 Mute",
+   "Stalled Frontside Double Cork 1080 Mute",
+   "Stalled Frontside Double Cork 720 Mute",
+   "Stalled Frontside Double Cork 900 Mute",
+   "Stalled Frontside Misty 1800 Tail",
+   "Stalled Frontside 1800 Mute",
+   "Stalled Backside 1620",
+   "Stalled Backside 1080 Tail"
+  ],
+  "fogli": [
+   "foglio_005.jpg",
+   "foglio_007.jpg",
+   "foglio_008.jpg",
+   "foglio_009.jpg",
+   "foglio_010.jpg",
+   "foglio_018.jpg",
+   "foglio_021.jpg",
+   "foglio_023.jpg"
+  ],
+  "momento": "dopo aver lasciato il grab, a ogni mezzo giro, e all'arrivo dei backside",
+  "descrizione": "Nella posa aperta il braccio davanti passa sul viso: guanto o manica bianca coprono occhiali e bocca quando il rider guarda la camera. Si vede in quasi tutti gli Stalled a 1,1-1,5 s e nei backside poco prima di toccare.",
+  "causa_probabile": "bodyPose: la torsione delle spalle (g[TW] += dir*.75*lead) ruota il braccio aperto davanti alla testa; manca una distanza minima mano-testa.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c19.jpg",
+  "come_verificare": "c19.jpg righe 1, 3 e 5 a 1,32 s, riga 2 a 1,16 s; c2.jpg riga 4."
+ },
+ {
+  "id": "F8",
+  "gravita": "media",
+  "categoria": "caduta",
+  "trick": [
+   "tutte le cadute"
+  ],
+  "fogli": [],
+  "momento": "da +1,4 a +2 s, posa finale seduta",
+  "descrizione": "Mentre il rider scivola seduto continuano a uscire sbuffi dal suo corpo e gli passano davanti a testa e viso, anche nell'immagine dietro la scheda del risultato.",
+  "causa_probabile": "groundFx: in fase 'done' con a.phase 'crash' emette 45 al secondo finche' a.coastV supera 1,5, a x±.2 e z-.7, cioe' sul corpo seduto.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c5.jpg",
+  "come_verificare": "c5.jpg righe 4, 6, 8 e 10 a +2 s; c3.jpg righe 3, 4 e 6 a +2 s."
+ },
+ {
+  "id": "F9",
+  "gravita": "media",
+  "categoria": "caduta",
+  "trick": [
+   "tutte le cadute sulla rampa di atterraggio"
+  ],
+  "fogli": [],
+  "momento": "da subito dopo la caduta fino alla scheda del risultato",
+  "descrizione": "Dopo la caduta il rider seduto accelera invece di frenare: il contatore passa da 32 a 44 km/h su M e da 44 a 59 km/h su L.",
+  "causa_probabile": "stepGround in fase 'crash': attrito di circa 4 m/s2, troppo poco su una pendenza di 45-57 gradi.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/s1_1.png",
+  "come_verificare": "s1_0.png (M) e s1_1.png (L): leggere il contatore nei fotogrammi in sequenza."
+ },
+ {
+  "id": "F10",
+  "gravita": "media",
+  "categoria": "rotazione",
+  "trick": [
+   "Stalled Frontside Cork 180 Mute",
+   "Stalled Backside Cork 180 Nose",
+   "Stalled Frontside Misty 180 Tail",
+   "Stalled Frontside 360 Indy",
+   "Stalled Frontside Cork 360 Nose",
+   "Stalled Backside Cork 360 Tail",
+   "Stalled Backside Rodeo 360 Indy",
+   "Stalled Backside 720 Tail",
+   "Stalled Backside 900 Tail",
+   "Stalled Backside 1080 Tail"
+  ],
+  "fogli": [
+   "foglio_001.jpg",
+   "foglio_002.jpg",
+   "foglio_003.jpg",
+   "foglio_004.jpg",
+   "foglio_006.jpg",
+   "foglio_008.jpg"
+  ],
+  "momento": "durante la presa (0,4-0,85 s)",
+  "descrizione": "Negli Stalled con poca rotazione il giro e' fermo per tutta la presa: i fotogrammi del grab sono la stessa immagine, a volte con la tavola di punta verso la camera e la mano nascosta. Stalled Cork, Misty e Rodeo da 180 e 360 non mostrano alcuna inclinazione, quindi non si distinguono da quelli piatti.",
+  "causa_probabile": "airQuatVis/SIM.airQuat: l'inclinazione dipende da phi e con phi vicino a 0 vale zero; la controrotazione del busto durante il grab e' ridotta a .35 in bodyPose. In buona parte e' la fisica voluta del freno.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c19.jpg",
+  "come_verificare": "c19.jpg righe 1 e 3 a 0,50 e 0,70 s; foglio_001.jpg righe 3-5 e foglio_002.jpg righe 2, 4 e 5."
+ },
+ {
+  "id": "F11",
+  "gravita": "media",
+  "categoria": "ollie in rincorsa",
+  "trick": [
+   "Frontside 180, Backside 180, Cab 180 e Switch Backside 180 in rincorsa"
+  ],
+  "fogli": [],
+  "momento": "ollie con carica fra z 60 e z 130",
+  "descrizione": "Un ollie in rincorsa con carica dal 40% in su (30% su L) senza grab finisce quasi sempre in caduta: a fondo scala arriva a circa 115-130 gradi dei 180 e la prova finisce prima del salto. Riesce solo tenendo un grab da subito con la barra al massimo. E' una scelta di fisica, non di grafica: la segnalo perche' chi prova ad andare in switch cade.",
+  "causa_probabile": "SIM: volo di 0,38 s e SPIN_MAX 565 gradi/s; yawLimit non cambia per i piccoli ollie.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c11.jpg",
+  "come_verificare": "node out/F/scan5.cjs (11 cadute su 15 posizioni per ogni carica da 0,4 in su); c11.jpg righe 2-4."
+ },
+ {
+  "id": "F12",
+  "gravita": "lieve",
+  "categoria": "atterraggio",
+  "trick": [
+   "Frontside 8x Cork 2880 Nose",
+   "Backside 8x Cork 2880 Tail"
+  ],
+  "fogli": [
+   "foglio_043.jpg",
+   "foglio_044.jpg"
+  ],
+  "momento": "ultimi 0,1 s prima di toccare",
+  "descrizione": "Gli 8x 2880 tenuti fino a terra sono ancora capovolti 0,08 s prima e in piedi 0,15 s dopo: 22-33 gradi per fotogramma. Nel Backside Tail la mano entra nella neve di 0,32 m per un fotogramma. Il giudizio 'sporco' e' coerente.",
+  "causa_probabile": "Rotazione vera molto veloce; airQuatVis porta la tavola parallela solo se 'up' e' oltre .5, quindi all'ultimo momento.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c17.jpg",
+  "come_verificare": "c17.jpg righe 1-2 fotogramma per fotogramma."
+ },
+ {
+  "id": "F13",
+  "gravita": "lieve",
+  "categoria": "corpo",
+  "trick": [
+   "Stalled Backside Cork 720 Indy",
+   "Stalled Backside Double Cork 720 Nose",
+   "Stalled Backside Cork 1080 Indy",
+   "Stalled Backside Cork 1260",
+   "Stalled Frontside Double Cork 1260 Indy",
+   "Stalled Backside Triple Cork 1620 Indy",
+   "Stalled Frontside Double Cork 1800 Indy",
+   "Stalled Backside Quad Cork 1800 Indy",
+   "Frontside Cork 2160 Indy",
+   "Frontside 5x Cork 2160 Indy",
+   "Frontside 6x Cork 2340 Indy"
+  ],
+  "fogli": [
+   "foglio_005.jpg",
+   "foglio_009.jpg",
+   "foglio_012.jpg",
+   "foglio_019.jpg",
+   "foglio_022.jpg",
+   "foglio_023.jpg",
+   "foglio_028.jpg",
+   "foglio_033.jpg"
+  ],
+  "momento": "rider visto da sotto o capovolto",
+  "descrizione": "L'orlo della giacca visto da sotto fa un anello blu con un ovale scuro dentro: da lontano sembra un buco. Da vicino si capisce che sono i pantaloni.",
+  "causa_probabile": "Geometria dell'orlo della giacca (bodyJobs, giacca): bordo aperto e interno scuro.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c2.jpg",
+  "come_verificare": "c2.jpg riga 3 a 1,53 s; c18.jpg riga 2 a 1,66-1,71 s."
+ },
+ {
+  "id": "F14",
+  "gravita": "lieve",
+  "categoria": "scenario",
+  "trick": [
+   "Stalled Frontside 180",
+   "Stalled Frontside Cork 180 Mute",
+   "Stalled Frontside Misty 180 Tail",
+   "Stalled Backside Rodeo 180"
+  ],
+  "fogli": [
+   "foglio_001.jpg",
+   "foglio_002.jpg"
+  ],
+  "momento": "circa 0,10-0,13 s dopo lo stacco",
+  "descrizione": "Il paletto scuro della bandierina sul labbro si allinea con la gamba e sembra una stampella o una terza gamba.",
+  "causa_probabile": "Posizione e colore dei paletti sul labbro, uguale a quello dei pantaloni.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c12.jpg",
+  "come_verificare": "c12.jpg riga 1 a 0,15 s; c16.jpg riga 1 a 0,13 s; foglio_001.jpg righe 1, 3 e 5."
+ },
+ {
+  "id": "F15",
+  "gravita": "lieve",
+  "categoria": "copertura",
+  "trick": [
+   "tutti gli ollie in rincorsa"
+  ],
+  "fogli": [],
+  "momento": "ollie in rincorsa, tutto il volo",
+  "descrizione": "Nell'ollie in rincorsa lo sbuffo dello stacco sale piu' del salto e copre tavola e piedi: il piccolo ollie quasi non si vede.",
+  "causa_probabile": "popPuff usa la stessa grandezza del salto dal kicker anche con takeoff.onKicker falso.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/c13.jpg",
+  "come_verificare": "c13.jpg colonne 'ollie 0.12' e 'ollie 0.22'."
+ },
+ {
+  "id": "F16",
+  "gravita": "lieve",
+  "categoria": "risultato",
+  "trick": [
+   "tutte le cadute"
+  ],
+  "fogli": [],
+  "momento": "comparsa della scheda dopo una caduta",
+  "descrizione": "La scheda copre il rider per circa mezzo secondo prima che la camera si alzi. Nei 7x Cork caduti il testo dice '52 gradi fuori linea' e insieme '-86 gradi rispetto a 2700'.",
+  "causa_probabile": "placeCamera in fase 'done' (salita lenta) e testi della scheda: offDeg ed errYaw misurano cose diverse senza dirlo.",
+  "prova": "/tmp/claude-0/s/750120663453/scratchpad/out/F/s1_1.png",
+  "come_verificare": "s1_0.png e s1_1.png, ottavo fotogramma."
+ }
+]

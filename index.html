@@ -1408,7 +1408,7 @@ function boardGeo() {
     const o = end ? V(0, 0, end) : side ? V(side * (z(i + 1) - z(i - 1)), 0, w(i - 1) - w(i + 1)).normalize() : V(); o.add(V(F.getX(v), F.getY(v), F.getZ(v))).normalize().toArray(n, v * 3);
   }
   for (let i = 0; i < N; i++) { const a = i * R, b = a + M; ki.push(a, a + O, a + R, a + R, a + O, a + O + R, b, b + R, b + O, b + R, b + O + R, b + O); }
-  k.setAttribute('position', g.attributes.position); k.setAttribute('normal', g.attributes.normal); k.setAttribute('sn', new THREE.Float32BufferAttribute(n, 3)); k.setIndex(ki);
+  k.setAttribute('position', g.attributes.position); k.setAttribute('normal', g.attributes.normal); k.setAttribute('sn', new THREE.Float32BufferAttribute(n, 3)); k.setAttribute('back', new THREE.Float32BufferAttribute(new Float32Array(n.length / 3).fill(-.22), 1)); k.setIndex(ki);
   return [g, e, k];
 }
 function boardTexture() {
@@ -1456,6 +1456,9 @@ async function buildRider(onProgress) {
   deckInk.defines = { INK_SN: 1 };
   root.add(mesh, ink, deck, rim, new THREE.Mesh(hull, deckInk), bind);
   root.traverse((o) => { o.frustumCulled = false; o.renderOrder = ORDER.rider; });
+  // a terra il contorno sotto la tavola finirebbe dentro la neve: una seconda passata, più vicina alla camera e coperta da tutto il rider, lo tiene visibile
+  const inkLow = inkMaterial(1.15); inkLow.defines = { INK_SN: 1, INK_BACK: 1 }; inkLow.depthWrite = false;
+  const low = new THREE.Mesh(hull, inkLow); low.frustumCulled = false; low.renderOrder = ORDER.rider - .5; root.add(low);
   scene.add(root);
 }
 

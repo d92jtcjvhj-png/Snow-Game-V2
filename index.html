@@ -987,9 +987,13 @@ scene.add(sun, sun.target, new THREE.HemisphereLight('#dcecff', '#a9c4f0', 1.25)
 const RAMP = (() => { const a = [112, 112, 182, 255, 255, 255], t = new THREE.DataTexture(new Uint8Array(a), a.length, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 const toon = (o = {}) => new THREE.MeshToonMaterial({ gradientMap: RAMP, ...o });
 // ombra satura invece che grigia: il tono scuro nasce dal colore stesso (il giallo va verso l'arancio, il panna verso il beige)
-const RICH = `{
+const RICH = `
+#ifndef SHADE
+#define SHADE max(pow(diffuseColor.rgb, vec3(1.25)) * .66, diffuseColor.rgb * .42)
+#endif
+{
   float lv = dot(outgoingLight, vec3(.3333)) / max(dot(diffuseColor.rgb, vec3(.3333)), 1e-3);
-  vec3 dk = max(pow(diffuseColor.rgb, vec3(1.25)) * .66, diffuseColor.rgb * .42);
+  vec3 dk = SHADE;
   outgoingLight = mix(dk, diffuseColor.rgb * 1.03, smoothstep(.55, .92, lv));
 }
 #include <opaque_fragment>`;
@@ -999,7 +1003,7 @@ function inkMaterial(width = 1, color = INK) {
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, fog: false });
   m.onBeforeCompile = (s) => {
     s.uniforms.inkScale = inkScale; s.uniforms.inkWidth = { value: width };
-    s.vertexShader = 'uniform float inkScale,inkWidth;\n#ifdef INK_SN\nattribute vec3 sn;\n#endif\n' + s.vertexShader.replace('#include <project_vertex>', `
+    s.vertexShader = 'uniform float inkScale,inkWidth;\n#ifdef INK_SN\nattribute vec3 sn;\n#endif\n#ifdef INK_BACK\nattribute float back;\n#endif\n' + s.vertexShader.replace('#include <project_vertex>', `
       vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.);
       #if defined(USE_SKINNING)
         vec3 nn = -normalize(transformedNormal);   // con BackSide three.js la passa già rovesciata
@@ -1009,7 +1013,10 @@ function inkMaterial(width = 1, color = INK) {
         vec3 nn = normalize(normalMatrix * normal);
       #endif
       mvPosition.xyz += nn * min(.045, inkScale * inkWidth * max(1., -mvPosition.z));
-      gl_Position = projectionMatrix * mvPosition;`);
+      gl_Position = projectionMatrix * mvPosition;
+      #ifdef INK_BACK   // il guscio conta come più lontano di back metri: niente segni neri dove due parti quasi si toccano
+        vec4 far = projectionMatrix * (mvPosition - vec4(0., 0., back, 0.)); gl_Position.z = far.z / far.w * gl_Position.w;
+      #endif`);
   };
   return m;
 }
@@ -1230,6 +1237,8 @@ const COL = {
   jacket: ['#1f6fe0', '#f3ead6', '#10203f'], pants: ['#22304d', '#1a2540', '#e8452c'], gloves: ['#ff5a1f', '#fff8ea', '#1b2233'], boots: ['#e9e2d2', '#1b2233', '#1b2233'],
   helmet: ['#ea4a2d', '#1b2233', '#1b2233'], scarf: ['#f3b52b', '#d98f12', '#f3b52b'], gFrame: ['#f6f3ec', '#fff', '#fff'], gLens: ['#ff8a1f', '#ffd58a', '#fff'],
 };
+const SMOOTH = { gFrame: 6, gLens: 6, helmet: 4 };        // giri di calmNormals per parte
+const BACK = { helmet: .10, gFrame: 0, gLens: .04, gloves: 0 };   // di quanto arretra il contorno di ogni parte
 const GLOW = { gLens: .5, gFrame: .3 };                  // un po' di luce propria: lo sguardo resta leggibile anche in ombra
 
 // elenco di lavori: ognuno scolpisce una parte, così il caricamento può mostrare il progresso
@@ -1343,17 +1352,24 @@ function skinWeights(P) {
   };
 }
 
+// normali per il contorno: ognuna è la media con le vicine, così il guscio si allarga in modo regolare e il bordo di occhiali e visiera non fa dentini
+function calmNormals(m, times) {
+  const v = m.pos.length / 3; let a = Float32Array.from(m.nr);
+  while (times--) { const b = a.slice(); for (let i = 0; i < m.idx.length; i += 3) for (let e = 0; e < 3; e++) { const p = m.idx[i + e] * 3, q = m.idx[i + (e + 1) % 3] * 3; for (let c = 0; c < 3; c++) { b[p + c] += a[q + c]; b[q + c] += a[p + c]; } } for (let i = 0; i < v; i++) { const l = Math.hypot(b[i * 3], b[i * 3 + 1], b[i * 3 + 2]) || 1; for (let c = 0; c < 3; c++) b[i * 3 + c] /= l; } a = b; }
+  return a;
+}
+
 // unisce le parti in UNA mesh con scheletro
 async function buildBody(onProgress) {
-  const jobs = bodyJobs(BIND), W = skinWeights(BIND), names = Object.keys(jobs), A = { position: [], normal: [], reg: [], cA: [], cB: [], cC: [], glow: [], si: [], sw: [] }, index = [], p = V();
+  const jobs = bodyJobs(BIND), W = skinWeights(BIND), names = Object.keys(jobs), A = { position: [], normal: [], ink: [], back: [], reg: [], cA: [], cB: [], cC: [], glow: [], si: [], sw: [] }, index = [], p = V();
   for (let n = 0; n < names.length; n++) {
     const name = names[n], r = jobs[name](), list = name === 'goggles' ? [['gFrame', r[0]], ['gLens', r[1]]] : [[name, r]];
     for (const [part, m] of list) {
       const base = A.position.length / 3, c = COL[part].map(lin), weigh = W[part] || W.helmet;
-      for (const i of m.idx) index.push(base + i);
+      for (const i of m.idx) index.push(base + i); for (const q of calmNormals(m, SMOOTH[part] ?? 2)) A.ink.push(q);
       for (let i = 0; i < m.pos.length; i += 3) {
         A.position.push(m.pos[i], m.pos[i + 1], m.pos[i + 2]); A.normal.push(m.nr[i], m.nr[i + 1], m.nr[i + 2]); A.reg.push(m.rg[i / 3 * 2], m.rg[i / 3 * 2 + 1]);
-        A.cA.push(c[0].r, c[0].g, c[0].b); A.cB.push(c[1].r, c[1].g, c[1].b); A.cC.push(c[2].r, c[2].g, c[2].b); A.glow.push(GLOW[part] || 0);
+        A.cA.push(c[0].r, c[0].g, c[0].b); A.cB.push(c[1].r, c[1].g, c[1].b); A.cC.push(c[2].r, c[2].g, c[2].b); A.glow.push(GLOW[part] || 0); A.back.push(BACK[part] ?? .01);
         const list = []; weigh(p.set(m.pos[i], m.pos[i + 1], m.pos[i + 2]), (b, v) => { if (v > .004) list.push([b, v]); });
         list.sort((a, b) => b[1] - a[1]); let sum = 0; for (let q = 0; q < 4; q++) sum += list[q] ? list[q][1] : 0;
         for (let q = 0; q < 4; q++) { A.si.push(list[q] ? list[q][0] : 0); A.sw.push(list[q] ? list[q][1] / sum : 0); }
@@ -1364,24 +1380,36 @@ async function buildBody(onProgress) {
   const g = new THREE.BufferGeometry();
   for (const k of ['position', 'normal', 'cA', 'cB', 'cC']) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3));
   g.setAttribute('reg', new THREE.Float32BufferAttribute(A.reg, 2)); g.setAttribute('glow', new THREE.Float32BufferAttribute(A.glow, 1)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(A.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(A.sw, 4)); g.setIndex(index);
-  return g;
+  const o = new THREE.BufferGeometry(); o.setIndex(g.index); for (const k of ['position', 'skinIndex', 'skinWeight']) o.setAttribute(k, g.attributes[k]); o.setAttribute('normal', new THREE.Float32BufferAttribute(A.ink, 3)); o.setAttribute('back', new THREE.Float32BufferAttribute(A.back, 1));
+  return [g, o];
 }
 
 /* ---------- tavola e attacchi (da "Prove rider") ---------- */
 const BOARD_W = 1.12, BOARD_LEN = 1.56;
 const boardRise = (z) => { const a = Math.abs(z); return .006 * (1 - Math.min(1, (a / .55) ** 2)) + (a > .57 ? .62 * (a - .57) ** 1.7 : 0); };
+// facce, lamina colorata e guscio del contorno. Lo spessore è da cartone animato: simmetrico intorno alla lamina, così i punti di presa non si muovono
+const BOARD_LO = -.009, BOARD_HI = .030;
 function boardGeo() {
   const N = 64, M = 8, g = new THREE.BufferGeometry(), p = [], uv = [], ix = [];
   const half = (z) => { const a = Math.abs(z), e = BOARD_LEN / 2; let h = .126 + .022 * Math.min(1, (a / .6) ** 2); if (a > .6) h *= Math.sqrt(Math.max(0, 1 - ((a - .6) / (e - .6)) ** 2.3)); return h * BOARD_W; };
-  for (const top of [1, 0]) for (let i = 0; i <= N; i++) { const s = i / N * 2 - 1, z = Math.sin(s * Math.PI / 2) * .5 * BOARD_LEN * .35 + s * BOARD_LEN / 2 * .65; for (let j = 0; j <= M; j++) { const v = j / M * 2 - 1; p.push(v * half(z), boardRise(z) + (top ? .020 : 0), z); uv.push(top ? j / M * .5 : .5 + j / M * .5, i / N); } }
+  for (const top of [1, 0]) for (let i = 0; i <= N; i++) { const s = i / N * 2 - 1, z = Math.sin(s * Math.PI / 2) * .5 * BOARD_LEN * .35 + s * BOARD_LEN / 2 * .65; for (let j = 0; j <= M; j++) { const v = j / M * 2 - 1; p.push(v * half(z), boardRise(z) + (top ? BOARD_HI : BOARD_LO), z); uv.push(top ? j / M * .5 : .5 + j / M * .5, i / N); } }
   const R = M + 1, O = (N + 1) * R;
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * R + j; ix.push(a, a + R, a + 1, a + 1, a + R, a + R + 1); const b = a + O; ix.push(b, b + 1, b + R, b + 1, b + R + 1, b + R); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-  const e = new THREE.BufferGeometry(), q = [], qi = [];
-  for (const s of [0, M]) for (let i = 0; i <= N; i++) { const a = (i * R + s) * 3, b = a + O * 3; q.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2]); }
+  // lamina: gialla fino a metà e poi viola come le facce, a tinta piena, perché si legga anche quando la tavola è vista di taglio
+  const e = new THREE.BufferGeometry(), q = [], qi = [], qc = [], nose = lin('#ffd23a'), tail = lin('#9355ff');
+  for (const s of [0, M]) for (let i = 0; i <= N; i++) { const a = (i * R + s) * 3, b = a + O * 3, c = i * 2 > N ? nose : tail; q.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2]); qc.push(c.r, c.g, c.b, c.r, c.g, c.b); }
   for (const s of [0, 1]) for (let i = 0; i < N; i++) { const a = s * (N + 1) * 2 + i * 2; if (s) qi.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else qi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  e.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); e.setIndex(qi); e.computeVertexNormals();
-  return [g, e];
+  e.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); e.setAttribute('color', new THREE.Float32BufferAttribute(qc, 3)); e.setIndex(qi);
+  // contorno: superficie chiusa, facce e fianchi con gli stessi vertici e la stessa normale sullo spigolo. Con normali separate il guscio si apriva in schegge
+  const k = new THREE.BufferGeometry(), n = [], ki = [...ix], F = g.attributes.normal, z = (i) => p[clamp(i, 0, N) * R * 3 + 2], w = (i) => half(z(i));
+  for (const s of [1, -1]) for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
+    const v = (s > 0 ? 0 : O) + i * R + j, side = j === 0 ? -1 : j === M ? 1 : 0, end = i === 0 ? -1 : i === N ? 1 : 0;
+    const o = end ? V(0, 0, end) : side ? V(side * (z(i + 1) - z(i - 1)), 0, w(i - 1) - w(i + 1)).normalize() : V(); o.add(V(F.getX(v), F.getY(v), F.getZ(v))).normalize().toArray(n, v * 3);
+  }
+  for (let i = 0; i < N; i++) { const a = i * R, b = a + M; ki.push(a, a + O, a + R, a + R, a + O, a + O + R, b, b + R, b + O, b + R, b + O + R, b + O); }
+  k.setAttribute('position', g.attributes.position); k.setAttribute('normal', g.attributes.normal); k.setAttribute('sn', new THREE.Float32BufferAttribute(n, 3)); k.setIndex(ki);
+  return [g, e, k];
 }
 function boardTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 1536;
@@ -1411,23 +1439,22 @@ function bindingsGeo() {
 /* ---------- montaggio ---------- */
 const rider = { root: new THREE.Group(), rig: new Rig(), bones: [], mesh: null };
 async function buildRider(onProgress) {
-  const g = await buildBody(onProgress), root = rider.root; root.scale.setScalar(RIDER_SCALE);
+  const [g, outline] = await buildBody(onProgress), root = rider.root; root.scale.setScalar(RIDER_SCALE);
   const m = toon();
   m.onBeforeCompile = (s) => {   // zone di colore a bordo netto dentro la stessa mesh
     s.vertexShader = 'attribute vec2 reg;attribute float glow;attribute vec3 cA,cB,cC;varying vec2 vReg;varying vec3 vA,vB,vC;varying float vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvReg=reg;vA=cA;vB=cB;vC=cC;vG=glow;');
-    s.uniforms.shadowDir = { value: SHADOW_DIR };
-    s.fragmentShader = 'uniform vec3 shadowDir;varying vec2 vReg;varying vec3 vA,vB,vC;varying float vG;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vG;').replace('#include <opaque_fragment>', RICH)
-      // l'ombra portata conta solo sulle superfici rivolte in alto: su quelle radenti farebbe frange
-      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/\? (getShadow\( directionalShadowMap[^;]*?) : 1\.0;/, '? mix(1., $1, smoothstep(.30, .50, dot(normal, normalize((viewMatrix * vec4(shadowDir, 0.)).xyz)))) : 1.0;')).replace('#include <color_fragment>', `#include <color_fragment>\nvec2 rg=vReg;if(rg.y>5.)rg.y=min(.0036-abs(abs(rg.y-10.)-${(HAND.gap / 2).toFixed(4)}),-.0800-rg.x);vec2 rw=fwidth(rg)+1e-5;diffuseColor.rgb=mix(mix(vA,vB,smoothstep(-rw.x,rw.x,rg.x)),vC,smoothstep(-rw.y,rw.y,rg.y));`);
+    s.fragmentShader = 'varying vec2 vReg;varying vec3 vA,vB,vC;varying float vG;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vG;').replace('#include <opaque_fragment>', RICH)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nvec2 rg=vReg;if(rg.y>5.)rg.y=min(.0036-abs(abs(rg.y-10.)-${(HAND.gap / 2).toFixed(4)}),-.0800-rg.x);vec2 rw=fwidth(rg)+1e-5;diffuseColor.rgb=mix(mix(vA,vB,smoothstep(-rw.x,rw.x,rg.x)),vC,smoothstep(-rw.y,rw.y,rg.y));`);
   };
   const bones = rider.bones = Array.from({ length: BONES }, (_, i) => { const b = new THREE.Bone(); b.position.copy(BIND.pos[i]); return b; });
   const mesh = rider.mesh = new THREE.SkinnedMesh(g, m); mesh.add(...bones); mesh.updateMatrixWorld(true);
   const sk = new THREE.Skeleton(bones); mesh.bind(sk, new THREE.Matrix4());
-  const ink = new THREE.SkinnedMesh(g, inkMaterial(1)); ink.bind(sk, new THREE.Matrix4());
-  mesh.castShadow = mesh.receiveShadow = true;
-  const [top, edge] = boardGeo(), deck = new THREE.Mesh(top, rich(toon({ map: boardTexture() }))), rim = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide })), bg = bindingsGeo(), bind = new THREE.Mesh(bg, rich(toon({ vertexColors: true })));
-  deck.castShadow = true; deck.receiveShadow = true;
-  root.add(mesh, ink, deck, rim, new THREE.Mesh(top, inkMaterial(1)), bind);
+  const ink = new THREE.SkinnedMesh(outline, inkMaterial(1)); ink.material.defines = { INK_BACK: 1 }; ink.bind(sk, new THREE.Matrix4());
+  mesh.castShadow = true;                                // l'ombra cade solo sulla neve: su giacca e tavola, a luce radente, faceva macchie e barre frastagliate
+  const [top, edge, hull] = boardGeo(), deckInk = inkMaterial(1.15), deck = new THREE.Mesh(top, rich(toon({ map: boardTexture() }))), rim = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), bg = bindingsGeo(), bind = new THREE.Mesh(bg, rich(toon({ vertexColors: true })));
+  deck.castShadow = true; deck.material.defines.SHADE = 'max(pow(diffuseColor.rgb, vec3(1.9)) * .90, diffuseColor.rgb * .46)';   // il giallo in ombra diventa arancio, non oliva
+  deckInk.defines = { INK_SN: 1 };
+  root.add(mesh, ink, deck, rim, new THREE.Mesh(hull, deckInk), bind);
   root.traverse((o) => { o.frustumCulled = false; o.renderOrder = ORDER.rider; });
   scene.add(root);
 }

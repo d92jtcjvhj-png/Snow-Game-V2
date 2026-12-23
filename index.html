@@ -460,8 +460,8 @@ const makeSIM = (PHYS, tune) => {
     LEVEL_EASE: 1.5,     // chi ha tempo si raddrizza piano: velocità = LEVEL_EASE x inclinazione / secondi all'atterraggio, così arriva a zero senza strappi...
     LEVEL_CALM: 45,      // ...e comincia solo quando servono almeno questi gradi/s: fino ad allora resta fuori asse
     LEVEL_ACC: 450,      // gradi/s^2
-    LEVEL_OUT: 110,      // gradi/s: dal capovolto al solo fuori asse, a cavallo del momento in cui il corpo è dritto
-    AXIS_LOW: 34, AXIS_LOW2: 40,     // gradi: asse di chi resta coricato (il corpo arriva a 68-80 dalla verticale), con poca e con più levetta
+    LEVEL_OUT: 1.5,      // dal capovolto al solo fuori asse: come LEVEL_EASE, ma sul tempo che manca al prossimo passaggio
+    AXIS_LOW: 34, AXIS_LOW2: 38,     // gradi: asse di chi resta coricato (il corpo arriva a 68-76 dalla verticale), con poca e con più levetta
     AXIS_HIGH: 58, AXIS_HIGH2: 70,   // gradi: asse di chi va a testa in giù (116-140 dalla verticale)
     PUSH_INV: 46.4,      // sopra questa spinta il prossimo giro passa a testa in giù
     PUSH_OPEN: 150,      // gradi/s: aprendo il grab la spinta fuori asse finisce subito...
@@ -756,8 +756,8 @@ const makeSIM = (PHYS, tune) => {
     if (open) sp.push = Math.max(0, sp.push - (st.everGrabbed ? CFG.PUSH_OPEN : CFG.PUSH_FREE) * dt);
     if (sp.over && ((!going && sp.push < CFG.PUSH_INV && !(sp.first && a < 210)) || (open && a + sp.omega * CFG.OPEN * st.tLeft < next + 45))) sp.over = false;
     const need = open ? sp.tilt / Math.max(st.tLeft, dt) : 0, ease = CFG.LEVEL_EASE * need;
-    let rate = sp.over ? (need > 0.85 * CFG.LEVEL_RATE ? CFG.LEVEL_RATE : 0) : ease > CFG.LEVEL_CALM ? Math.min(CFG.LEVEL_RATE, ease) : 0;
-    if (!sp.over && sp.tilt > sp.low) rate = Math.max(rate, CFG.LEVEL_OUT);
+    let rate = sp.over ? (need > 0.97 * CFG.LEVEL_RATE ? CFG.LEVEL_RATE : 0) : ease > CFG.LEVEL_CALM ? Math.min(CFG.LEVEL_RATE, ease) : 0;
+    if (!sp.over && sp.tilt > sp.low) rate = Math.max(rate, CFG.LEVEL_OUT * (sp.tilt - sp.low) * sp.omega / Math.max(30, next - a));   // si esce dal capovolto prima del prossimo passaggio, non più in fretta del necessario
     if (need < 0.85 * CFG.LEVEL_RATE) rate = Math.min(rate, sp.lev + CFG.LEVEL_ACC * dt);   // con un po' di tempo parte dolce
     sp.lev = rate; sp.tilt = Math.max(0, sp.tilt - rate * dt);
   }
@@ -2091,8 +2091,8 @@ const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), NO_TWEAK = V();
 function airQuatVis() {
   const sp = view.spin, spin = sp && sp.mode === 'spin', w = new THREE.Quaternion(...SIM.airQuat(view)), up = AY.clone().applyQuaternion(w).y, turn = quat(AY, st.switch ? Math.PI : 0).multiply(w);
   // la tavola segue la curva del salto: dalla pendenza della rampa a quella dell'atterraggio, distribuita su tutto il volo.
-  // Aggiunta solo alla fine faceva accelerare i frontflip e scattare gli spin. Fuori asse conta meno: non deve nascondere né inventare inversioni
-  const land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0, pitch = mix(anim.takeoffPitch, land, smooth(0, 1, view.airT / (view.airT + anim.tGround))) * (spin ? smooth(-.6, 1, up) : 1);
+  // Aggiunta solo alla fine faceva accelerare i frontflip e scattare gli spin. Fuori asse aspetta che ci si raddrizzi: così non nasconde né inventa inversioni
+  const land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0, pitch = mix(anim.takeoffPitch, land, smooth(0, 1, view.airT / (view.airT + anim.tGround))) * (spin ? smooth(.1, 1, Math.cos(2 * sp.tilt * DEG)) : 1);
   const q = quat(AY, view.psi).multiply(quat(AX, pitch)).multiply(turn); anim.qFlat.copy(quat(AY, view.psi)).multiply(turn);
   // tweak: durante il grab la tavola si inclina di pochi gradi verso la mano, poi torna dritta prima di toccare.
   // Fuori asse dà solo stile: conta com'è il corpo nel punto più inclinato del giro. Non deve raddrizzare chi è a testa in giù né capovolgere chi è solo coricato

@@ -2063,7 +2063,7 @@ const toward = (name, w, mirror = true) => { if (w <= 0) return; const f = mirro
 function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega * dt); for (let i = 0; i < DIM; i++) { const w = i === LY || i === LP ? 9 : omega, ee = w === omega ? e : Math.exp(-w * dt), c1 = x[i] - goal[i], c2 = v[i] + w * c1; x[i] = goal[i] + (c1 + c2 * dt) * ee; v[i] = (c2 - w * (c1 + c2 * dt)) * ee; } }
 
 function resetAnim() {
-  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0 });
+  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, simPhase: '', shownV: 0, shownZ: undefined });
   anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0 }); anim.tweak.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
 }
 
@@ -2123,9 +2123,12 @@ function placeRider(dt, still) {
   a.t += dt; a.errT += dt; a.dt = dt;
   const air = a.phase === 'air', crash = a.phase === 'crash';
   // dopo la fine il rider scivola fino a fermarsi (solo immagine)
-  if (st.phase === 'done') { if (!a.coastV) a.coastV = Math.max(.01, st.s); a.coastV *= Math.exp(-(crash ? 5 : 2.6) * dt); a.coast += a.coastV * dt; }
-  const z = view.z + a.coast * Math.cos(a.slope), px = view.x + a.xOff;
-  let y = a.coast ? groundY(z) : view.y;
+  if (st.phase === 'done') { if (!a.coastV) a.coastV = Math.max(.01, st.s); else { a.coastV *= Math.exp(-(crash ? 5 : 2.6) * dt); a.coast += a.coastV * dt; } }
+  // a ogni cambio di fase la SIM riparte da un passo intero e il rider farebbe un fotogramma più corto o più lungo: la differenza si recupera in un attimo
+  let z = view.z + a.coast * Math.cos(a.slope); const px = view.x + a.xOff;
+  if (st.phase !== a.simPhase) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
+  z += a.lag; if (dt > 0) a.shownV = still || a.shownZ === undefined ? 0 : (z - a.shownZ) / dt; a.shownZ = z;
+  let y = air ? view.y + a.lag * view.vy / Math.max(1, view.vz) : a.coast || a.lag ? groundY(z) : view.y;
   // se la SIM scende di colpo dal labbro mentre scivola, la discesa si vede
   if (!air && !still && a.lastY !== undefined && a.lastPhase === a.phase) { const jump = a.lastY - y; if (jump > 1.2) { a.drop += jump; a.dropV = 0; } }
   if (a.drop > 0) { a.dropV += 9.8 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); y += a.drop; } a.lastY = y - a.drop; a.lastPhase = a.phase;
@@ -2140,7 +2143,8 @@ function placeRider(dt, still) {
   else if (a.errT < a.errD) { if (a.errT <= dt + 1e-6) a.qErr.copy(q).invert().multiply(a.q0); const u = 1 - a.errT / a.errD; q.multiply(_qi.identity().slerp(a.qErr, mix(u * u * (3 - 2 * u), u ** 5, a.errEase))); }   // chi arriva girando forte consuma l'errore subito, non da fermo
   if (!crash && a.phase === 'ride' && a.quality === 'sketchy') q.multiply(quat(AY, Math.sin(a.t * 13) * .20 * Math.exp(-a.t * 2.6))).multiply(quat(AX, Math.sin(a.t * 17) * .05 * Math.exp(-a.t * 3)));
   off.addScaledVector(a.offErr, crash ? 0 : Math.exp(-a.errT * 13));
-  if (air || crash) off.y += Math.max(0, -bodyLow(q, y + off.y, z + off.z));          // a testa in giù il corpo tocca prima della tavola: scivola sulla neve, non ci entra
+  // a testa in giù il corpo tocca prima della tavola, e di piatto su un pendio ripido lo fa la punta: scivolano sulla neve, non ci entrano. Vale anche nei primi istanti a terra
+  const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(.2, .35, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
   a.q.copy(q); a.pos.set(px, y, z);
   rider.root.position.copy(a.pos).add(off); rider.root.quaternion.copy(q); rider.root.updateMatrixWorld();
   a.vel.set(a.xVel, air ? view.vy : slopeAt(z) * view.s * Math.cos(a.slope), air ? view.vz : view.s * Math.cos(a.slope)); if (st.phase === 'done') a.vel.setLength(a.coastV); if (!started) a.vel.set(0, 0, 0);
@@ -2158,9 +2162,10 @@ function tumble(off) {
 }
 
 // quota del punto più basso del corpo sopra la neve, con la posa del fotogramma prima
-const LOWS = [['hip', .17], ['chest', .17], ['head', .20], ['knee', .10], ['el', .08], ['wr', .08], ['ha', .08]], _low = V();
-function bodyLow(q, y, z) {
+const LOWS = [['hip', .17], ['chest', .17], ['head', .20], ['knee', .10], ['el', .08], ['wr', .08], ['ha', .08]], _low = V(), _tip = V();
+function bodyLow(q, y, z, board) {
   let low = 9; const R = rider.rig, test = (p, r) => { _low.copy(p).applyQuaternion(q); const h = y - groundY(z + _low.z * RIDER_SCALE) + (_low.y - r) * RIDER_SCALE; if (h < low) low = h; };
+  if (board) for (const s of [-1, 1]) test(_tip.set(0, boardRise(.78), s * .78), 0);
   for (const [k, r] of LOWS) if (Array.isArray(R[k])) { test(R[k][0], r); test(R[k][1], r); } else test(R[k], r);
   return low;
 }

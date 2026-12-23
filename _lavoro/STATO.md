@@ -20,3 +20,12 @@ NOTA: le immagini NON sono arrivate (solo testo). Risposte alle domande qui sott
 - Grandezze: L resta più grande di M, come adesso (M = salto di prima, tavolo più corto e più basso; L = quello nuovo, tavolo più lungo e più alto), ma sulla stessa gobba, vicini.
 - Nessuna lettera dipinta su kicker, fianchi e vele: solo i cartelli tondi di fianco ai salti e alla partenza.
 - Gazebo alla partenza; sotto/davanti la postazione con i due cavalletti. Il rider fa l'animazione di darsi lo slancio (tira indietro e spinge sui cavalletti) prima di partire.
+- DECISIONI FINALI (intervista finita, niente altre domande da fare):
+  1. Titolo: rider DI FRONTE, in piedi vicino al gazebo con la tavola in mano, camera verso valle, dietro panorama di montagne; i kicker NON si vedono ancora.
+  2. Gioca: il rider si gira, in 1-2 s arriva alla postazione, butta la tavola a terra, si allaccia, si dà lo slancio sui cavalletti e parte. Tutto al massimo 5-6 s. La camera gli va dietro: da quando butta la tavola si vedono i due kicker coi cartelli e si può GIÀ scegliere M o L (cartello, pulsante o freccia). La scelta fatta presto non taglia l'animazione in modo brutto: finisce di allacciarsi e parte. Un tocco può accelerare la scena.
+  3. Se non si è scelto: aspetta senza limite di tempo dondolando sui cavalletti; alla scelta slancio e via.
+  4. Partito, la linea non si cambia più. Il rider curva a sinistra o a destra e si allinea al salto; quando è allineato la camera fa zoom out e passa di tre quarti come adesso.
+  5. Riprova: si riparte dai cavalletti già allacciati, si sceglie di nuovo M o L con un tocco, slancio (circa 1 s) e via. Niente scena iniziale.
+  6. Lati: L a sinistra, M a destra guardando a valle (come adesso), camera in volo dal lato destro come adesso.
+  7. Kicker vicini (solco stretto), stessa gobba, un solo atterraggio largo. L più alto e tavolo più lungo, M più basso e tavolo più corto, come adesso. Tutti i 655 trick restano chiudibili.
+  8. Nessuna lettera su kicker/fianchi/vele. Cartelli tondi su palo: M rosso, L nero, lettera bianca, di fianco ai salti e alla partenza; stessi colori per pulsanti e targhetta della linea.

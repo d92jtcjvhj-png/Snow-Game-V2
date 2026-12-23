@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index be90afe..ff36e0a 100644
+index be90afe..efc6429 100644
 --- a/index.html
 +++ b/index.html
 @@ -124,6 +124,7 @@ kbd,.pc{display:none}
@@ -966,7 +966,7 @@ index be90afe..ff36e0a 100644
 +  let sum = 0, y = 0, p = 0; for (const v of VIEWS) { const e = Math.exp((v[2] - best) / .03); sum += e; y += e * v[0]; p += e * v[1]; }
 +  // la meta cambia piano anche quando la presa parte di colpo; prima di atterrare torna la vista larga che scopre l'atterraggio
 +  const k = damp(14, dt), t = anim.tGround, S = cam.seek || (cam.seek = [cam.yaw, cam.pitch]); S[0] += clamp((y / sum - S[0]) * k, -1.8 * dt, 1.8 * dt); S[1] += clamp((p / sum - S[1]) * k, -.8 * dt, .8 * dt);
-+  g.yaw = S[0] = mix(S[0], g.yaw, smooth(1.15, .5, t)); g.pitch = S[1] = mix(S[1], g.pitch, smooth(1.5, .9, t)); return true;
++  g.yaw = S[0] = mix(S[0], g.yaw, smooth(1.35, .7, t)); g.pitch = S[1] = mix(S[1], g.pitch, smooth(1.8, 1.15, t)); return true;
 +}
  const _r = V(), _u = V();
 +// dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati

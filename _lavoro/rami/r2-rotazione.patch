@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index be90afe..ed9b319 100644
+index be90afe..c7280a5 100644
 --- a/index.html
 +++ b/index.html
 @@ -390,7 +390,8 @@ const makePHYS = (shape) => {
@@ -181,7 +181,7 @@ index be90afe..ed9b319 100644
    x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), hold: [0, 1].map(() => ({ to: null, w: 0, s: 1, age: 0, p: V(), q: new THREE.Quaternion(), p0: V(), q0: new THREE.Quaternion(), c: 0 })), tweak: V(),
    phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
 -  xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
-+  xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
++  xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
  };
  const swMix = (name) => { const a = FLAT[name], b = FLIP[name], s = anim.sw; return (i) => mix(a[i], b[i], s); };
  const toward = (name, w, mirror = true) => { if (w <= 0) return; const f = mirror ? swMix(name) : (i) => FLAT[name][i]; for (let i = 0; i < DIM; i++) if (i !== LY && i !== LP) anim.goal[i] = mix(anim.goal[i], f(i), w); };
@@ -189,11 +189,11 @@ index be90afe..ed9b319 100644
  
  function resetAnim() {
 -  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0 });
-+  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, simPhase: '', shownV: 0, shownZ: undefined });
++  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined });
    anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0 }); anim.tweak.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
  }
  
-@@ -2038,28 +2080,37 @@ function groundQuat(dt) {
+@@ -2038,28 +2080,38 @@ function groundQuat(dt) {
    const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
    const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
    const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
@@ -215,9 +215,10 @@ index be90afe..ed9b319 100644
 -  // tweak: durante il grab la tavola si inclina di pochi gradi verso la mano, poi torna dritta prima di toccare
 -  anim.near = near; const tw = anim.tweak, k = 1 - near; return q.multiply(new THREE.Quaternion(...w)).multiply(_qi.setFromEuler(_eu.set(tw.x * k, tw.y * k, tw.z * k, 'YXZ')));
 +  const sp = view.spin, spin = sp && sp.mode === 'spin', w = new THREE.Quaternion(...SIM.airQuat(view)), up = AY.clone().applyQuaternion(w).y, turn = quat(AY, st.switch ? Math.PI : 0).multiply(w);
++  if (!spin) anim.spinT = view.airT;   // chi stacca il pollice dopo il labbro comincia a girare in volo: da qui la pendenza della rampa sfuma, come a ogni stacco
 +  // la tavola segue la curva del salto: dalla pendenza della rampa a quella dell'atterraggio, distribuita su tutto il volo.
 +  // Aggiunta solo alla fine faceva accelerare i frontflip e scattare gli spin. Fuori asse aspetta che ci si raddrizzi, o che manchi poco alla neve: così non nasconde né inventa inversioni
-+  const land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0, pitch = mix(anim.takeoffPitch, land, smooth(0, 1, view.airT / (view.airT + anim.tGround))) * (spin ? mix(smooth(.1, 1, Math.cos(2 * sp.tilt * DEG)), 1, smooth(-.8, .9, up) * smooth(.5, .1, anim.tGround)) : 1);
++  const land = anim.land ? -Math.atan(slopeAt(anim.land.z)) : 0, pitch = mix(anim.takeoffPitch, land, smooth(0, 1, view.airT / (view.airT + anim.tGround))) * (spin ? mix(1, mix(smooth(.1, 1, Math.cos(2 * sp.tilt * DEG)), 1, smooth(-.8, .9, up) * smooth(.5, .1, anim.tGround)), smooth(0, .28, view.airT - anim.spinT)) : 1);
 +  const q = anim.qPath.copy(quat(AY, view.psi)).multiply(quat(AX, pitch)).clone().multiply(turn); anim.qFlat.copy(quat(AY, view.psi)).multiply(turn);
 +  // tweak: durante il grab la tavola si inclina di pochi gradi verso la mano, poi torna dritta prima di toccare.
 +  // Fuori asse dà solo stile: conta com'è il corpo nel punto più inclinato del giro. Non deve raddrizzare chi è a testa in giù né capovolgere chi è solo coricato
@@ -232,7 +233,7 @@ index be90afe..ed9b319 100644
  function phaseChange(from, to) {
    anim.phase = to; anim.t = 0; anim.errT = 0; anim.q0.copy(anim.q); anim.offErr.copy(anim.off);
 -  if (to === 'air') { anim.takeoffPitch = anim.slope; anim.errD = .28; popPuff(anim.pos.x, st.takeoff.onKicker ? T.zLip : st.z, st.takeoff.pop > 0 ? st.takeoff.popQ : .15); cam.kick = st.takeoff.pop > 0 ? 1 : 0; }
-+  if (to === 'air') { anim.takeoffPitch = anim.slope; anim.errEase = 0; anim.errD = .28; popPuff(anim.pos.x, st.takeoff.onKicker ? T.zLip : st.z, st.takeoff.pop > 0 ? st.takeoff.popQ : .15); cam.kick = st.takeoff.pop > 0 ? 1 : 0; }
++  if (to === 'air') { anim.takeoffPitch = anim.slope; anim.spinT = 0; anim.errEase = 0; anim.errD = .28; popPuff(anim.pos.x, st.takeoff.onKicker ? T.zLip : st.z, st.takeoff.pop > 0 ? st.takeoff.popQ : .15); cam.kick = st.takeoff.pop > 0 ? 1 : 0; }
    if (from === 'air') {
      const r = st.result || st.hop, I = clamp((r ? r.efh : .4) / 3.2, .08, 1); anim.impact = I; anim.quality = r ? r.quality : 'clean'; anim.errD = r && r.quality === 'sketchy' ? .62 : .34;
 +    // la neve ferma la tavola, il busto no: spalle e bacino portano avanti la rotazione e la molla li richiama in pochi fotogrammi
@@ -240,7 +241,7 @@ index be90afe..ed9b319 100644
      landingPuff(anim.pos.x, st.z, to === 'crash' ? Math.max(.75, I) : I, to === 'crash');
      if (to !== 'ground') { ring.hit(st.z, anim.pos.x); if (!calm()) { if (to === 'crash' || r.efh > 2.5) cam.shake = clamp(.35 + I * .65, 0, 1); if (r.quality === 'perfect') slowT = .38; } }
    }
-@@ -2072,9 +2123,12 @@ function placeRider(dt, still) {
+@@ -2072,9 +2124,14 @@ function placeRider(dt, still) {
    a.t += dt; a.errT += dt; a.dt = dt;
    const air = a.phase === 'air', crash = a.phase === 'crash';
    // dopo la fine il rider scivola fino a fermarsi (solo immagine)
@@ -248,15 +249,17 @@ index be90afe..ed9b319 100644
 -  const z = view.z + a.coast * Math.cos(a.slope), px = view.x + a.xOff;
 -  let y = a.coast ? groundY(z) : view.y;
 +  if (st.phase === 'done') { if (!a.coastV) a.coastV = Math.max(.01, st.s); else { a.coastV *= Math.exp(-(crash ? 5 : 2.6) * dt); a.coast += a.coastV * dt; } }
-+  // a ogni cambio di fase la SIM riparte da un passo intero e il rider farebbe un fotogramma più corto o più lungo: la differenza si recupera in un attimo
++  // a ogni cambio di fase la SIM riparte da un passo intero e la vista smette di interpolare finché non ne arriva un altro: il rider farebbe un fotogramma
++  // più lungo e poi uno quasi fermo. In quei fotogrammi tiene il passo che aveva, poi la differenza si recupera in un attimo
 +  let z = view.z + a.coast * Math.cos(a.slope); const px = view.x + a.xOff;
-+  if (st.phase !== a.simPhase) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
++  const cut = st.phase !== 'done' && prev.phase !== st.phase, skip = cut || a.cut || st.phase !== a.simPhase; a.cut = cut;
++  if (skip) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
 +  z += a.lag; if (dt > 0) a.shownV = still || a.shownZ === undefined ? 0 : (z - a.shownZ) / dt; a.shownZ = z;
 +  let y = air ? view.y + a.lag * view.vy / Math.max(1, view.vz) : a.coast || a.lag ? groundY(z) : view.y;
    // se la SIM scende di colpo dal labbro mentre scivola, la discesa si vede
    if (!air && !still && a.lastY !== undefined && a.lastPhase === a.phase) { const jump = a.lastY - y; if (jump > 1.2) { a.drop += jump; a.dropV = 0; } }
    if (a.drop > 0) { a.dropV += 9.8 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); y += a.drop; } a.lastY = y - a.drop; a.lastPhase = a.phase;
-@@ -2082,13 +2136,16 @@ function placeRider(dt, still) {
+@@ -2082,13 +2139,16 @@ function placeRider(dt, still) {
    a.land = air ? SIM.predict(st) : null; a.tGround = a.land ? (a.land.z - view.z) / Math.max(1, view.vz) : 9;
    a.tweak.lerp(air && st.grabbing && POSES[st.curGrab]?.tweak || NO_TWEAK, damp(9, dt));
    let q = air ? airQuatVis() : groundQuat(dt);
@@ -271,12 +274,12 @@ index be90afe..ed9b319 100644
    if (!crash && a.phase === 'ride' && a.quality === 'sketchy') q.multiply(quat(AY, Math.sin(a.t * 13) * .20 * Math.exp(-a.t * 2.6))).multiply(quat(AX, Math.sin(a.t * 17) * .05 * Math.exp(-a.t * 3)));
    off.addScaledVector(a.offErr, crash ? 0 : Math.exp(-a.errT * 13));
 -  if (air || crash) off.y += Math.max(0, -bodyLow(q, y + off.y, z + off.z));          // a testa in giù il corpo tocca prima della tavola: scivola sulla neve, non ci entra
-+  // a testa in giù il corpo tocca prima della tavola, e di piatto su un pendio ripido lo fa la punta: scivolano sulla neve, non ci entrano. Vale anche nei primi istanti a terra
-+  const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(.2, .35, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
++  // a testa in giù il corpo tocca prima della tavola, e di piatto su un pendio ripido lo fa la punta: scivolano sulla neve, non ci entrano. Vale anche a terra, finché il corpo si sta raddrizzando
++  const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(a.errD, a.errD + .15, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
    a.q.copy(q); a.pos.set(px, y, z);
    rider.root.position.copy(a.pos).add(off); rider.root.quaternion.copy(q); rider.root.updateMatrixWorld();
    a.vel.set(a.xVel, air ? view.vy : slopeAt(z) * view.s * Math.cos(a.slope), air ? view.vz : view.s * Math.cos(a.slope)); if (st.phase === 'done') a.vel.setLength(a.coastV); if (!started) a.vel.set(0, 0, 0);
-@@ -2106,9 +2163,10 @@ function tumble(off) {
+@@ -2106,9 +2166,10 @@ function tumble(off) {
  }
  
  // quota del punto più basso del corpo sopra la neve, con la posa del fotogramma prima
@@ -289,7 +292,7 @@ index be90afe..ed9b319 100644
    for (const [k, r] of LOWS) if (Array.isArray(R[k])) { test(R[k][0], r); test(R[k][1], r); } else test(R[k], r);
    return low;
  }
-@@ -2497,7 +2555,7 @@ function hud(dt) {
+@@ -2497,7 +2558,7 @@ function hud(dt) {
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto
    if (assist.indicators && air && !canPick() && st.spin && st.spin.mode !== 'none') {

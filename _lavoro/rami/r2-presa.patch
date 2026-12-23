@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index be90afe..69ac43a 100644
+index be90afe..ff36e0a 100644
 --- a/index.html
 +++ b/index.html
 @@ -124,6 +124,7 @@ kbd,.pc{display:none}
@@ -866,7 +866,7 @@ index be90afe..69ac43a 100644
    }
  }
  
-@@ -2209,7 +2351,106 @@ function yawToSee(dz, dy, lo, hi) {
+@@ -2209,7 +2351,110 @@ function yawToSee(dz, dy, lo, hi) {
    for (let y = lo; y < hi; y += .02) if (cam.nx * hx * d + dz * Math.cos(y) < .80 * hx * (d + dy * sp + dz * Math.sin(y) * cp)) return y;
    return hi;
  }
@@ -875,27 +875,31 @@ index be90afe..69ac43a 100644
 +   SIGHT: per ogni grab, quanto è buona la vista (guanto scoperto, e in piccola parte il casco) da 264 direzioni nel riferimento della tavola (azimut ogni 15° dal lato punte alla punta, altezza ogni 15° da -75° a 75°).
 +   Si calcola una volta sola dalla posa del grab, con corpo e gambe ridotti a capsule: se la posa cambia, la mappa la segue. */
 +const SIGHT = {}, FACE = .12;
-+function buildSight() {
++function buildSight() {                                   // raggi tarati sulla sagoma vera del rider vestito, disegnata da 264 direzioni
 +  const behind = (p, d, [a, b, r]) => {                  // la capsula a-b passa davanti a p, guardando da d?
 +    const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, x = p.x - a.x, y = p.y - a.y, z = p.z - a.z, c = bx * bx + by * by + bz * bz + 1e-9, k = d.x * bx + d.y * by + d.z * bz, m = d.x * x + d.y * y + d.z * z, e = bx * x + by * y + bz * z;
 +    const t = clamp((k * Math.max(0, (k * e - c * m) / Math.max(1e-7, c - k * k)) + e) / c, 0, 1), s = Math.max(0, t * k - m);
-+    return s > .03 && Math.hypot(x + d.x * s - bx * t, y + d.y * s - by * t, z + d.z * s - bz * t) < r;
++    return s > .047 && Math.hypot(x + d.x * s - bx * t, y + d.y * s - by * t, z + d.z * s - bz * t) < r;
 +  };
-+  const deck = (p, d) => { const s = (.012 - p.y) / (d.y || 1e-6), z = Math.abs(p.z + d.z * s); return s > .012 && z < BOARD_LEN / 2 && Math.abs(p.x + d.x * s) < .166 * Math.sqrt(1 - clamp((z - .6) / .18, 0, 1) ** 2.3); };
++  const deck = (p, d) => {                                // la tavola in mezzo: una scatola con il suo spessore, che vista di taglio copre mezzo guanto
++    const y = p.y - boardRise(p.z), m = .009; let near = .018, far = 9;
++    for (const [o, v, lo, hi] of [[p.x, d.x, -.145, .145], [y, d.y, BOARD_LO - m, BOARD_HI + m], [p.z, d.z, -.75, .75]]) { const k = 1 / (v || 1e-6), a = (lo - o) * k, b = (hi - o) * k; near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b)); }
++    return far > near;
++  };
 +  for (const name in POSES) {
 +    const P = POSES[name]; if (!P.edge) continue;
 +    const i = P.by, two = (a, b) => (i ? [b, a] : [a, b]), R = new Rig().solve({ ...P, grab: two(1, 0), wrist: [P.gripW, P.gripW], wristQ: [P.gripQ, P.gripQ], elbow: [P.elbow, P.elbow], arc: [P.arc, P.arc], curl: two(P.gripC, SPREAD) });
-+    const b = LIMB(i), glove = [], caps = [[R.hip, R.chest, .195], [R.chest, R.neck.clone().lerp(R.chest, .2), .165], [R.sh[0], R.sh[1], .10], [R.head, R.head, .185]], out = SIGHT[name] = new Float32Array(264);
++    const b = LIMB(i), glove = [], caps = [[R.hip, R.chest, .265], [R.chest, R.neck.clone().lerp(R.chest, .2), .165], [R.sh[0], R.sh[1], .10], [R.head, R.head, .185]], out = SIGHT[name] = new Float32Array(264);
 +    for (const z of [-.05, 0, .05]) for (const [k, x, y] of [[b.hand, -.045, 0], [b.hand, .05, 0], [b.hand, -.04, .055], [b.hand, .04, .055], [b.hand, -.035, .105], [b.hand, .04, .105], [b.fing, .034, .05], [b.tip, .03, .04]]) glove.push(V(x, y, z).applyQuaternion(R.q[k]).add(R.pos[k]));
 +    for (const j of [0, 1]) {
-+      const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .108], [V(.06, .13, A.z), V(.05, .27, A.z), .088], [V(.07, .10, A.z), V(-.10, .095, A.z), .066]);
-+      caps.push([R.sh[j], R.el[j], .087], [R.el[j], own ? R.wr[j].clone().lerp(R.el[j], .3) : R.ha[j], .068]);
++      const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .148], [V(.06, .13, A.z), V(.05, .27, A.z), .108], [V(.07, .10, A.z), V(-.10, .095, A.z), .091]);
++      caps.push([R.sh[j], R.el[j], .087], [R.el[j], own ? R.wr[j].clone().lerp(R.el[j], .3) : R.ha[j], .098]);
 +    }
 +    const helmet = [[0, 0, 0], [-.1, 0, 0], [0, .1, 0], [0, 0, .1], [0, 0, -.1]].map(([x, y, z]) => V(x, y, z).add(R.head)), d = V(); for (let e = 0, n = 0; e < 11; e++) for (let a = 0; a < 24; a++, n++) {
 +      const el = (e * 15 - 75) * DEG, az = a * 15 * DEG; d.set(-Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
 +      let seen = 0, face = 0; for (const p of glove) if (!deck(p, d) && !caps.some((c) => behind(p, d, c))) seen += 1 / glove.length;
 +      for (const p of helmet) if (!deck(p, d) && !caps.some((c) => c[0] !== R.head && behind(p, d, c))) face += 1 / helmet.length;
-+      out[n] = smooth(.35, .85, seen) + FACE * face;
++      out[n] = smooth(.3, .7, seen) + FACE * face;
 +    }
 +  }
 +}
@@ -941,8 +945,8 @@ index be90afe..69ac43a 100644
 +const STYLE = [0, -.25, .25, -.5, .5], NUDGE = [0, -.2, .2];
 +// sposta la vista g (yaw, pitch) verso il lato migliore: prova ogni vista sui prossimi istanti di presa e fa una media pesata, così la camera non salta mai da una all'altra
 +function seekHand(g, dt) {
-+  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || st.opened && !now) {
-+    // lasciata la presa si torna alla vista larga a velocità limitata, senza scatti
++  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || !now && (st.opened || view.airT > .8)) {
++    // lasciata la presa, o se la presa non arriva, si torna alla vista larga a velocità limitata, senza scatti
 +    const S = cam.seek; if (!S) return; const dy = g.yaw - S[0], dp = g.pitch - S[1], m = Math.max(Math.abs(dy) / 1.0, Math.abs(dp) / .6, .001); if (m <= dt) { cam.seek = null; return; }
 +    S[0] += dy * Math.min(1, dt / m); S[1] += dp * Math.min(1, dt / m); g.yaw = S[0]; g.pitch = S[1]; return true;
 +  }
@@ -973,7 +977,7 @@ index be90afe..69ac43a 100644
  function aimCamera(pitch) {                              // mette la camera in modo che cam.look cada in (nx, ny)
    const t = Math.tan(cam.fov * DEG / 2), d = cam.view / t, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
    cam.dir.set(cy * cp, -sp, sy * cp); _r.set(-sy, 0, cy); _u.set(cy * sp, cp, sy * sp);
-@@ -2222,19 +2463,23 @@ function snowBetween() {                                 // c'è neve tra la cam
+@@ -2222,19 +2467,23 @@ function snowBetween() {                                 // c'è neve tra la cam
  }
  function placeCamera(dt) {
    const a = anim, wide = camera.aspect > 1, still = calm(), done = st.phase === 'done', T40 = Math.tan(20 * DEG), air = a.phase === 'air', big = air && st.takeoff && st.takeoff.onKicker;
@@ -989,7 +993,7 @@ index be90afe..69ac43a 100644
      if (!cam.swung) { const k = clamp(a.pos.x / 11, -1, 1); Object.assign(g, { yaw: Math.PI / 2 + k * .32, pitch: .40, view: wide ? 8.2 : 11, nx: k * (wide ? -.25 : -.42), ny: wide ? -.30 : aim.pick }); w = 5; }   // si sposta di lato e l'inquadratura resta sui due cartelli e sui due salti
 -    else { g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2); g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
 +    else {
-+      const plan = st.pending || (input.barHeld ? { off: input.barOff, axis: input.axis } : null), side = !still && plan && Math.abs(plan.off) >= CFG.DEAD && plan.axis < -CFG.AXIS_DEAD ? .4 * smooth(20, 6, T.zLip - a.pos.z) : 0;   // misty e rodeo si leggono di lato: la camera comincia a girare già sul kicker
++      const plan = st.pending || (input.barHeld ? { off: input.barOff, axis: input.axis } : null), side = !still && plan && Math.abs(plan.off) >= CFG.DEAD && plan.axis < -CFG.AXIS_DEAD ? .4 * smooth(.30, .55, Math.abs(plan.off)) * smooth(20, 6, T.zLip - a.pos.z) : 0;   // misty e rodeo si leggono di lato: la camera comincia a girare già sul kicker. Quelli lenti no: lì la mano si vede da dietro
 +      g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
    } else if (air) {
      // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
@@ -999,7 +1003,7 @@ index be90afe..69ac43a 100644
    } else { g.yaw = still ? .28 : .20; g.pitch = .36; g.view *= .96; w = 3.4; }
    if (!wide) g.view = Math.min(g.view, started && !done ? aim.max : 99);
    const ease = (n, goal, w) => {                         // molla smorzata: parte e arriva senza strappi
-@@ -2242,13 +2487,14 @@ function placeCamera(dt) {
+@@ -2242,13 +2491,14 @@ function placeCamera(dt) {
      const e = Math.exp(-w * dt), c1 = cam[n] - goal, c2 = (cam.vel[n] || 0) + w * c1; cam[n] = goal + (c1 + c2 * dt) * e; cam.vel[n] = (c2 - w * (c1 + c2 * dt)) * e;
    };
    for (const n in g) ease(n, g[n], w);
@@ -1017,7 +1021,7 @@ index be90afe..69ac43a 100644
    cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + .7);
    const eye = camera.position.copy(cam.pos); _r.copy(cam.pos).add(cam.dir);
    if (cam.shake > .01 && !still) { const s = cam.shake * .30, t = clock; eye.y += Math.sin(t * 61) * s; eye.x += Math.sin(t * 47 + 1) * s * .6; _r.x += Math.sin(t * 47 + 1) * s * .6; _r.y += Math.sin(t * 61) * s + Math.sin(t * 53 + 2) * s * .04; cam.shake *= Math.exp(-6.5 * dt); } else cam.shake = 0;
-@@ -2389,7 +2635,8 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
+@@ -2389,7 +2639,8 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
  /* ==================== INTERFACCIA ==================== */
  const fmtDeg = (d) => Math.round(d) + '°';
  const QUAL = { perfect: ['Perfetto', 'q-perfect'], clean: ['Pulito', 'q-clean'], sketchy: ['Sporco', 'q-sketchy'], crash: ['Caduta', 'q-crash'] };
@@ -1027,7 +1031,7 @@ index be90afe..69ac43a 100644
  const put = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };          // scrive nel DOM solo se cambia
  const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
  
-@@ -2405,9 +2652,11 @@ function showResult(r) {
+@@ -2405,9 +2656,11 @@ function showResult(r) {
    $('rTip').textContent = r.tip || ''; $('rTip').hidden = !r.tip;
    const ys = r.yawSigned || 0, swt = Math.abs(ys) > 90;
    $('rBoard').style.transform = `rotate(${-ys}deg)`;
@@ -1042,7 +1046,7 @@ index be90afe..69ac43a 100644
    const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessun pop (barra tenuta oltre il labbro)' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
    const where = r.dKnuckle >= 0 ? `${r.dKnuckle.toFixed(1)} m dopo il knuckle` : `${(-r.dKnuckle).toFixed(1)} m prima del knuckle`;
    const rows = [                                         // tre voci corte per riga, due se il testo è lungo
-@@ -2495,11 +2744,12 @@ function hud(dt) {
+@@ -2495,11 +2748,12 @@ function hud(dt) {
    } else if (st.result) { put(msg, ''); msg.classList.remove('big'); put($('trick'), st.result.name); }
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
@@ -1059,7 +1063,7 @@ index be90afe..69ac43a 100644
      compass.className = off <= 8 ? 'ok' : off <= 16 ? 'mid' : 'bad'; put(cTxt, u.y < 0 ? 'Capovolto' : off <= 8 ? 'In linea' : `${Math.round(off)}°`);
    } else show(compass, false);
  }
-@@ -2528,7 +2778,7 @@ function frame(now) {
+@@ -2528,7 +2782,7 @@ function frame(now) {
    const ms = now - last, real = Math.min(0.05, ms / 1000); last = now; watchFrameRate(ms);
    keyboard(real);
    if (slowT > 0) slowT -= real;
@@ -1068,7 +1072,7 @@ index be90afe..69ac43a 100644
    if (started && st.phase !== 'done') {
      acc += real * scale;
      while (acc >= STEP) { snapshot(); SIM.step(st, inputForSim(), STEP); acc -= STEP; if (st.phase === 'done') break; }
-@@ -2550,7 +2800,7 @@ function frame(now) {
+@@ -2550,7 +2804,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };

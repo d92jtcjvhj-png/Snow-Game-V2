@@ -1094,19 +1094,22 @@ class Rig {
     this.neck.set(0, .235, 0).applyQuaternion(q[3]).add(this.chest);
     for (const i of [0, 1]) this.sh[i].set(.03, .155 + (p.shrug?.[i] || 0), SIDE[i] * .19).applyQuaternion(q[3]).add(this.chest);
   }
-  solve(p) {
-    const { q, pos } = this, arm = LEN.upper + LEN.fore, leg = LEN.thigh + LEN.shin;
-    // presa: se la spalla è troppo lontana dalla tavola il busto si piega e scende finché la mano arriva; le gambe non si allungano mai oltre misura
+  // presa: se la spalla è troppo lontana dalla tavola il busto si piega e scende finché la mano arriva; le gambe non si allungano mai oltre misura
+  gather(p, pull) {
+    const q = this.q, arm = LEN.upper + LEN.fore, leg = LEN.thigh + LEN.shin;
     for (let k = 0; k < 9; k++) {
       this.torso(p); let far = 0;
       for (const i of [0, 1]) {
         const l = ANKLE[i].clone().sub(V(0, 0, SIDE[i] * .10).applyQuaternion(q[1]).add(this.hip)), over = l.length() - leg * .985; if (over > .002) { l.normalize(); far = over; p.hx += l.x * over; p.hy += l.y * over; p.hz += l.z * over; }
-        if (!(p.grab[i] > 0)) continue;
-        const d = p.wrist[i].clone().sub(this.sh[i]), ex = (d.length() - arm * (p.slack?.[i] || 1.04)) * p.grab[i]; if (ex <= .002) continue;
+        if (!(pull[i] > 0)) continue;
+        const d = p.wrist[i].clone().sub(this.sh[i]), ex = (d.length() - arm * 1.04) * pull[i]; if (ex <= .002) continue;
         d.normalize(); far = ex; p.hx += d.x * ex * .35; p.hy = Math.max(.44, p.hy + d.y * ex * .45); p.hz += d.z * ex * .5; p.side = clamp(p.side + d.z * ex * 1.1, -1.25, 1.25); p.fwd = clamp(p.fwd - d.x * ex * 1.1 + ex * .25, -.4, 1.45);
       }
       if (!far) break;
     }
+  }
+  solve(p) {
+    const { q, pos } = this, arm = LEN.upper + LEN.fore; this.gather(p, p.pull || p.grab);
     // testa: sguardo nel riferimento del petto, livellata verso la verticale del mondo
     this.look.set(-Math.cos(p.lookYaw) * Math.cos(p.lookPitch), Math.sin(p.lookPitch), Math.sin(p.lookYaw) * Math.cos(p.lookPitch)).applyQuaternion(q[3]);
     const cu = V(0, 1, 0).applyQuaternion(q[3]); this.up.copy(cu); if (p.level) cu.lerp(p.level, .45);
@@ -2013,7 +2016,7 @@ const FLAT = {}, FLIP = {}; for (const k in POSES) { FLAT[k] = flat(POSES[k]); F
 const DIM = FLAT.ride.length, HX = 0, HY = 1, HZ = 2, PYAW = 3, FWD = 4, LEAN = 5, TW = 6, LY = 7, LP = 8, H0 = 9, H1 = 12, POLE = 6;
 
 const anim = {
-  x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), hold: [0, 1].map(() => ({ to: null, w: 0, s: 1, age: 0, p: V(), q: new THREE.Quaternion(), p0: V(), q0: new THREE.Quaternion(), c: 0 })), tweak: V(),
+  x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), hold: [0, 1].map(() => ({ to: null, w: 0, s: 1, age: 0, p: V(), q: new THREE.Quaternion(), p0: V(), q0: new THREE.Quaternion(), c: 0 })), tweak: V(), pull: [0, 0, 0, 0, 0], pullW: 0, level: V(),
   phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
   xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
 };
@@ -2023,7 +2026,7 @@ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega *
 
 function resetAnim() {
   Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0 });
-  anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0 }); anim.tweak.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
+  anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0 }); anim.tweak.set(0, 0, 0); anim.pullW = 0; anim.level.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
 }
 
 // orientamento della tavola: stessa composizione della v8, con gli scatti assorbiti nel tempo
@@ -2082,7 +2085,7 @@ function placeRider(dt, still) {
 
   a.land = air ? SIM.predict(st) : null; a.tGround = a.land ? (a.land.z - view.z) / Math.max(1, view.vz) : 9;
   if (!air || !st.grabbing) a.style = null; else if (a.styleOf !== st.curGrab || !a.style) { a.styleOf = st.curGrab; a.style = pickStyle(st.curGrab); }
-  a.tweak.lerp(a.style || NO_TWEAK, damp(st.grabbing ? 14 : 9, dt));
+  a.tweak.lerp(_low.copy(a.style || NO_TWEAK).multiplyScalar(smooth(.25, .9, a.tGround)), damp(st.grabbing ? 14 : 9, dt));   // presa tenuta fino a terra: la tavola torna dritta per tempo
   let q = air ? airQuatVis() : groundQuat(dt);
   const off = a.off.set(0, 0, 0);
   if (air) { const k = smooth(.02, .30, view.airT); off.set(0, COM, 0).sub(V(0, COM, a.x[HZ] * .6 * RIDER_SCALE).applyQuaternion(q)).multiplyScalar(k * (1 - a.near)); a.xOff *= Math.exp(-3 * dt); }
@@ -2158,20 +2161,23 @@ function bodyPose(dt, t) {
   springs(w, dt);
   // presa: la mano raggiunge il punto esatto sulla tavola e ci resta; se il grab cambia in volo si apre, si stacca e scorre sul nuovo punto
   const name = air && st.grabbing && view.airT > .1 && POSES[st.curGrab] ? st.curGrab : null;
-  const p = { soft: damp(16, dt), slack: [1.04, 1.04], grab: [0, 0], wrist: [V(), V()], wristQ: [new THREE.Quaternion(), new THREE.Quaternion()], arc: [V(), V()], elbow: [V(), V()], curl: [RELAX, RELAX], level: smooth(.0, .8, a.upL.y) > 0 ? a.upL.clone().multiplyScalar(smooth(0, .8, a.upL.y)) : null };
+  const p = { soft: damp(16, dt), grab: [0, 0], pull: [0, 0], wrist: [V(), V()], wristQ: [new THREE.Quaternion(), new THREE.Quaternion()], arc: [V(), V()], elbow: [V(), V()], curl: [RELAX, RELAX], level: a.level.lerp(_low.copy(a.upL).multiplyScalar(smooth(0, .8, a.upL.y)), damp(9, dt)) };   // la testa cerca l'orizzonte con calma
   for (const i of [0, 1]) {
     const h = a.hold[i], want = name && POSES[name].by === i ? name : null;
     if (want && want !== h.to) { h.s = h.w > 0 ? 0 : 1; h.p0.copy(h.p); h.q0.copy(h.q); h.to = want; }
-    h.w = clamp(h.w + (want ? dt / .17 : -dt / .15), 0, 1); h.s = Math.min(1, h.s + dt / .18); h.age = want ? h.age + dt : 0; h.c += ((name ? 1 : 0) - h.c) * damp(18, dt); const rest = RELAX.map((v, k) => mix(v, SPREAD[k], h.c));
+    h.w = clamp(h.w + (want ? dt / .19 : -dt / .17), 0, 1); h.s = Math.min(1, h.s + dt / .18); h.age = want ? h.age + dt : 0; h.c += ((name ? 1 : 0) - h.c) * damp(18, dt); const rest = RELAX.map((v, k) => mix(v, SPREAD[k], h.c));
     if (!h.w) { h.to = null; p.curl[i] = rest; continue; }
     const P = POSES[h.to], u = smooth(0, 1, h.s), g = smooth(0, 1, h.w), shut = smooth(.55, 1, h.w) * (1 - Math.sin(Math.PI * u));
     h.p.copy(h.p0).lerp(P.gripW, u).addScaledVector(V(-.10, .10, 0), Math.sin(Math.PI * u)); h.q.copy(h.q0).slerp(P.gripQ, u);
     if (u === 1) { h.p.copy(P.gripW); h.q.copy(P.gripQ); }
-    p.grab[i] = g; p.wrist[i].copy(h.p); p.wristQ[i].copy(h.q); p.elbow[i].copy(P.elbow); p.arc[i].copy(P.arc); p.slack[i] = mix(1.26, 1.04, smooth(.17, .5, h.age));   // appena agganciata il braccio si allunga un po', poi è il corpo ad arrivare
+    p.grab[i] = g; p.wrist[i].copy(h.p); p.wristQ[i].copy(h.q); p.elbow[i].copy(P.elbow); p.arc[i].copy(P.arc);
     p.curl[i] = rest.map((v, k) => mix(v, P.gripC[k], shut));
   }
   const x = a.x, breath = started && a.phase !== 'ride' ? 0 : Math.sin(t * 2.1) * .008, buzz = !air && started && !calm() ? Math.sin(t * 41) * .004 * clamp(st.s / 14, 0, 1) : 0;
   Object.assign(p, { hx: x[HX], hy: clamp(x[HY] + breath + buzz, .32, 1.13), hz: x[HZ], pYaw: x[PYAW], fwd: x[FWD], side: x[LEAN], tw: x[TW], lookYaw: x[LY], lookPitch: x[LP], hand: [[x[9], x[10], x[11] + breath], [x[12], x[13], x[14] + breath]], pole: [[x[15], x[16], x[17]], [x[18], x[19], x[20]]], knee: [x[21], x[22]] });
+  // il busto va incontro alla mano con una sola curva continua: la correzione piena si calcola a parte e si dosa. Alla fine della presa resta l'ultima e svanisce, senza rincorrere la mano che si stacca
+  const PULL = ['hx', 'hy', 'hz', 'side', 'fwd']; if (name) { const full = { ...p }; rider.rig.gather(full, [0, 1].map((i) => +(POSES[name].by === i))); PULL.forEach((k, n) => { a.pull[n] = full[k] - p[k]; }); }
+  a.pullW = clamp(a.pullW + (name ? dt / .30 : -dt / .34), 0, 1); const pk = smooth(0, 1, a.pullW); PULL.forEach((k, n) => { p[k] += a.pull[n] * pk; });
   applyRig(rider.rig.solve(p));
 }
 

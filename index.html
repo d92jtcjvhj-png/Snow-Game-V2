@@ -263,7 +263,9 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
 <div id="rotate" hidden>Gira il telefono in verticale per giocare.</div>
 
 <!-- ==================== FISICA ====================
-     PHYS e SIM copiati alla lettera dalla v8: non modificare. La grafica legge lo stato, non lo scrive mai. -->
+     PHYS e SIM vengono dalla v8. Due sole differenze, tutte in land(): un ollie che ricade sul kicker continua la rincorsa
+     (prima il rider scivolava giù dal labbro senza saltare) e tre consigli non parlano più di curve, ma di carica e freno.
+     La grafica legge lo stato, non lo scrive mai. -->
 <script>
 // Snow prototype physics (deterministic, fixed step). Shared by browser + node tests.
 const PHYS = (() => {
@@ -728,9 +730,9 @@ const SIM = (() => {
     } else if (quality === 'clean') note = 'Atterraggio pulito';
     else note = 'Nello sweet spot, dritto e livellato';
     let tip = '';
-    if (errYaw > 8 * tol && under) tip = under === 'lungo' ? 'Hai girato troppo: lascia il grab un po’ prima (o carica meno).' : 'Non hai chiuso la rotazione: tieni il grab un po’ di più, o curva prima dello stacco per avere più potenza.';
+    if (errYaw > 8 * tol && under) tip = under === 'lungo' ? 'Hai girato troppo: lascia il grab un po’ prima (o carica meno).' : 'Non hai chiuso la rotazione: tieni il grab un po’ di più (o carica di più).';
     else if (errTilt > 10 * tol) tip = 'Eri ancora inclinato: lascia il grab prima, aprirti raddrizza l’asse.';
-    else if (H > 1.5 * tol) tip = dK < 0 ? 'Sei arrivato corto: vai più veloce (curva meno) o fai un pop migliore.' : 'Sei arrivato lungo: curva di più in discesa per rallentare.';
+    else if (H > 1.5 * tol) tip = dK < 0 ? 'Sei arrivato corto: vai più veloce (frena meno) o fai un pop migliore.' : 'Sei arrivato lungo: tieni Freno in discesa per rallentare.';
     const tn = trickName(st);
     st.result = {
       quality, note, tip, yawSigned, offDeg, ...tn, inv: st.inv, errYaw, errTilt, efh: H, airT: st.airT,
@@ -742,7 +744,7 @@ const SIM = (() => {
     // continue on the ground
     const along = st.vx * tW[0] + st.vy * tW[1] + st.vz * tW[2];
     st.y = groundY(st.z);
-    if (quality !== 'crash' && st.z < T.z1 - 1) {           // small hop on the run-in: keep riding
+    if (quality !== 'crash' && st.z < T.zLip) {             // small hop on the run-in or on the kicker itself: keep riding, the real jump is still ahead
       st.switch = st.switch !== st.result.switchLand;     // landed backwards -> now riding switch
       st.phase = 'ground'; st.s = along * 0.95; st.psi = Math.atan2(st.vx, st.vz); st.hop = st.result; st.hop.nowSwitch = st.switch; st.result = null;
       st.spin = null; st.inv = 0; st.grabTimes = {}; st.everGrabbed = false; st.opened = false; return;
@@ -2053,7 +2055,7 @@ function hud(dt) {
     put($('trick'), assist.indicators ? `${live}${st.inv ? ' · ' + st.inv + ' inv.' : ''}${st.curGrab ? ' · ' + st.curGrab : ''}` : (st.curGrab || ''));
   } else if (st.result) { put(msg, ''); msg.classList.remove('big'); put($('trick'), st.result.name); }
   if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
-  toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0);
+  toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
   // bussola: tavola rispetto alla direzione di marcia, vista dall'alto
   if (assist.indicators && air && st.spin && st.spin.mode !== 'none') {
     const f = V(0, 0, 1).applyQuaternion(anim.q), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = Math.hypot(f.x, f.z);

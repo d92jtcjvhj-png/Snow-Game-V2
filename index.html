@@ -2141,8 +2141,9 @@ function placeRider(dt, still) {
   if (a.drop > 0) { a.dropV += 9.8 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); y += a.drop; } a.lastY = y - a.drop; a.lastPhase = a.phase;
 
   a.land = air ? SIM.predict(st) : null; a.tGround = a.land ? (a.land.z - view.z) / Math.max(1, view.vz) : 9;
-  if (!air || !st.grabbing) a.style = null; else if (a.styleOf !== st.curGrab || !a.style) { a.styleOf = st.curGrab; a.style = pickStyle(st.curGrab); }
-  a.tweak.lerp(_low.copy(a.style || NO_TWEAK).multiplyScalar(smooth(.25, .9, a.tGround)), damp(st.grabbing ? 14 : 9, dt));   // presa tenuta fino a terra: la tavola torna dritta per tempo
+  if (!air || !st.grabbing) a.style = null; else if (a.styleOf !== st.curGrab || !a.style) { a.styleOf = st.curGrab; a.style = pickStyle(st.curGrab); a.styleT = .30; }
+  else if ((a.styleT -= dt) < 0) { a.styleT = .12; a.style = pickStyle(st.curGrab, a.style); }
+  a.tweak.lerp(_low.copy(a.style || NO_TWEAK).multiplyScalar(smooth(.25, .9, a.tGround)), damp(!st.grabbing ? 9 : a.hold[POSES[st.curGrab].by].age > .3 ? 7 : 14, dt));   // presa tenuta fino a terra: la tavola torna dritta per tempo
   let q = air ? airQuatVis() : groundQuat(dt);
   if (air) { const s = view.spin; a.spinV = s && s.mode === 'spin' ? s.dir * s.omega * (st.grabbing ? CFG.TUCK : CFG.OPEN) * DEG : 0; }   // rad/s attorno all'asse della tavola
   const off = a.off.set(0, 0, 0);
@@ -2300,7 +2301,7 @@ function yawToSee(dz, dy, lo, hi) {
    Durante il grab si deve capire quale mano tiene quale punto della tavola: la camera va dal lato da cui il guanto resta scoperto più a lungo.
    SIGHT: per ogni grab, quanto è buona la vista (guanto scoperto, e in piccola parte il casco) da 264 direzioni nel riferimento della tavola (azimut ogni 15° dal lato punte alla punta, altezza ogni 15° da -75° a 75°).
    Si calcola una volta sola dalla posa del grab, con corpo e gambe ridotti a capsule: se la posa cambia, la mappa la segue. */
-const SIGHT = {}, FACE = .25;
+const SIGHT = {}, FACE = .12;
 function buildSight() {
   const behind = (p, d, [a, b, r]) => {                  // la capsula a-b passa davanti a p, guardando da d?
     const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, x = p.x - a.x, y = p.y - a.y, z = p.z - a.z, c = bx * bx + by * by + bz * bz + 1e-9, k = d.x * bx + d.y * by + d.z * bz, m = d.x * x + d.y * y + d.z * z, e = bx * x + by * y + bz * z;
@@ -2336,25 +2337,35 @@ function turning() {
   const sp = view.spin; if (!sp || sp.mode === 'none') return 0;
   const brake = input.barHeld && Math.sign(input.barOff) === -sp.dir ? Math.abs(input.barOff) * CFG.BRAKE_RATE : 0, tilt = (sp.tiltSgn || 0) * sp.tilt * DEG;
   if (sp.mode === 'flip') _axis.set(1, 0, 0); else _axis.set(0, Math.cos(tilt), Math.sin(tilt));
-  _axis.applyQuaternion(_turn.setFromAxisAngle(AY, view.psi + (st.switch ? Math.PI : 0)));
+  if (st.switch) _axis.set(-_axis.x, _axis.y, -_axis.z); _axis.applyQuaternion(anim.qPath);
   return sp.dir * Math.max(0, sp.omega * CFG.TUCK - brake) * DEG;
 }
 // quanto spazio di tempo guardare: se gira forte un giro intero (la vista resta ferma), se gira piano solo i prossimi istanti (la vista segue)
 const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.abs(rate)); return Math.min(turn < .9 ? Math.max(.45, turn) : Math.max(.4, 1.8 - turn), Math.max(.1, anim.tGround - .1 - from)); };
-// all'inizio della presa sceglie di quanto inclinare la tavola: parte dallo stile del grab per quell'asse e prova piccole varianti, tenendo conto della camera che si sta spostando
-function pickStyle(name) {
+// all'inizio della presa sceglie di quanto inclinare la tavola: parte dallo stile del grab per quell'asse e prova piccole varianti, tenendo conto della camera che si sta spostando.
+// Se la presa dura, ogni tanto la ritocca di poco (now = inclinazione attuale): il rider muove la tavola invece di restare congelato
+function pickStyle(name, now) {
   const sp = view.spin, base = POSES[name].tweak[sp && sp.mode === 'spin' ? sp.tiltType : 'flip'] || NO_TWEAK, rate = turning(); anim.styleYaw = null; if (!rate || sp.mode === 'flip') return base;
   const from = .12, span = horizon(rate, from), dist = cam.view / Math.tan(cam.fov * DEG / 2), tip = V(), w = new THREE.Quaternion(), b0 = anim.q.clone(); let best = -9, out = base;
-  const yaws = [-.1, .1, .3, .5, .7, .9, 1.1, 1.3], eyes = yaws.map((y) => Array.from({ length: 6 }, (_, k) => { const t = from + span * (k + .5) / 6, e = Math.exp(-5.5 * t) * (1 + 5.5 * t); return eyeFrom(mix(y, cam.yaw, e), mix(.22, cam.pitch, e), dist, V()).applyQuaternion(_turn.setFromAxisAngle(_axis, rate * t).multiply(b0).invert()); }));
-  for (const dx of STYLE) for (const dy of STYLE) for (const dz of STYLE) {
-    tip.set(base.x + dx, base.y + dy, base.z + dz); if (tip.length() > .7) continue;
+  const yaws = [-.1, .1, .3, .5, .7, .9, 1.1, 1.3], eyes = yaws.map((y) => {
+    // il viaggio vero della camera verso quella vista, con la stessa molla e la stessa velocità massima di seekHand
+    let aim = (cam.seek || [cam.yaw])[0], yaw = cam.yaw, v = cam.vel.yaw || 0, t = 0; const list = [], h = 1 / 30;
+    for (let k = 0; k < 6; k++) {
+      for (const end = from + span * (k + .5) / 6; t < end; t += h) { aim += clamp((y - aim) * .37, -1.8 * h, 1.8 * h); v += (30 * (aim - yaw) - 11 * v) * h; yaw += v * h; }
+      list.push(eyeFrom(yaw, .24, dist, V()).applyQuaternion(_turn.setFromAxisAngle(_axis, rate * t).multiply(b0).invert()));
+    }
+    return list;
+  });
+  const around = now || base, steps = now ? NUDGE : STYLE;
+  for (const dx of steps) for (const dy of steps) for (const dz of steps) {
+    tip.set(around.x + dx, around.y + dy, around.z + dz); if (tip.length() > .7) continue;
     const real = tweakGain(sp, tip); w.setFromEuler(_eu.set(tip.x * real, tip.y * real, tip.z * real, 'YXZ')).invert(); let top = -9, at = 0;
     for (const list of eyes) { let v = 0; for (const e of list) v += sightAt(SIGHT[name], _low.copy(e).applyQuaternion(w).addScaledVector(POSES[name].edge, -RIDER_SCALE).normalize()) / 6; if (v > top) { top = v; at = list; } }
-    top -= .3 * (dx * dx + dy * dy + dz * dz); if (top > best) { best = top; out = tip.clone(); anim.styleYaw = yaws[eyes.indexOf(at)]; }
+    top -= .3 * _low.copy(tip).sub(base).lengthSq() + (now ? .4 * (dx * dx + dy * dy + dz * dz) : 0); if (top > best) { best = top; out = tip.clone(); anim.styleYaw = yaws[eyes.indexOf(at)]; }
   }
   return out;
 }
-const STYLE = [0, -.25, .25, -.5, .5];
+const STYLE = [0, -.25, .25, -.5, .5], NUDGE = [0, -.2, .2];
 // sposta la vista g (yaw, pitch) verso il lato migliore: prova ogni vista sui prossimi istanti di presa e fa una media pesata, così la camera non salta mai da una all'altra
 function seekHand(g, dt) {
   const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || st.opened && !now) {
@@ -2368,7 +2379,7 @@ function seekHand(g, dt) {
     const a = anim.tweak, b = anim.style, k = tweakGain(view.spin, a), j = tweakGain(view.spin, b);
     _board.multiply(_qi.setFromEuler(_eu.set(a.x * k, a.y * k, a.z * k, 'YXZ')).invert()).multiply(_qi.setFromEuler(_eu.set(b.x * j, b.y * j, b.z * j, 'YXZ')));
   }
-  const aim = now && anim.styleYaw !== null ? .2 * (1 - smooth(.2, .6, anim.hold[POSES[st.curGrab].by].age)) : 0;
+  const aim = now && anim.styleYaw !== null ? .4 * (1 - smooth(.3, .8, anim.hold[POSES[st.curGrab].by].age)) : 0;
   for (const v of VIEWS) v[2] = -.03 * ((v[0] - .75) / .5) ** 2 - .25 * ((v[1] - .24) / .3) ** 2 - (aim ? aim * Math.min(1, ((v[0] - anim.styleYaw) / .5) ** 2) : 0);       // a parità di mano vince il tre quarti laterale; appena presa, la vista per cui la tavola si sta inclinando
   for (let k = 0; k < N; k++) {
     _turn.setFromAxisAngle(_axis, rate * (from + span * (k + .5) / N)).multiply(_board).invert();

@@ -65,3 +65,11 @@ Nessun errore in console, nessun NaN; camera sempre almeno 2 m sopra la neve; pr
 
 ## Limiti
 Giocatore simulato, non una persona vera. Pagina senza schermo reale: la fluidita' sul telefono non e' provata. La tabella dei 340 trick e' a 60 Hz; a 120 Hz ho rifatto passo, stacchi e prove disordinate, non tutta la tabella.
+
+# Ricontrollo dei tre punti (e9823b2, da105e8): APPROVATO
+- Punto 1, rilascio dopo il labbro: `f1c.cjs` 120 stacchi, scatti nel ritardo 8 -> 0. Negli "altri" restano i due casi a 30 Hz / irregolari. Immagine `w_tardi.jpg`.
+- Punto 2, passo allo stacco: `passo.cjs` 38 e 102 su 114 -> 0 e 0 (60 e 120 Hz), passo 0,92-1,05.
+- Punto 3, coda nella neve: `sporchi.cjs` 44 su 69 -> 0.
+- I 56 e 59 casi all'ARRIVO non sono un intoppo: sono tutti e soli gli atterraggi "perfect", dove il gioco rallenta apposta il tempo a 0,32 per 0,38 s (`slowT`, gia' presente prima del ramo). Fotogramma per fotogramma su Frontflip, Frontside 720 e Cork 1080 a 60 e 120 Hz (`quattro.cjs`): 10,6 -> 4,1 m/s costanti per 0,38 s -> 13,1; dentro ogni tratto lo scarto massimo e' 10%. Spento il rallentamento su una copia (`senzarall.html`) i casi sono 0 su 114 a 60 e a 120 Hz. Immagine `w_perfetti.jpg`.
+- Misty/rodeo con poca carica (`mist.cjs`, 13962 gesti uguali sulle due versioni): 360 capovolti 90,4% -> 100% senza grab, 78,2% -> 99,9% col grab; esito cambiato in 5, nome in 5 (180 che diventano 360, a cavallo del limite). Finestre dei Misty 180-720 identiche su M e L (`mistfin.cjs`), giocatore che impara invariato (`umanom.cjs`). Un Misty 180 su quattro circa ora si capovolge (prima 12-20%): il nome resta giusto. Immagine `w_misty.jpg`.
+- Qualita' diversa a 30/60/120 Hz (`hzq.cjs`, 170 trick): 30 casi, 26 fra perfetto e pulito e 4 fra pulito e sporco, quindi non solo il primo confine; nome mai diverso. Identico nella versione di partenza, stessi 30 casi. Viene dal comando letto a fotogrammi: la mia mano simulata lascia il grab 0,03-0,09 s piu' tardi a 30 Hz che a 120 (`hzc.cjs`).

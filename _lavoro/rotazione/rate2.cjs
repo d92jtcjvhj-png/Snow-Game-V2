@@ -1,0 +1,6 @@
+const {game}=require('/tmp/claude-0/s/750120663453/scratchpad/lib/drive.cjs'),J=require('/tmp/claude-0/s/750120663453/scratchpad/lib/jump.cjs');
+(async()=>{const g=await game({touch:true,dsf:1});let seed=7;for(const [line,ms] of [['M',16.667],['L',16.667],['M',8.333],['L',8.333]]){let bad=0,N=24;for(let k=0;k<N;k++){const lip=await J.begin(g,line);
+seed=(seed*1103515245+12345)%2147483648;const R=seed/2147483648;if(k%2){await g.until('st.z>95');await g.pe('brakeBtn','pointerdown',300,630,4);await g.tick(2+Math.floor(R*24));await g.pe('brakeBtn','pointerup',300,630,4)}await g.until('st.z>'+(lip-46+R*28));await g.pg.evaluate(([ms,k])=>window.__tick(1,2+(k*7.3)%14),[ms,k]);await g.pe('zoneL','pointerdown',90,650);
+const r=await g.pg.evaluate(([lip,ms])=>{const S=window.__st;let up=0,m=0,q1=window.__lab.anim.q.clone();for(let i=0;i<6000&&!(S().phase!=='ground'&&S().airT>.1);i++){if(!up&&S().z>lip-1.6){up=1;window.__pe('zoneL','pointerup',90,650)}window.__tick(1,ms);const q=window.__lab.anim.q;if(S().z>lip-3){m=Math.max(m,2*Math.acos(Math.min(1,Math.abs(q.dot(q1))))*57.3)}q1=q.clone()}return m},[lip,ms]);if(r>40)bad++;}
+console.log(line,(1000/ms).toFixed(0)+' Hz: stacchi con scatto >40 gradi:',bad,'/',N)}
+await g.br.close()})();

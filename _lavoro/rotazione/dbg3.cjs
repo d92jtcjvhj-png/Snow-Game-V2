@@ -1,0 +1,6 @@
+const {game}=require('/tmp/claude-0/s/750120663453/scratchpad/lib/drive.cjs'),J=require('/tmp/claude-0/s/750120663453/scratchpad/lib/jump.cjs');
+(async()=>{const g=await game({touch:true,dsf:1});for(const gr of ['gTail','gMute']){const lip=await J.begin(g,'M');
+await g.until('st.z>'+(lip-34));await g.pe('zoneL','pointerdown',90,650);await g.until('st.z>'+(lip-1.6));await g.pe('zoneL','pointerup',90,650);await g.until("st.phase=='air'&&st.airT>.25");await g.pe(gr,'pointerdown',330,740,2);
+await g.until("st.airT>2.53");
+console.log(gr+'\n'+(await g.pg.evaluate(()=>{const o=[];for(let i=0;i<8;i++){window.__tick(1);const st=window.__st(),a=window.__lab.anim;const e=a.q;o.push([st.phase,'q',e.x.toFixed(3),e.y.toFixed(3),e.z.toFixed(3),e.w.toFixed(3),'psi',st.psi.toFixed(3),'psiDot',st.psiDot.toFixed(3),'vx',(st.vx||0).toFixed(3),'laneV',(st.laneV||0).toFixed(3),'xVel',a.xVel.toFixed(3),'laneA',a.laneA.toFixed(3),'slope',a.slope.toFixed(3),'near',a.near.toFixed(3),'tw',a.tweak.x.toFixed(3),'errT',a.errT.toFixed(3),'errD',a.errD,'sw',st.switch,'spin',JSON.stringify(st.spin),'in',JSON.stringify(window.__lab.input)].join(' '))}return o.join('\n')})));await g.pe(gr,'pointerup',330,740,2);await g.until("st.phase=='done'")}
+await g.br.close()})();

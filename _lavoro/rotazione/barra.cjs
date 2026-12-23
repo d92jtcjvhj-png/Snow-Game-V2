@@ -1,0 +1,5 @@
+// la barra in aria conta ancora? salti caduti per rotazione: quanti si salvano frenando o spingendo dopo l'apertura
+const {make}=require('./base.cjs'),{rng}=require('./cerca.cjs');const m=make(),r=rng(9);const o={lungo:[0,0],corto:[0,0]};let eff=[];
+for(let i=0;i<3000;i++){const g={line:r()<.5?'M':'L',px:20+r()*100,ax:0,grab:'gIndy',g0:.25,tl:.09};g.g1=.5+r()*(g.line==='M'?1.4:2.2);const x=m.jump(g);if(x.quality!=='crash')continue;const L=x.offDeg>0,k=L?'lungo':'corto';o[k][0]++;let ok=false;for(let c0=g.g1+.15;c0<x.airT-.1&&!ok;c0+=.1)for(const cb of [40,80,120]){const y=m.jump({...g,cb:L?-cb:cb,c0});if(y.quality!=='crash'){ok=true;break}}if(ok)o[k][1]++;}
+console.log('salvati con la barra:',Object.entries(o).map(([k,[n,s]])=>`${k} ${s}/${n} (${(s/n*100).toFixed(0)}%)`).join(', '));
+const a=m.jump({line:'M',px:73,tl:.09}).realDeg;for(const [cb,c0] of [[-120,1.5],[-120,2],[-60,1.5],[120,1],[120,.2]])console.log('barra',cb,'da',c0,'s: rotazione',a.toFixed(0),'->',m.jump({line:'M',px:73,tl:.09,cb,c0}).realDeg.toFixed(0));

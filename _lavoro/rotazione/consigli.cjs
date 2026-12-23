@@ -1,0 +1,3 @@
+// quali note e consigli escono, con esempi: per rileggerli
+const {make}=require('./base.cjs'),{rng}=require('./cerca.cjs');const m=make(),r=rng(4);const o={};for(let i=0;i<6000;i++){const g={line:r()<.5?'M':'L',px:r()<.15?0:(r()*2-1)*125,ax:r()<.4?0:r()*2-1,grab:r()<.7?'gIndy':null,g0:.2+r(),tl:.01+r()*.17,brake:r()<.15?r()*8:0};g.g1=g.g0+.2+r()*3.2;const x=m.jump(g);const k=x.quality+' | '+x.note+' | '+x.tip;(o[k]=o[k]||{n:0}).n++;o[k].es=`${g.line} ${x.name} ${Math.round(x.realDeg)}° yaw ${x.errYaw.toFixed(0)} tilt ${x.errTilt.toFixed(0)} efh ${x.efh.toFixed(1)}`}
+for(const [k,v] of Object.entries(o).sort((a,b)=>b[1].n-a[1].n))console.log(String(v.n).padStart(4),k,'   {'+v.es+'}');

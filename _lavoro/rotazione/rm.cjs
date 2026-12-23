@@ -1,0 +1,5 @@
+// prefers-reduced-motion e costo del disegno: tre salti e una caduta, con e senza
+const {game}=require('/tmp/claude-0/s/750120663453/scratchpad/lib/drive.cjs'),{PAGE}=require('./vel.cjs');
+(async()=>{for(const rm of [false,true]){const g=await game({touch:true,rm});await g.pg.evaluate(PAGE);const T=[{line:'M',px:73,ax:0,grab:null},{line:'L',px:0,ax:.93,grab:null},{line:'M',px:103,ax:.7,grab:'gTail',g0:.25,g1:1.2},{line:'M',px:0,ax:.6,grab:null}];
+ for(const o of T){const r=await g.pg.evaluate(async([o])=>{const lab=window.__lab,T0=window.__tick;let mc=0,mt=0,n=0;window.__tick=(k,m)=>{T0(k,m);if(window.__st().z>150&&(n++%12===0)){window.__draw(lab.scene,lab.camera);const i=lab.renderer.info.render;mc=Math.max(mc,i.calls);mt=Math.max(mt,i.triangles)}};const x=window.__run(o,16.6667);window.__tick=T0;return[x.name,x.q,'calls',mc,'tri',mt].join(' ')},[o]);console.log(rm?'ridotto':'pieno',r)}
+ console.log('errori',g.logs.filter(l=>!/GL Driver|GPU stall/.test(l)).slice(0,3));await g.br.close()}})();

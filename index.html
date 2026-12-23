@@ -459,7 +459,7 @@ const makeSIM = (PHYS, tune) => {
     LEVEL_RATE: 150,     // gradi/s: il più in fretta che ci si raddrizza, quando si apre tardi
     LEVEL_EASE: 1.5,     // chi ha tempo si raddrizza piano: velocità = LEVEL_EASE x inclinazione / secondi all'atterraggio, così arriva a zero senza strappi...
     LEVEL_CALM: 45,      // ...e comincia solo quando servono almeno questi gradi/s: fino ad allora resta fuori asse
-    LEVEL_ACC: 450,      // gradi/s^2
+    LEVEL_ACC: 450,      // gradi/s^2: di quanto può crescere quella velocità, così il raddrizzamento parte dolce
     LEVEL_OUT: 1.5,      // dal capovolto al solo fuori asse: come LEVEL_EASE, ma sul tempo che manca al prossimo passaggio
     AXIS_LOW: 34, AXIS_LOW2: 38,     // gradi: asse di chi resta coricato (il corpo arriva a 68-76 dalla verticale), con poca e con più levetta
     AXIS_HIGH: 58, AXIS_HIGH2: 70,   // gradi: asse di chi va a testa in giù (116-140 dalla verticale)

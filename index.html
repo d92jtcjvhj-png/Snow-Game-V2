@@ -2362,7 +2362,7 @@ function buildSight() {
     const t = clamp((k * Math.max(0, (k * e - c * m) / Math.max(1e-7, c - k * k)) + e) / c, 0, 1), s = Math.max(0, t * k - m);
     return s > .03 && Math.hypot(x + d.x * s - bx * t, y + d.y * s - by * t, z + d.z * s - bz * t) < r;
   };
-  const deck = (p, d) => { const s = (.012 - p.y) / (d.y || 1e-6), z = Math.abs(p.z + d.z * s); return s > .012 && z < BOARD_LEN / 2 && Math.abs(p.x + d.x * s) < .166 * Math.sqrt(1 - clamp((z - .6) / .18, 0, 1) ** 2.3); };
+  const deck = (p, d) => [BOARD_LO, BOARD_HI].some((h) => { const s = (h + boardRise(p.z) - p.y) / (d.y || 1e-6), z = Math.abs(p.z + d.z * s); return s > .008 && z < BOARD_LEN / 2 && Math.abs(p.x + d.x * s) < .166 * Math.sqrt(1 - clamp((z - .6) / .18, 0, 1) ** 2.3); });   // coperto da una delle due facce della tavola?
   for (const name in POSES) {
     const P = POSES[name]; if (!P.edge) continue;
     const i = P.by, two = (a, b) => (i ? [b, a] : [a, b]), R = new Rig().solve({ ...P, grab: two(1, 0), wrist: [P.gripW, P.gripW], wristQ: [P.gripQ, P.gripQ], elbow: [P.elbow, P.elbow], arc: [P.arc, P.arc], curl: two(P.gripC, SPREAD) });

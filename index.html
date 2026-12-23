@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Big Air Lab</title>
-<meta name="claude:search" content="Gioco di snowboard big air in 3D con grafica cartoon, da giocare nel browser. Un solo salto: si carica la rotazione, si stacca sul labbro del kicker, si tiene un grab in aria e si atterra in linea; alla fine una scheda mostra nome del trick, qualità, consiglio e dati. Comandi touch a due pollici in verticale oppure tastiera.">
+<meta name="claude:search" content="Gioco di snowboard big air in 3D con grafica cartoon, da giocare nel browser. Due salti affiancati, linea M e linea L: si sceglie la linea, si carica la rotazione, si stacca sul labbro del kicker, si tiene un grab in aria e si atterra in linea; alla fine una scheda mostra nome del trick, qualità, consiglio e dati. Comandi touch a due pollici in verticale oppure tastiera.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f8df2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +15,7 @@
    Adesivi: campiture piatte, contorno inchiostro, ombra netta senza sfocatura. */
 :root{
   --ink:#14213a; --paper:#fff; --snow:#eaf4ff; --hot:#e8452c; --sun:#ffc81a; --violet:#7434e0; --blue:#1f6fe0; --mute:#4d5e7d;
+  --lm:#1a86f0; --ll:#e8352c;                            /* colori delle due linee, gli stessi dei cartelli */
   --ok:#1fa971; --mid:#f59a1b; --bad:#e8452c;
   --disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --sb:env(safe-area-inset-bottom,0px); --st:env(safe-area-inset-top,0px); --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
@@ -29,7 +30,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 svg{display:block}
 .ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ico.inline{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}
-kbd{display:none}
+kbd,.pc{display:none}
 
 /* testo con contorno, leggibile su neve, cielo e bosco */
 .inked{color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;stroke-linejoin:round}
@@ -40,6 +41,10 @@ kbd{display:none}
 #spd>*{transform:skewX(8deg)}
 #speed{font:800 36px/36px var(--disp);font-variant-numeric:tabular-nums}
 #spd small{font:700 14px/1 var(--disp);color:var(--sun)}
+#lineTag{display:flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:48px;margin-left:10px;background:var(--lm);color:#fff;border:3px solid var(--ink);border-radius:12px}
+#lineTag.L{background:var(--ll)}
+#lineTag small{font:700 11px/1 var(--disp);text-transform:uppercase}
+#lineTag b{font:italic 800 27px/.92 var(--disp)}
 #icons{margin-left:auto;display:flex;gap:10px;pointer-events:auto}
 .ib{width:48px;height:48px;border-radius:12px;background:var(--paper);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center}
 .ib:active{transform:translateY(3px);box-shadow:none}
@@ -74,6 +79,23 @@ kbd{display:none}
 #barTicks i.major{top:7px;bottom:7px;background:#fff}
 #barFill{position:absolute;left:50%;top:50%;height:12px;margin-top:-6px;width:0;background:var(--sun);border-radius:6px}
 #barKnob{position:absolute;width:44px;height:44px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--sun);border:3px solid var(--ink);box-shadow:0 0 0 3px #fff}
+
+/* scelta della linea: due cartelli sopra i comandi, uno per lato */
+#lines{position:fixed;z-index:4;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(260px + var(--sb));display:flex;justify-content:space-between;pointer-events:none}
+.lb{position:relative;width:148px;height:66px;padding:7px 0 0 32px;display:grid;align-content:start;justify-items:center;pointer-events:auto;touch-action:none;transition:transform .28s cubic-bezier(.2,.9,.3,1),opacity .2s,visibility 0s}
+#lineM{padding:7px 32px 0 0}
+.lb .board{position:absolute;inset:0;width:148px;height:66px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#lineM .board{transform:scaleX(-1)}
+.board .sh{fill:var(--ink)}.board .bd{fill:var(--paper)}.board .ar{stroke-width:4}
+.lb.on .bd{fill:var(--sun)}
+.lb b,.lb small{position:relative}
+.lb b{font:italic 800 27px/1 var(--disp);text-transform:uppercase}
+.lb small{font:700 15px/1.15 var(--disp)}
+.lb i{display:inline-block;margin-left:2px;padding:0 7px 0 5px;border-radius:5px;background:var(--lm);color:#fff}
+#lineL i{background:var(--ll)}
+.lb:active{transform:translateY(3px)}
+#lines.off .lb{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-40px);transition:transform .28s ease-in,opacity .24s,visibility 0s .28s}
+#lines.off #lineM{transform:translateX(40px)}
 
 #groundPad,#grabsPad{position:fixed;z-index:4;right:calc(16px + var(--sr));bottom:calc(20px + var(--sb));width:150px}
 #groundPad{display:flex;flex-direction:column;align-items:center;gap:24px}
@@ -114,8 +136,8 @@ kbd{display:none}
 .cta.alt{min-height:50px;margin-top:15px;background:var(--paper);color:var(--ink);font-size:23px;box-shadow:0 4px 0 var(--ink)}
 .cta:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .cta:disabled{background:var(--ink);cursor:default}
-body.menu #top,body.menu #read,body.menu #msg,body.menu .hint,body.menu #groundPad,body.menu #grabsPad,body.menu #compass,body.menu #toast{visibility:hidden}
-body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundPad,body.done #grabsPad,body.done #compass{visibility:hidden}
+body.menu #top,body.menu #lines,body.menu #read,body.menu #msg,body.menu .hint,body.menu #groundPad,body.menu #grabsPad,body.menu #compass,body.menu #toast{visibility:hidden}
+body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint,body.done #groundPad,body.done #grabsPad,body.done #compass{visibility:hidden}
 
 /* ---- pannelli ---- */
 .panel{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + var(--st)) calc(10px + var(--sr)) calc(12px + var(--sb)) calc(10px + var(--sl))}
@@ -126,7 +148,7 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
 .card h1,.card h2{margin:0;font:italic 800 38px/.95 var(--disp);text-transform:uppercase;text-wrap:balance}
 #result h2{font-size:35px;margin-top:6px}
 .card ul{padding:0;margin:12px 0;list-style:none}
-.card li{margin:0 0 9px;padding-left:18px;position:relative}
+.card li{margin:0 0 8px;padding-left:18px;position:relative}
 .card li::before{content:"";position:absolute;left:1px;top:.42em;width:9px;height:9px;background:var(--hot);transform:skewX(-14deg)}
 .card li b{color:#0f55bd}
 .sub{margin:6px 0 0;font-size:14px;color:var(--mute)}
@@ -136,8 +158,9 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
 #rTip{margin:9px 0 0;padding:8px 12px;border-radius:11px;background:#fff0c2;font-weight:500;font-size:14.5px;line-height:1.32}
 .diagRow{display:flex;gap:14px;align-items:center;margin:11px 0 9px}
 #rDiagTxt{line-height:1.35}
-#rRows{margin:0;display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
-#rRows div{padding:4px 0 2px;border-top:2px solid #dde8f6}
+#rRows{margin:0;display:grid;grid-template-columns:repeat(6,1fr);column-gap:14px}
+#rRows div{grid-column:span 2;padding:4px 0 2px;border-top:2px solid #dde8f6}
+#rRows .long{grid-column:span 3}
 #rRows dt{font-size:13px;line-height:1.2;color:var(--mute)}
 #rRows dd{margin:0;font:700 18px/1.12 var(--disp);font-variant-numeric:tabular-nums}
 
@@ -156,10 +179,12 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
   .gb kbd{position:absolute;top:-9px;right:-3px}
   .rbtn{position:relative}.rbtn kbd{position:absolute;top:-11px;right:-7px}
   .hint kbd{margin-right:3px}
+  .pc{display:inline}
+  .lb kbd{position:absolute;top:-10px;right:-5px}#lineM kbd{right:auto;left:-5px}
   button:hover{filter:brightness(1.06)}
 }
 @media (min-width:900px){#title{align-items:flex-start;padding-left:7vw}#title p{text-align:left}#result{justify-content:flex-end;align-items:center;padding-right:5vw;padding-top:calc(84px + var(--st))}}
-@media (max-height:700px){#title{padding-top:calc(24px + var(--st))}#logo{width:min(70vw,290px)}#read{top:calc(114px + var(--st))}#barDeg{font-size:44px}}
+@media (max-height:700px){#title{padding-top:calc(24px + var(--st))}#logo{width:min(70vw,290px)}#read{top:calc(114px + var(--st))}#barDeg{font-size:44px}#compass{top:calc(140px + var(--st))}}
 @media (max-height:760px){#result h2{font-size:31px;margin-top:9px}#rQual{top:-25px}#rTip{margin-top:7px;padding:6px 11px;font-size:14px;line-height:1.26}#rDiag{zoom:.78}.diagRow{margin:8px 0 6px}#rDiagTxt{font-size:14px;line-height:1.28}#rRows div{padding:3px 0 1px}#rRows dt{font-size:12.5px;line-height:1.12}#rRows dd{font-size:16.5px;line-height:1.08}.foot{padding:4px 16px 13px}.scroll{padding-top:14px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -169,6 +194,7 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
 
 <div id="top">
   <div id="spd"><span id="speed">0</span><small>KM/H</small></div>
+  <div id="lineTag"><small>Linea</small><b id="lineId">M</b></div>
   <div id="icons">
     <button class="ib" id="setBtn" aria-label="Impostazioni"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     <button class="ib" id="helpBtn" aria-label="Comandi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9a4 4 0 1 1 5.6 3.7c-1.1.5-1.6 1.2-1.6 2.5"/><path d="M12 19.4v.1" stroke-width="3.4"/></svg></button>
@@ -194,6 +220,10 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
 <div class="hint" id="hintL"><kbd>Z</kbd><kbd>X</kbd>Carica rotazione <svg class="ico inline" viewBox="0 0 24 24" aria-label="di lato"><path d="M3 12h18M7 7l-5 5 5 5M17 7l5 5-5 5"/></svg> · stacca = ollie</div>
 <div class="zone" id="zoneL"></div>
 <div id="bar" hidden><div id="barTicks"></div><div id="barFill"></div><div id="barKnob"></div></div>
+<div id="lines" class="off" role="group" aria-label="Scegli la linea">
+  <button class="lb" id="lineL" aria-pressed="false"><svg class="board" viewBox="0 0 148 66" aria-hidden="true"><path class="sh" d="M27 8.5H140a5 5 0 0 1 5 5V57.5a5 5 0 0 1-5 5H27L4 35.5z"/><path class="bd" d="M27 3.5H140a5 5 0 0 1 5 5V52.5a5 5 0 0 1-5 5H27L4 30.5z"/><path class="ar" d="M39 30.5H22M29 23.5l-7 7 7 7"/></svg><b>Linea <i>L</i></b><small>più grande</small><kbd>←</kbd></button>
+  <button class="lb" id="lineM" aria-pressed="false"><svg class="board" viewBox="0 0 148 66" aria-hidden="true"><path class="sh" d="M27 8.5H140a5 5 0 0 1 5 5V57.5a5 5 0 0 1-5 5H27L4 35.5z"/><path class="bd" d="M27 3.5H140a5 5 0 0 1 5 5V52.5a5 5 0 0 1-5 5H27L4 30.5z"/><path class="ar" d="M39 30.5H22M29 23.5l-7 7 7 7"/></svg><b>Linea <i>M</i></b><small>classica</small><kbd>→</kbd></button>
+</div>
 <div id="groundPad">
   <button class="rbtn" id="brakeBtn">Freno<kbd>B</kbd></button>
   <div id="stick">
@@ -221,7 +251,7 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
     </svg>
   </h1>
   <div class="acts">
-    <p>Un kicker, un salto, risultato dettagliato.</p>
+    <p>Due linee, un salto, risultato dettagliato.</p>
     <button class="cta" id="start" disabled>Carico…</button>
     <button class="cta alt" id="howBtn">Comandi</button>
   </div>
@@ -231,8 +261,9 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
   <div class="card">
     <div class="scroll">
     <h1>Big Air Lab</h1>
-    <p class="sub">Prototipo del modello di movimento. Un kicker, un salto, risultato dettagliato.</p>
+    <p class="sub">Due linee, un salto, risultato dettagliato.</p>
     <ul>
+      <li><b>Linea</b>: nei primi metri tocca un cartello, <b>M</b> classica o <b>L</b> più grande. Il rider si allinea da solo.</li>
       <li><b>Discesa</b>: il rider scende da solo. Tieni <b>Freno</b> (a destra) per rallentare: più veloce = salto più lungo.</li>
       <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. La curva prima del salto la fa il rider da solo.</li>
       <li><b>Levetta destra</b>: impostala quando vuoi, resta dove la lasci. Con la carica: su = cork, giù = misty o rodeo. Senza: su = frontflip, giù = backflip. Al centro = salto in asse.</li>
@@ -241,7 +272,7 @@ body.done #spd,body.done #msg,body.done #read,body.done .hint,body.done #groundP
       <li><b>Controrotazione</b>: in aria trascina il pollice sinistro dal lato opposto per frenare la rotazione (dallo stesso lato spingi).</li>
       <li>I gradi non sono fissi: dipendono da carica e tempo in aria. Atterra con la tavola in linea (o al contrario, in switch).</li>
     </ul>
-    <p class="sub">Aiuti per l’allenamento (cerchio, bussola, gradi in diretta, “Apri ora!”) da <svg class="ico inline" viewBox="0 0 24 24" aria-label="Impostazioni"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>. Tastiera: Z/X carica, Spazio centro, frecce su/giù levetta, B freno, Q/W/E/R grab.</p>
+    <p class="sub">Aiuti per l’allenamento (cerchio, bussola, gradi in diretta, “Apri ora!”) da <svg class="ico inline" viewBox="0 0 24 24" aria-label="Impostazioni"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>.<span class="pc"> Tastiera: frecce sinistra/destra linea, Z/X carica, Spazio centro, frecce su/giù levetta, B freno, Q/W/E/R grab.</span></p>
     </div>
     <div class="foot"><button class="cta" id="start2">Gioca</button></div>
   </div>
@@ -1746,7 +1777,7 @@ const STEP = 1 / 120;
 let picked = 'M'; try { if (localStorage.getItem('snowproto.line') === 'L') picked = 'L'; } catch (e) {}
 bindLine(picked);
 const newRun = () => { const s = SIM.create(assist); s.laneX = line.x; return s; };
-const canPick = () => started && st.phase === 'ground' && st.z < CFG.LANE_LOCK;
+const canPick = () => started && (st.phase === 'ground' || st.phase === 'air') && st.z < CFG.LANE_LOCK;   // anche durante un piccolo ollie
 function pickLine(id) {
   if (!LINES[id] || !canPick()) return false;
   picked = id; bindLine(id); st.laneX = line.x; try { localStorage.setItem('snowproto.line', id); } catch (e) {}
@@ -1859,7 +1890,7 @@ const ring = (() => {
   const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = 1; fill.renderOrder = 2; G.add(ink, fill); G.visible = false; scene.add(G);
   const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = 1; scene.add(wave); let wt = 9;
   return {
-    predict(p) { G.visible = !!p; if (!p) return; G.position.set(p.x, p.y + .03, p.z); G.rotation.set(-Math.atan(slopeAt(p.z)), 0, 0); fill.material.color.set(p.efh < 1.5 ? '#22c487' : p.efh < 2.5 ? '#ffa726' : '#e8452c'); },
+    predict(p) { G.visible = !!p; if (!p) return; G.position.set(p.x, p.y + .03, p.z); G.rotation.set(-Math.atan(slopeAt(p.z)), 0, 0); G.scale.setScalar(clamp(camera.position.distanceTo(G.position) / 20, 1, 1.6)); fill.material.color.set(p.efh < 1.5 ? '#22c487' : p.efh < 2.5 ? '#ffa726' : '#e8452c'); },
     hit(z, x) { wt = 0; wave.position.set(x, groundY(z) + .04, z); wave.rotation.set(-Math.atan(slopeAt(z)), 0, 0); },
     update(dt) { wt += dt; wave.visible = wt < .5; if (wave.visible) { const u = 1 - (1 - wt / .5) ** 3; wave.scale.setScalar(.6 + u * 4); wave.material.opacity = 1 - wt / .5; } },
   };
@@ -2065,43 +2096,75 @@ function groundFx(dt, z, x, y) {
 }
 
 /* ==================== CAMERA ====================
-   Tre quarti laterale: da dietro in rincorsa, più di lato in volo, per leggere insieme parabola e rotazione. */
-const cam = { yaw: .5, pitch: .2, dist: 13, x: 0, y: 0, aheadZ: 3, downY: 0, lift: 0, side: 0, follow: .5, fov: 48, shake: 0, kick: 0, snap: true, mode: 'title', pos: V(), look: V() };
+   Una sola spazzata continua: dietro e sopra il rider mentre si sceglie la linea, tre quarti da dietro in rincorsa, sempre più di lato in volo.
+   yaw e pitch danno la direzione, il rider sta nel punto (nx, ny) dello schermo: così non può uscire dall'inquadratura.
+   view = metri visibili in mezza altezza alla distanza del rider: misura lo zoom qualunque sia il fov. */
+const cam = { yaw: 1, pitch: .3, view: 10, fov: 58, nx: 0, ny: 0, lift: 0, side: 0, follow: .5, vel: {}, x: 0, y: 0, bump: 0, swung: false, shake: 0, kick: 0, snap: true, pos: V(), look: V(), dir: V() };
 const titleFit = { dist: 8.7, lift: 0 };                 // nel titolo il rider sta nello spazio libero tra il logo e la scritta
+const aim = { fly: 0, run: 0, pick: 0, max: 11 };        // altezza del rider sullo schermo (-1..1) in volo, in rincorsa e durante la scelta; zoom massimo
 function fitTitle() {
+  const H = innerHeight, css = getComputedStyle(document.documentElement), inset = (n) => parseFloat(css.getPropertyValue(n)) || 0, at = (y) => 1 - 2 * y / H;
+  const top = (H > 700 ? 281 : 257) + inset('--st'), pads = H - 206 - inset('--sb'), fly = top + Math.max(H > 700 ? 77 : 80, (pads - top) * .20);   // sotto la bussola e sopra i grab
+  aim.fly = at(fly); aim.pick = at(H - 384 - inset('--sb')); aim.run = at(Math.max(fly, mix(205 + inset('--st'), H - 244 - inset('--sb'), .52))); aim.max = H * .0131;     // in piedi il rider non scende sotto gli 80 px
   if ($('title').hidden) return;
-  const H = innerHeight, a = $('logo').getBoundingClientRect().bottom, b = $('title').querySelector('p').getBoundingClientRect().top, free = Math.max(120, b - a - 14);
+  const a = $('logo').getBoundingClientRect().bottom, b = $('title').querySelector('p').getBoundingClientRect().top, free = Math.max(120, b - a - 14);
   titleFit.dist = Math.max(8.2, H * 2.7 / (free * .728)); titleFit.lift = .5 - (a + b) / 2 / H;
 }
+// quanto la camera deve stare dietro perché un punto più a valle (dz avanti, dy sotto) entri nell'inquadratura: il meno possibile tra lo e hi
+function yawToSee(dz, dy, lo, hi) {
+  const t = Math.tan(cam.fov * DEG / 2), hx = t * camera.aspect, d = cam.view / t, sp = Math.sin(cam.pitch), cp = Math.cos(cam.pitch);
+  for (let y = lo; y < hi; y += .02) if (cam.nx * hx * d + dz * Math.cos(y) < .80 * hx * (d + dy * sp + dz * Math.sin(y) * cp)) return y;
+  return hi;
+}
+const _r = V(), _u = V();
+function aimCamera(pitch) {                              // mette la camera in modo che cam.look cada in (nx, ny)
+  const t = Math.tan(cam.fov * DEG / 2), d = cam.view / t, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  cam.dir.set(cy * cp, -sp, sy * cp); _r.set(-sy, 0, cy); _u.set(cy * sp, cp, sy * sp);
+  cam.pos.copy(cam.look).addScaledVector(cam.dir, -d).addScaledVector(_r, -cam.nx * cam.view * camera.aspect).addScaledVector(_u, -cam.ny * cam.view);
+}
+function snowBetween() {                                 // c'è neve tra la camera e il rider, o la camera è troppo bassa?
+  const f = cam.look, c = cam.pos, foot = anim.pos.y + .2;                 // due sguardi: al busto e alla tavola
+  for (let t = .05; t < 1.01; t += .05) { const h = heightAt(mix(f.x, c.x, t), mix(f.z, c.z, t)); if (mix(f.y, c.y, t) - h < .15 + 1.5 * t || mix(foot, c.y, t) - h < .3 * t) return true; }
+  return false;
+}
 function placeCamera(dt) {
-  const a = anim, wide = camera.aspect > 1, air = a.phase === 'air', big = air && st.takeoff && st.takeoff.onKicker, done = st.phase === 'done';
-  let yaw = .60, pitch = .25, dist = 15.2, ahead = 1.35, down = .1, lift = 0, side = 0, k = 3.2, fov = wide ? 44 : 53;
-  const steep = smooth(.35, 1.1, -slopeAt(a.pos.z)), dl = T.zLip - a.pos.z;
-  if (wide) { dist = 13; ahead = 2.2; }
-  if (!started && !done) { yaw = wide ? -.50 : -.36; pitch = .10; dist = wide ? 7.2 : titleFit.dist; ahead = wide ? -1.6 : .1; down = wide ? .1 : .15; lift = wide ? 0 : titleFit.lift; fov = 40; k = 60; }
-  else if (done) { yaw = a.phase === 'crash' ? .30 : .22; pitch = .24; fov = 40; dist = wide ? 9 : resultDist; ahead = wide ? 1.6 : 0; side = wide ? 0 : .08; down = wide ? 0 : .15; lift = wide ? 0 : resultLift; k = 3.4; }
-  else if (air) {
-    const h = Math.max(0, a.pos.y - groundY(a.pos.z)), apex = big ? Math.exp(-((view.vy / 2.8) ** 2)) : 0;      // zoom leggero all'apice
-    yaw = big ? .42 : .55; pitch = .24; dist = (dist + h * .40) * (1 - .30 * apex); ahead = wide ? 1.4 : .05; down = .3 + h * .26; k = 3.6;
-    if (a.land) { ahead += clamp((a.land.z - a.pos.z) * .05, -1, .8); yaw = mix(yaw, .20, smooth(.9, .1, a.tGround)); pitch += .05 * smooth(.9, .1, a.tGround); }
-  } else if (a.phase === 'ground') { const n = smooth(24, 4, dl); yaw = mix(.60, .52, n); ahead += .35 * n; fov += 3 * smooth(9, 16, st.s) * (calm() ? 0 : 1); }
-  else { yaw = .18; pitch = .30; dist -= 1.2; ahead = wide ? 1.4 : .6; down = .3; }
-  if (steep > 0 && a.phase !== 'air' && !done) yaw = mix(yaw, .16, steep);
-  const e = cam.snap ? 1 : damp(k, dt); for (const [n, v] of [['yaw', yaw], ['pitch', pitch], ['dist', dist], ['aheadZ', ahead], ['downY', down], ['lift', lift], ['side', side], ['follow', done ? 1 : .5], ['fov', fov]]) cam[n] += (v - cam[n]) * e;
-  cam.y = cam.snap ? a.pos.y : cam.y + (a.pos.y - cam.y) * damp(16, dt);
-  cam.x = cam.snap ? a.pos.x : cam.x + (a.pos.x - cam.x) * damp(5, dt);
-  const fx = mix(cam.x, a.pos.x, cam.follow), cp = Math.cos(cam.pitch), f = cam.look.set(fx, cam.y + 1.15 - cam.downY, a.pos.z + cam.aheadZ);
-  cam.pos.set(f.x - Math.cos(cam.yaw) * cp * cam.dist, f.y + Math.sin(cam.pitch) * cam.dist, f.z - Math.sin(cam.yaw) * cp * cam.dist);
-  cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.0);
-  if (done) for (let t = .1; t < .95; t += .1) {          // nella scheda finale nessuna gobba di neve deve coprire il rider
-    const h = heightAt(mix(f.x, cam.pos.x, t), mix(f.z, cam.pos.z, t)) + .3 - mix(f.y, cam.pos.y, t); if (h > 0) cam.pos.y += h / t;
-  }
-  if (cam.shake > .01 && !calm()) { const s = cam.shake * .30, t = clock; cam.pos.y += Math.sin(t * 61) * s; cam.pos.x += Math.sin(t * 47 + 1) * s * .6; cam.look.y += Math.sin(t * 53 + 2) * s * .7; cam.shake *= Math.exp(-6.5 * dt); } else cam.shake = 0;
-  camera.position.copy(cam.pos); camera.lookAt(f); if (camera.fov !== cam.fov) camera.fov = cam.fov;
+  const a = anim, wide = camera.aspect > 1, still = calm(), done = st.phase === 'done', T40 = Math.tan(20 * DEG), air = a.phase === 'air', big = air && st.takeoff && st.takeoff.onKicker;
+  const g = { yaw: 1, pitch: .27, view: wide ? 7.4 : 10.3, fov: wide ? 48 : 64, nx: wide ? -.34 : Math.max(-.25, 292 / innerWidth - 1), ny: wide ? .04 : aim.fly, lift: 0, side: 0, follow: .5 }; let w = 4.4;
+  if (cam.snap) cam.swung = false;
+  if (!started && !done) { Object.assign(g, { yaw: wide ? -.50 : -.36, pitch: .10, view: (wide ? 7.2 : titleFit.dist) * T40, fov: 40, nx: wide ? .33 : 0, ny: 0, lift: wide ? 0 : titleFit.lift }); w = 60; }
+  else if (done) { Object.assign(g, { yaw: a.phase === 'crash' ? .30 : .22, pitch: .24, view: (wide ? 9 : resultDist) * T40, fov: 40, nx: wide ? -.30 : 0, ny: 0, side: wide ? 0 : .08, lift: wide ? 0 : resultLift, follow: 1 }); w = 5; }
+  else if (a.phase === 'ground' || air && !big) {
+    // la spazzata parte al blocco, oppure poco dopo una scelta esplicita, quando il rider è quasi in linea; non torna indietro
+    if (st.z > CFG.LANE_LOCK || chosen.run === st && st.t - chosen.t > 1.1 && Math.abs(st.laneX - st.x) < 1.5) cam.swung = true;
+    if (!cam.swung) { const k = clamp(a.pos.x / 11, -1, 1); Object.assign(g, { yaw: Math.PI / 2 + k * .32, pitch: .40, view: wide ? 8.2 : 11, nx: k * (wide ? -.25 : -.42), ny: wide ? -.30 : aim.pick }); w = 5; }   // si sposta di lato e l'inquadratura resta sui due cartelli e sui due salti
+    else { g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2); g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
+  } else if (air) {
+    // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
+    const left = a.tGround - .30, apex = still ? 0 : Math.exp(-((view.vy / 2.8) ** 2)), high = smooth(1.2, 2.2, view.airT + a.tGround), steepAt = a.land ? Math.atan(-slopeAt(a.land.z)) : .8;
+    g.yaw = mix(still ? .55 : .24, mix(.95, .72, smooth(.1, 1, view.airT)), smooth(-.2, 1, left)); g.pitch = still ? Math.max(.46, steepAt * .72) : mix(.26, Math.max(.30, steepAt * .66), high * smooth(1.7, .8, left)); g.view *= 1 - .08 * apex; w = still ? 3 : 6.5;
+  } else { g.yaw = still ? .28 : .20; g.pitch = .36; g.view *= .96; w = 3.4; }
+  if (!wide) g.view = Math.min(g.view, started && !done ? aim.max : 99);
+  const ease = (n, goal, w) => {                         // molla smorzata: parte e arriva senza strappi
+    if (cam.snap || w === 60) { cam[n] = goal; cam.vel[n] = 0; return; }
+    const e = Math.exp(-w * dt), c1 = cam[n] - goal, c2 = (cam.vel[n] || 0) + w * c1; cam[n] = goal + (c1 + c2 * dt) * e; cam.vel[n] = (c2 - w * (c1 + c2 * dt)) * e;
+  };
+  for (const n in g) ease(n, g[n], w);
+  cam.y = cam.snap ? a.pos.y : clamp(cam.y + (a.pos.y - cam.y) * damp(26, dt), a.pos.y - .7, a.pos.y + .7);
+  cam.x = cam.snap ? a.pos.x : clamp(cam.x + (a.pos.x - cam.x) * damp(5, dt), a.pos.x - 1.6, a.pos.x + 1.6);
+  cam.look.set(mix(cam.x, a.pos.x, cam.follow), cam.y + 1, a.pos.z);
+  // nessuna gobba di neve deve coprire il rider: se serve la camera si alza, con calma
+  let need = 0; for (aimCamera(cam.pitch); need < .8 && snowBetween(); aimCamera(cam.pitch + need)) need += .06;
+  if (need) for (let i = 0, s = .03; i < 4; i++, s /= 2) { aimCamera(cam.pitch + need - s); if (!snowBetween()) need -= s; }
+  ease('bump', need, w === 60 ? w : need > cam.bump ? 11 : 2.5); aimCamera(cam.pitch + cam.bump);
+  cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + .7);
+  const eye = camera.position.copy(cam.pos); _r.copy(cam.pos).add(cam.dir);
+  if (cam.shake > .01 && !still) { const s = cam.shake * .30, t = clock; eye.y += Math.sin(t * 61) * s; eye.x += Math.sin(t * 47 + 1) * s * .6; _r.x += Math.sin(t * 47 + 1) * s * .6; _r.y += Math.sin(t * 61) * s + Math.sin(t * 53 + 2) * s * .04; cam.shake *= Math.exp(-6.5 * dt); } else cam.shake = 0;
+  camera.lookAt(_r); camera.fov = cam.fov;
   const W = innerWidth, H = innerHeight; camera.setViewOffset(W, H, Math.round(cam.side * W), Math.round(cam.lift * H), W, H);            // sposta l'inquadratura sopra la scheda finale
   camera.updateMatrixWorld(); cam.snap = false;
   sun.target.position.set(a.pos.x, (a.pos.y + groundY(a.pos.z)) / 2 + .8, a.pos.z); sun.target.updateMatrixWorld(); sun.position.copy(sun.target.position).addScaledVector(SUN, 30);
-  inkScale.value = 2 * Math.tan(camera.fov * DEG / 2) / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = calm() ? 0 : clock;
+  const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
+  inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
 }
 
 /* ==================== COMANDI ====================
@@ -2114,8 +2177,30 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
 const BAR_HALF = PX_FULL + 22;
 bar.style.width = (BAR_HALF * 2) + 'px';
 let L = null;
+// scelta della linea: cartello nella neve, pulsante a forma di cartello o frecce sinistra/destra. Vale subito, il rider si allinea da solo.
+const chosen = { run: null, t: 0 };                      // quando il giocatore ha scelto di persona in questa discesa
+function choose(id) {
+  const same = id === picked && chosen.run === st; if (!pickLine(id)) return false;
+  if (!same) { chosen.run = st; chosen.t = st.t; vibrate(12); }
+  return true;
+}
+function signAt(px, py) {                                // cartello sotto il dito: il bersaglio non è mai più piccolo di 64x64 px
+  if (typeof signs === 'undefined' || !signs || !canPick()) return null;
+  let best = null, dist = 1e9; const k = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)), p = V();
+  for (const id in signs) {
+    const s = signs[id]; if (!s.center || s.view < .5) continue; const depth = -p.copy(s.center).applyMatrix4(camera.matrixWorldInverse).z; if (depth < .5) continue;
+    p.copy(s.center).project(camera); const dx = Math.abs(px - (p.x + 1) / 2 * innerWidth), dy = Math.abs(py - (1 - p.y) / 2 * innerHeight);
+    if (dx <= Math.max(32, s.w * k / depth / 2 + 8) && dy <= Math.max(32, s.h * k / depth / 2 + 8) && dx + dy < dist) { dist = dx + dy; best = id; }
+  }
+  return best;
+}
+const tapSign = (e) => { const id = signAt(e.clientX, e.clientY); return !!id && choose(id); };
+canvas.addEventListener('pointerdown', tapSign);
+for (const id of ['L', 'M']) { const b = $('line' + id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); choose(id); }); b.addEventListener('click', () => choose(id)); }
+window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') document.body.style.cursor = signAt(e.clientX, e.clientY) ? 'pointer' : ''; });
+
 zoneL.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); if (L) return;
+  e.preventDefault(); if (tapSign(e) || L) return;       // il tocco su un cartello sceglie la linea e non carica
   try { zoneL.setPointerCapture(e.pointerId); } catch (err) {}
   L = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, buzz: 0 };
   input.barHeld = true; input.barOff = 0;
@@ -2170,16 +2255,18 @@ function holdBtn(el, on, off) {
 holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
 for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
 
-// tastiera: Z/X carica, Spazio centro, frecce su/giù levetta, B freno, Q/W/E/R grab
+// tastiera: frecce sinistra/destra linea, Z/X carica, Spazio centro, frecce su/giù levetta, B freno, Q/W/E/R grab
 const keys = {};
-window.addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  if (!e.repeat && e.code === 'ArrowLeft') choose('L'); else if (!e.repeat && e.code === 'ArrowRight') choose('M');   // L sta a sinistra di chi scende
+});
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 let kbBar = 0, kbUsed = false, kbCentre = 0;
 function keyboard(dt) {
   const ky = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
   const z = keys.KeyZ, x = keys.KeyX, sp = keys.Space, kg = keys.KeyQ || keys.KeyW || keys.KeyE || keys.KeyR;
   const any = !!(ky || z || x || sp || kg || keys.KeyB);
-  if (keys.ArrowLeft) { keys.ArrowLeft = false; pickLine('L'); } else if (keys.ArrowRight) { keys.ArrowRight = false; pickLine('M'); }   // L sta a sinistra di chi scende
   if (!any && !kbUsed) return;
   kbUsed = any;
   if (!L) {
@@ -2230,21 +2317,22 @@ function showResult(r) {
   $('rDiagTxt').innerHTML = r.realDeg ? `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${swt ? ' (in switch)' : ''}.<br>Rotazione: <b>${Math.round(r.realDeg)}°</b>${Math.abs(r.offDeg) >= 5 ? ` (${r.offDeg > 0 ? '+' : ''}${Math.round(r.offDeg)}° rispetto a ${Math.round(r.realDeg - r.offDeg)}°)` : ''}.` : `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea.`;
   const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessun pop (barra tenuta oltre il labbro)' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
   const where = r.dKnuckle >= 0 ? `${r.dKnuckle.toFixed(1)} m dopo il knuckle` : `${(-r.dKnuckle).toFixed(1)} m prima del knuckle`;
-  const rows = [
+  const rows = [                                         // tre voci corte per riga, due se il testo è lungo
+    ['Linea', line.id],
     ['Carica rotazione', r.power ? `${Math.round(r.power * 100)}%` : '–'],
     ['Fuori asse', r.axisPct >= 0.2 ? `${Math.round(r.axisPct * 100)}%` : '–'],
     ['Rotazione reale', r.realDeg ? fmtDeg(r.realDeg) : '–'],
     ['Inversioni', String(r.inv)],
-    ['Grab', r.grab ? `${r.grab}, ${r.grabTime.toFixed(1)} s` : 'Nessuno'],
-    ['Pop', pop],
-    ['Stacco', `${r.takeoffKmh.toFixed(0)} km/h`],
     ['Tempo in aria', `${r.airT.toFixed(2)} s`],
-    ['Atterraggio', where],
-    ['Impatto', `${r.efh.toFixed(1)} m di caduta equivalente`],
+    ['Grab', r.grab ? `${r.grab}, ${r.grabTime.toFixed(1)} s` : 'Nessuno', 1],
+    ['Pop', pop, 1],
+    ['Atterraggio', where, 1],
+    ['Impatto', `${r.efh.toFixed(1)} m di caduta equivalente`, 1],
+    ['Stacco', `${r.takeoffKmh.toFixed(0)} km/h`],
     ['Errore tavola', `${r.errYaw.toFixed(0)}°`],
     ['Inclinazione', `${r.errTilt.toFixed(0)}°`],
   ];
-  $('rRows').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   $('result').hidden = false; document.body.classList.add('done'); $('result').querySelector('.scroll').scrollTop = 0;
   // la camera porta il rider al centro dello spazio libero sopra la scheda
   const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
@@ -2266,8 +2354,18 @@ const setPanel = $('settings');
 $('setBtn').addEventListener('click', () => { setPanel.hidden = !setPanel.hidden; });
 for (const k of ['slowmo', 'tolerance', 'indicators']) { const el = $('opt-' + k); el.checked = !!assist[k]; el.addEventListener('change', () => { assist[k] = el.checked; saveAssist(); }); }
 
+// linea in uso: cartelli da premere finché si può cambiare, poi resta la targhetta accanto alla velocità
+const TAP = matchMedia('(hover:hover) and (pointer:fine)').matches ? 'clicca' : 'tocca';
+let lit = null;
+function lineHud() {
+  const can = canPick(); $('lines').classList.toggle('off', !can); put($('lineId'), line.id); $('lineTag').className = line.id;
+  if (lit !== picked) { lit = picked; for (const id of ['L', 'M']) { $('line' + id).classList.toggle('on', id === picked); $('line' + id).setAttribute('aria-pressed', id === picked); } if (typeof lightSign === 'function') lightSign(picked); }
+  return !can ? 'Freno a destra per regolare la velocità' : chosen.run === st ? `Linea ${picked}: il rider si allinea da solo` : `Linea ${picked}: ${TAP} un cartello per cambiare`;
+}
+
 let shownAir = null, toastT = 0, buzzed = null;
 function hud(dt) {
+  const lineMsg = lineHud();
   put($('speed'), String(Math.round((st.phase === 'air' ? Math.hypot(st.vx, st.vy, st.vz) : st.s) * 3.6)));
   if (L) { const kx = Math.max(-BAR_HALF + 22, Math.min(BAR_HALF - 22, L.dx)); knob.style.left = (BAR_HALF + kx) + 'px'; knob.style.top = '22px'; const f = $('barFill'); f.style.width = Math.abs(kx) + 'px'; f.style.marginLeft = Math.min(0, kx) + 'px'; }
   const pct = Math.round(Math.abs(input.barOff) * 100), ax = input.axis || 0, axPct = Math.round(Math.abs(ax) * 100);
@@ -2292,7 +2390,7 @@ function hud(dt) {
   const msg = $('msg');
   if (ground) {
     const dl = T.zLip - st.z; msg.classList.remove('big');
-    put(msg, dl > 45 ? 'Freno a destra per regolare la velocità' : dl > 0 ? (input.barHeld ? 'Stacca il pollice sul labbro (linea blu)' : 'Pollice sinistro: carica la rotazione') : '');
+    put(msg, dl > 45 ? lineMsg : dl > 0 ? (input.barHeld ? 'Stacca il pollice sul labbro (linea blu)' : 'Pollice sinistro: carica la rotazione') : '');
     put($('trick'), '');
   } else if (air && st.spin) {
     const m = !assist.indicators ? '' : st.grabbing ? (st.apex ? 'Apri ora!' : 'Tieni il grab…') : st.opened ? 'Aperto' : (st.airT < 0.6 ? 'Grab: tieni un bottone' : '');
@@ -2304,7 +2402,7 @@ function hud(dt) {
   if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
   toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
   // bussola: tavola rispetto alla direzione di marcia, vista dall'alto
-  if (assist.indicators && air && st.spin && st.spin.mode !== 'none') {
+  if (assist.indicators && air && !canPick() && st.spin && st.spin.mode !== 'none') {
     const f = V(0, 0, 1).applyQuaternion(anim.q), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = Math.hypot(f.x, f.z);
     let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
     show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${Math.max(0.3, len).toFixed(2)})`;

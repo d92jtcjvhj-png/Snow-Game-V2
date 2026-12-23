@@ -2239,9 +2239,9 @@ function yawToSee(dz, dy, lo, hi) {
 }
 /* ---------- la mano in vista ----------
    Durante il grab si deve capire quale mano tiene quale punto della tavola: la camera va dal lato da cui il guanto resta scoperto più a lungo.
-   SIGHT: per ogni grab, quota di guanto scoperta vista da 264 direzioni nel riferimento della tavola (azimut ogni 15° dal lato punte alla punta, altezza ogni 15° da -75° a 75°).
+   SIGHT: per ogni grab, quanto è buona la vista (guanto scoperto, e in piccola parte il casco) da 264 direzioni nel riferimento della tavola (azimut ogni 15° dal lato punte alla punta, altezza ogni 15° da -75° a 75°).
    Si calcola una volta sola dalla posa del grab, con corpo e gambe ridotti a capsule: se la posa cambia, la mappa la segue. */
-const SIGHT = {};
+const SIGHT = {}, FACE = .25;
 function buildSight() {
   const behind = (p, d, [a, b, r]) => {                  // la capsula a-b passa davanti a p, guardando da d?
     const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, x = p.x - a.x, y = p.y - a.y, z = p.z - a.z, c = bx * bx + by * by + bz * bz + 1e-9, k = d.x * bx + d.y * by + d.z * bz, m = d.x * x + d.y * y + d.z * z, e = bx * x + by * y + bz * z;
@@ -2258,13 +2258,15 @@ function buildSight() {
       const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .108], [V(.06, .13, A.z), V(.05, .27, A.z), .088], [V(.07, .10, A.z), V(-.10, .095, A.z), .066]);
       caps.push([R.sh[j], R.el[j], .087], [R.el[j], own ? R.wr[j].clone().lerp(R.el[j], .3) : R.ha[j], .068]);
     }
-    const d = V(); for (let e = 0, n = 0; e < 11; e++) for (let a = 0; a < 24; a++, n++) {
+    const helmet = [[0, 0, 0], [-.1, 0, 0], [0, .1, 0], [0, 0, .1], [0, 0, -.1]].map(([x, y, z]) => V(x, y, z).add(R.head)), d = V(); for (let e = 0, n = 0; e < 11; e++) for (let a = 0; a < 24; a++, n++) {
       const el = (e * 15 - 75) * DEG, az = a * 15 * DEG; d.set(-Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
-      for (const p of glove) if (!deck(p, d) && !caps.some((c) => behind(p, d, c))) out[n] += 1 / glove.length;
+      let seen = 0, face = 0; for (const p of glove) if (!deck(p, d) && !caps.some((c) => behind(p, d, c))) seen += 1 / glove.length;
+      for (const p of helmet) if (!deck(p, d) && !caps.some((c) => c[0] !== R.head && behind(p, d, c))) face += 1 / helmet.length;
+      out[n] = smooth(.35, .85, seen) + FACE * face;
     }
   }
 }
-const sightAt = (map, d) => {                            // quota di guanto visibile guardando dalla direzione d
+const sightAt = (map, d) => {                            // bontà della vista guardando dalla direzione d
   const e = clamp((Math.asin(clamp(d.y, -1, 1)) / DEG + 75) / 15, 0, 9.999), a = (Math.atan2(d.z, -d.x) / DEG + 360) % 360 / 15, i = Math.floor(e) * 24, j = Math.floor(a) % 24, k = (j + 1) % 24, u = e - Math.floor(e), v = a - Math.floor(a);
   return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
 };
@@ -2288,7 +2290,7 @@ function pickStyle(name) {
   for (const dx of STYLE) for (const dy of STYLE) for (const dz of STYLE) {
     tip.set(base.x + dx, base.y + dy, base.z + dz); if (tip.length() > .7) continue;
     w.setFromEuler(_eu.set(tip.x, tip.y, tip.z, 'YXZ')).invert(); let top = -9, at = 0;
-    for (const list of eyes) { let v = 0; for (const e of list) v += smooth(.35, .85, sightAt(SIGHT[name], _low.copy(e).applyQuaternion(w).addScaledVector(POSES[name].edge, -RIDER_SCALE).normalize())) / 6; if (v > top) { top = v; at = list; } }
+    for (const list of eyes) { let v = 0; for (const e of list) v += sightAt(SIGHT[name], _low.copy(e).applyQuaternion(w).addScaledVector(POSES[name].edge, -RIDER_SCALE).normalize()) / 6; if (v > top) { top = v; at = list; } }
     top -= .3 * (dx * dx + dy * dy + dz * dz); if (top > best) { best = top; out = tip.clone(); anim.styleYaw = yaws[eyes.indexOf(at)]; }
   }
   return out;
@@ -2308,7 +2310,7 @@ function seekHand(g, dt) {
   for (const v of VIEWS) v[2] = -.03 * ((v[0] - .75) / .5) ** 2 - .25 * ((v[1] - .24) / .3) ** 2 - (aim ? aim * Math.min(1, ((v[0] - anim.styleYaw) / .5) ** 2) : 0);       // a parità di mano vince il tre quarti laterale; appena presa, la vista per cui la tavola si sta inclinando
   for (let k = 0; k < N; k++) {
     _turn.setFromAxisAngle(_axis, rate * (from + span * (k + .5) / N)).multiply(_board).invert();
-    for (const v of VIEWS) { eyeFrom(v[0], v[1], dist, _eye).applyQuaternion(_turn); for (const n of names) v[2] += smooth(.35, .85, sightAt(SIGHT[n], _low.copy(_eye).addScaledVector(POSES[n].edge, -RIDER_SCALE).normalize())) / N / names.length; }
+    for (const v of VIEWS) { eyeFrom(v[0], v[1], dist, _eye).applyQuaternion(_turn); for (const n of names) v[2] += sightAt(SIGHT[n], _low.copy(_eye).addScaledVector(POSES[n].edge, -RIDER_SCALE).normalize()) / N / names.length; }
   }
   for (const v of VIEWS) best = Math.max(best, v[2]);
   let sum = 0, y = 0, p = 0; for (const v of VIEWS) { const e = Math.exp((v[2] - best) / .03); sum += e; y += e * v[0]; p += e * v[1]; }

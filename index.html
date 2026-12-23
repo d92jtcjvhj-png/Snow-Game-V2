@@ -2486,8 +2486,8 @@ function hud(dt) {
     put(msg, dl > 45 ? lineMsg : dl > 0 ? (input.barHeld ? 'Stacca il pollice sul labbro (linea blu)' : 'Pollice sinistro: carica la rotazione') : '');
     put($('trick'), '');
   } else if (air && st.spin) {
-    const open = st.grabbing && SIM.openHint(st) === 'now';   // aprendosi adesso si atterra dritti
-    const m = !assist.indicators ? '' : st.grabbing ? (open ? 'Apri ora!' : 'Tieni il grab…') : st.opened ? 'Aperto' : (st.airT < 0.6 ? 'Grab: tieni un bottone' : '');
+    const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
+    const m = !assist.indicators ? '' : st.grabbing ? (open ? 'Apri ora!' : hint === 'late' ? 'Troppo tardi: apri' : 'Tieni il grab…') : st.opened ? 'Aperto' : (st.airT < 0.6 ? 'Grab: tieni un bottone' : '');
     msg.classList.toggle('big', m === 'Apri ora!'); put(msg, m);
     if (open && buzzed !== st) { buzzed = st; vibrate(20); }
     const sp = st.spin, live = sp.mode === 'spin' ? fmtDeg(Math.abs(sp.phi)) : sp.mode === 'flip' ? fmtDeg(Math.abs(sp.theta)) : '';

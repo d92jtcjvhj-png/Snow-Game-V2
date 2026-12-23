@@ -1,0 +1,4 @@
+gobba.cjs / prova.cjs: prove del capo su un profilo unico per i due kicker (IDX=index.html node prova.cjs).
+Punto di partenza che funziona: steepZ 122, steepAng 18°, atterraggio 36°->56° in 17 m, landLen 42, bordo (knuckle) comune a z 205;
+M: kCurve 7, kStraight 3, kAng 22°, deck 14; L: kCurve 9, kStraight 4, kAng 31°, deck 20 (il kicker L comincia più a monte, il bordo è lo stesso);
+attrito diverso per linea (shape.MU): M circa .077 -> 47 km/h e 2,5 s; L circa .022 -> 55 km/h e 3,4 s (oggi M 48,3 km/h 2,41 s; L 53,6 km/h 3,31 s, senza pop).

@@ -2028,7 +2028,7 @@ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega *
 
 function resetAnim() {
   Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0 });
-  anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0 }); anim.tweak.set(0, 0, 0); anim.pullW = 0; anim.flown = null; anim.level.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
+  anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0, wide: 0 }); anim.tweak.set(0, 0, 0); anim.pullW = 0; anim.flown = null; anim.level.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
 }
 
 // orientamento della tavola: stessa composizione della v8, con gli scatti assorbiti nel tempo
@@ -2051,7 +2051,7 @@ function groundQuat(dt) {
   if (view.spin && st.phase !== 'ground') { const e = SIM.airQuat(view); q.multiply(new THREE.Quaternion(...e)); }
   return q;
 }
-const _eu = new THREE.Euler(), NO_TWEAK = V();
+const _eu = new THREE.Euler(), NO_TWEAK = V(), OUTSIDE = [.04, .54, .16];
 function airQuatVis() {
   const w = SIM.airQuat(view), blend = Math.max(0, 1 - view.airT / .35), up = AY.clone().applyQuaternion(new THREE.Quaternion(...w)).y;
   // prima di toccare, le gambe portano la tavola parallela alla neve
@@ -2193,6 +2193,8 @@ function bodyPose(dt, t) {
   }
   const x = a.x, breath = started && a.phase !== 'ride' ? 0 : Math.sin(t * 2.1) * .008, buzz = !air && started && !calm() ? Math.sin(t * 41) * .004 * clamp(st.s / 14, 0, 1) : 0;
   Object.assign(p, { hx: x[HX], hy: clamp(x[HY] + breath + buzz, .32, 1.13), hz: x[HZ], pYaw: x[PYAW], fwd: x[FWD], side: x[LEAN], tw: x[TW], lookYaw: x[LY], lookPitch: x[LP], hand: [[x[9], x[10], x[11] + breath], [x[12], x[13], x[14] + breath]], pole: [[x[15], x[16], x[17]], [x[18], x[19], x[20]]], knee: [x[21], x[22]] });
+  // andata e ritorno della mano passano al largo delle ginocchia
+  for (const i of [0, 1]) { const h = a.hold[i]; h.wide = clamp((h.wide || 0) + (h.w > 0 ? dt / .06 : -dt / .38), 0, 1); if (h.wide) { const k = smooth(0, 1, h.wide); p.hand[i] = p.hand[i].map((v, n) => mix(v, OUTSIDE[n], k)); } }
   // il busto va incontro alla mano con una sola curva continua: la correzione piena si calcola a parte e si dosa. Alla fine della presa resta l'ultima e svanisce, senza rincorrere la mano che si stacca
   const PULL = ['hx', 'hy', 'hz', 'side', 'fwd']; if (name) { const full = { ...p }; rider.rig.gather(full, [0, 1].map((i) => +(POSES[name].by === i))); PULL.forEach((k, n) => { a.pull[n] = full[k] - p[k]; }); }
   a.pullW = clamp(a.pullW + (name ? dt / .30 : -dt / .34), 0, 1); const pk = smooth(0, 1, a.pullW); PULL.forEach((k, n) => { p[k] += a.pull[n] * pk; });

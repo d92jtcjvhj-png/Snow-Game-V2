@@ -38,3 +38,13 @@ fin2 finito: nessun grave; giri piatti con presa troppo inclinati (11 trick), pa
 fin1 finito: conferma gli scatti; 4 cork con casco coperto a lungo, passati al correttore. Manca fin4.
 fin4 finito: revisione finale completa (655 trick guardati). Tutto passa al correttore presa su lavoro/f3-presa; poi controprova di fin3 e fin4 (contatore scatti + occhi), nuovi fogli, artifact, pulizia.
 07:45 UTC: correttore presa ha consegnato 33c4013 (lavoro/f3-presa) = out/capo/finale2.html: 0 scatti su 655 (ricontato da me), 0 nomi sbagliati. In corso: fin1-fin4 ricontrollano le righe cambiate (RICONTROLLO.md, out/finale/ric_*.json, fogli in out/finale/fogli2); il correttore ritocca solo i giri piatti con mano coperta (Backside 900 Mute/Indy, 720 Indy). Poi: fogli dei piatti a fin2 e fin4, unione in f2-unito, index.html, fumo.cjs + g1280.cjs, artifact, pulizia, rapporto.
+
+FASE 3 (24/12, dopo aver provato il gioco; l'utente: "Molto figo, mi piace"). Intervista FINITA, decisioni:
+1. Via le punte rosse disegnate sulla neve dopo la scelta. I due pulsanti a freccia L/M in basso RESTANO come sono.
+2. Via i due cartelli tondi grandi alla partenza. Restano solo L e M di fianco ai kicker, un po' più piccoli; M va avvicinato al suo salto quanto L sta vicino al suo (L è già perfetto).
+3. Velocità vera e fisica invariate; va aumentato il SENSO di velocità, soprattutto alla partenza e fino in fondo ("sembra che stia andando a 2 all'ora"). L'utente autorizza la skill deep-research.
+4. Dopo l'atterraggio: nome e qualità in grande; il rider scivola da solo in fondo alla pista. Caduta: si rialza, si scrolla e va anche lui in fondo.
+5. SEGGIOVIA a sinistra, dietro la linea dei kicker (si vede sullo sfondo in volo). Salita automatica 12 s dal fondo ai cavalletti, 4 s tenendo premuto (si accelera, non si salta). Camera dal lato esterno, tre quarti vicina al rider: i kicker sfilano dietro di lui, poi il panorama. Scheda completa del trick in basso mentre sale.
+6. In cima scende e torna subito ai cavalletti già allacciato: sceglie di nuovo e riparte.
+7. Prese: ok non vedere la mano quando dà la schiena alla camera; ok qualche grado di inclinazione nei giri in asse, non fuori asse con la testa. Quindi 33c4013 (finale2) è accettato senza altri ritocchi. fin1 APPROVATO; fin2-fin4 in corso.
+09:56 UTC: fin1, fin2, fin4 APPROVATO finale2; manca fin3 (a9d6f411a1ccfe416). Al lavoro: mondo/seggiovia/cartelli = afacf405f05695d4a su lavoro/f4-mondo; risalita = a4863cfef6eac7eee su lavoro/f4-risalita (unisce f4-mondo); 3 ricerche velocità -> _lavoro/research_notes/. Poi: velocità = a143fc6fbed5cc0a8 su lavoro/f4-velocita (da lanciare quando le ricerche sono pronte). Istruzioni in FASE3.md. Quando fin3 approva: finale2 -> index.html e artifact subito.

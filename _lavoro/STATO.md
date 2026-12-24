@@ -62,3 +62,4 @@ Curva verificata (abc48f2e7f30e774b): DA RIFARE per lo stacco nell'ultimo passo 
 Curva corretta: 31e7002 (copia out/capo/curva2.html), di nuovo ad abc48f2e7f30e774b. IN ATTESA DELL'UTENTE: (a) senza S massimo Pulito? (b) buco del pop nel passo esatto del labbro, gia' nella v8, 3% degli stacchi: correggere con ipotesi_pop.diff? (regola: errori di fisica si segnalano, non si correggono senza ok)
 RISPOSTE UTENTE: pop del labbro SI' correggere; senza S massimo Pulito. Al correttore ad894203248ae6d06 su f4-curva.
 Curva 31e7002 A POSTO (abc48f2e7f30e774b). Per il pop preferire pop_mia.diff (toglie anche il lampo di un fotogramma).
+Curva 96755f1 completa (pop, max Pulito senza S). Manca: fine seggiovia, poi unione dei due rami e verifica finale.

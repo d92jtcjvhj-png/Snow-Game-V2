@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..81ee938 100644
+index d42cb1f..d82be8d 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -140,7 +140,7 @@ index d42cb1f..81ee938 100644
 +#rDiagTxt{font-size:14px;line-height:1.32}
 +#rRows{margin:0;display:grid;grid-template-columns:repeat(4,1fr);column-gap:10px}
 +#rRows div{padding:3px 0 2px;border-top:2px solid #dde8f6;white-space:nowrap}
-+#rRows .long{grid-column:span 2}#rRows .all{grid-column:1/-1}
++#rRows .long{grid-column:span 2}#rRows .all{grid-column:1/-1}.mini #rRows .all{grid-column:span 2;order:1}.mini #rRows .dup{display:none}
 +#rRows dt{font-size:12.5px;line-height:1.2;color:var(--mute)}
  #rRows dd{margin:0;font:700 18px/1.12 var(--disp);font-variant-numeric:tabular-nums}
  
@@ -566,7 +566,7 @@ index d42cb1f..81ee938 100644
 +    const cap = out ? 'crash' : bent > CFG.S_SKEW * tol && (quality === 'perfect' || quality === 'clean') ? 'sketchy' : bent > CFG.S_BENT * tol && quality === 'perfect' ? 'clean' : '';
 +    if (cap) quality = cap;
 +    if (out) note = 'Atterri fuori pista';
-+    else if (cap) note = cap === 'clean' ? 'Pulito, ma esci un po’ storto dal kicker' : 'Esci storto dal kicker e voli di lato';
++    else if (cap) note = cap === 'clean' ? 'Pulito, ma esci un po’ storto' : 'Esci storto e voli di lato';
 +    else if (quality === 'crash') {
        if (flip && errTilt > 38 * tol) note = under === 'corto' ? 'Flip non chiuso' : 'Flip troppo lungo';
        else if (errTilt > 60) note = 'Atterri capovolto o ancora inclinato';
@@ -1364,9 +1364,9 @@ index d42cb1f..81ee938 100644
 +  // seguono da fuori le due curve, in mezzo cominciano quando le corsie si sono già divise. Dal lato della M stanno più larghi e si fermano prima: la camera corre da quella parte
 +  const pennants = [], stake = (x, z, h, s, c, e = Math.sign(x) || (pennants.length % 2 ? 1 : -1)) => { const y = snowAt(x, z); POLES.push([x, z, h]); k.add(rod(.040, h + .2, 5), c, x, y + h / 2 - .1, z); pennants.push([x, y + h, z, s * e, c]); };
 +  // primi metri d'atterraggio della M: bandierine basse dal lato della camera. Posti misurati su atterraggi corti, lunghi e cadute: passano sempre sotto al rider, mai davanti
-+  for (let z = KNUCKLE + 1, i = 0; z < KNUCKLE + 20; z += 2.4, i++) stake(-13.2, z, .36, .34, i % 2 ? SUNY : '#3f8ff0');
++  for (let z = KNUCKLE + 1, i = 0; z < KNUCKLE + 14; z += 2.4, i++) stake(-13.2, z, .36, .34, i % 2 ? SUNY : '#3f8ff0');
 +  for (let z = 78.4, i = 0; z < TM.z0 - 4; z += z < 96 ? 3 : 4.5, i++) { const o = laneOut(z) + 2.7, c = i % 2 ? SUNY : '#3f8ff0'; stake(o, z, 1.0, .62, c); if (z < STAKES.M) stake(-o - mix(.5, 1.4, smooth(82, 104, z)) - 3 * smooth(104, 130, z), z, 1.0, .62, c); if (z > 99 && z < STAKES.mid) stake(0, z + 2, .85, .55, c); }
-+  for (let z = KNUCKLE + 6, i = 0; z < TM.zOut + 26; z += 5, i++) for (const [x, h] of [[EDGE - 1.6, 1.7], [1.6 - EDGE, 1.0]]) if (clear(x, baseY(z), baseY(z) + h, z, .6) && !(x > 0 && Math.abs(z - 270) < 9)) stake(x, z, h, h * .6, i % 2 ? SUNY : '#3f8ff0');   // solo dove il rider in volo non se li trova dietro; a sinistra c'è il varco verso la seggiovia
++  for (let z = KNUCKLE + 6, i = 0; z < TM.zOut + 26; z += 5, i++) for (const [x, h] of [[EDGE - 1.6, 1.7], [-EDGE - 1.6, 1.0]]) if (clear(x, baseY(z), baseY(z) + h, z, .6) && z > (x > 0 ? 279 : 254)) stake(x, z, h, h * .6, i % 2 ? SUNY : '#3f8ff0');   // solo dove il rider in volo non se li trova né dietro né davanti, anche se esce storto: a destra fuori dalla pista e solo in fondo, a sinistra dopo il varco verso la seggiovia
 +  const row = (x, a, b) => Array.from({ length: Math.round((b - a) / 3) + 1 }, (_, i) => [x, a + i * 3]); buildNets(k, [row(EDGE + 1.1, 116, 167), row(-20.6, 128, 152)]);
 +  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(10.1, TL.y0 + .12, TL.z1 + 5).addScaledVector(ax, t).toArray();
      k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }
@@ -2608,7 +2608,7 @@ index d42cb1f..81ee938 100644
  }
  const _r = V(), _u = V();
  // dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati
-@@ -2463,52 +3382,96 @@ function aimCamera(pitch) {                              // mette la camera in m
+@@ -2463,52 +3382,97 @@ function aimCamera(pitch) {                              // mette la camera in m
    cam.dir.set(cy * cp, -sp, sy * cp); _r.set(-sy, 0, cy); _u.set(cy * sp, cp, sy * sp);
    cam.pos.copy(cam.look).addScaledVector(cam.dir, -d).addScaledVector(_r, -cam.nx * cam.view * camera.aspect).addScaledVector(_u, -cam.ny * cam.view);
  }
@@ -2674,7 +2674,7 @@ index d42cb1f..81ee938 100644
 -      g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
 +      // in rincorsa il salto scelto sta poco a destra del rider, intero; i tre quarti arrivano quando il kicker è sotto
 +      const at = mix(mix(.80, wide ? .34 : .46, smooth(10, 24, dz)), wide ? .20 : still ? .24 : .32, smooth(24, 72, dz));   // il rider sta ben a sinistra: grande com'è, più al centro coprirebbe l'altro kicker o il cartello L
-+      g.nx = mix(g.nx, still ? (wide ? (line.id === 'L' ? -.22 : .02) : -.20) : wide ? -.27 : -.52, wide ? smooth(16, 34, dz) : smooth(18, 52, dz)); g.yaw = yawToPut(at, line.x - a.pos.x, dz, a.pos.y - T.yLip, still ? 1.05 : .95, 1.62) - side; g.view = mix(runView, lipView, wideOut); g.fov = mix(runFov, lipFov, wideOut); g.pitch = still ? .38 : mix(.27, .32, wideOut); if (!wide) g.ny = aim.run; w = mix(2.9, 2.3, smooth(10, 30, dz)); }
++      g.follow = still ? .5 : .8; g.nx = mix(g.nx, still ? (wide ? (line.id === 'L' ? -.22 : .02) : -.20) : wide ? -.27 : -.48, wide ? smooth(16, 34, dz) : smooth(18, 52, dz)); g.yaw = yawToPut(at, line.x - a.pos.x, dz, a.pos.y - T.yLip, still ? 1.05 : .95, 1.62) - side; g.view = mix(runView, lipView, wideOut); g.fov = mix(runFov, lipFov, wideOut); g.pitch = still ? .38 : mix(.27, .32, wideOut); if (!wide) g.ny = aim.run; w = mix(2.9, 2.3, smooth(10, 30, dz)); }
    } else if (air) {
      // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
      const left = a.tGround - .30, apex = still ? 0 : Math.exp(-((view.vy / 2.8) ** 2)), high = smooth(1.2, 2.2, view.airT + a.tGround), steepAt = a.land ? Math.atan(-slopeAt(a.land.z)) : .8;
@@ -2683,6 +2683,7 @@ index d42cb1f..81ee938 100644
 -  } else { g.yaw = still ? .28 : .20; g.pitch = .36; g.view *= .96; w = 3.4; }
 -  if (!wide) g.view = Math.min(g.view, started && !done ? aim.max : 99);
 +  } else { const off = still ? 0 : smooth(.30, 1.1, a.t); g.yaw = still ? .28 : mix(.20, .36, off); g.pitch = mix(.36, .27, off); g.view *= mix(.96, .72, off); g.fov += 9 * off; w = 3.4; }   // dopo il tocco si stringe e si abbassa: è lì che va più forte
++  if (stage.id === 'back' || started && a.phase !== 'ground' && !air) g.pitch += .30 * smooth(EDGE + .3, EDGE + 2, a.pos.x) * smooth(258, 246, a.pos.z);   // chi è uscito di pista a sinistra sta oltre il ciglio, dove la neve scende: la camera si alza o ne vedrebbe solo il busto
 +  if (!wide) g.view = Math.min(g.view, started ? aim.max : 99);
 +  // lo slancio: l'obiettivo si spalanca di colpo e la camera si butta giù dietro al rider, poi si calma mentre lui prende velocità
 +  const shot = still || a.phase !== 'ground' ? 0 : stage.id === 'push' ? stage.u - pushPlan().T1 : started ? st.t + pushPlan().T2 : 0, burst = cam.burst = shot <= 0 ? 0 : smooth(0, .22, shot) * smooth(2.1, .8, shot);
@@ -2729,7 +2730,7 @@ index d42cb1f..81ee938 100644
    const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
    inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
  }
-@@ -2523,38 +3486,38 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
+@@ -2523,38 +3487,38 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
  const BAR_HALF = PX_FULL + 22;
  bar.style.width = (BAR_HALF * 2) + 'px';
  let L = null;
@@ -2790,7 +2791,7 @@ index d42cb1f..81ee938 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,10 +3525,10 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,10 +3526,10 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -2803,7 +2804,7 @@ index d42cb1f..81ee938 100644
  const stick = $('stick'), sKnob = $('stickKnob');
  let stickPointer = null;
  function setAxis(v) {
-@@ -2583,7 +3546,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
+@@ -2583,7 +3547,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
  const simInput = {};
@@ -2813,7 +2814,7 @@ index d42cb1f..81ee938 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2593,6 +3557,18 @@ function applyGrab() {
+@@ -2593,6 +3558,18 @@ function applyGrab() {
    if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
    else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
  }
@@ -2832,7 +2833,7 @@ index d42cb1f..81ee938 100644
  function holdBtn(el, on, off) {
    el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
    const up = () => { el.classList.remove('on'); off(); };
-@@ -2601,13 +3577,37 @@ function holdBtn(el, on, off) {
+@@ -2601,13 +3578,37 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -2874,7 +2875,7 @@ index d42cb1f..81ee938 100644
  let kbBar = 0, kbUsed = false, kbCentre = 0;
  function keyboard(dt) {
    const ky = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
-@@ -2615,7 +3615,8 @@ function keyboard(dt) {
+@@ -2615,7 +3616,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -2884,7 +2885,7 @@ index d42cb1f..81ee938 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2640,7 +3641,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
+@@ -2640,7 +3642,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
  })();
  
  /* ==================== INTERFACCIA ==================== */
@@ -2893,7 +2894,7 @@ index d42cb1f..81ee938 100644
  const QUAL = { perfect: ['Perfetto', 'q-perfect'], clean: ['Pulito', 'q-clean'], sketchy: ['Sporco', 'q-sketchy'], crash: ['Caduta', 'q-crash'] };
  const GRIP_AT = { Nose: [0, -26], Tail: [0, 26], Mute: [8, -15], Indy: [8, 2] };   // punto tenuto sulla tavola della bussola, in px: punta in alto, lato punte dei piedi a destra
  const compass = $('compass'), cBoard = $('cBoard'), cHand = $('cHand'), cTxt = $('cTxt'), barDeg = $('barDeg'), axisLbl = $('axisLbl');
-@@ -2650,10 +3651,10 @@ const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
+@@ -2650,10 +3652,10 @@ const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
  // icone dei grab: la tavola vista dall'alto con il punto in cui va la mano
  for (const [id, cx, cy] of [['gNose', 38, 7.5], ['gMute', 24, 12], ['gIndy', 18, 12], ['gTail', 4, 7.5]]) $(id).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 42 15" aria-hidden="true"><path d="M21 3H7a4.5 4.5 0 0 0 0 9h14z" fill="#7434e0"/><path d="M21 3h14a4.5 4.5 0 0 1 0 9H21z" fill="#ffc81a"/><rect x="2.5" y="3" width="37" height="9" rx="4.5" fill="none" stroke="#14213a" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="3.2" fill="#e8452c" stroke="#14213a" stroke-width="1.6"/></svg>`);
  
@@ -2907,13 +2908,13 @@ index d42cb1f..81ee938 100644
    const chip = $('rQual'); chip.textContent = label; chip.className = cls;
    $('rNote').textContent = r.note;
    $('rTip').textContent = r.tip || ''; $('rTip').hidden = !r.tip;
-@@ -2664,61 +3665,95 @@ function showResult(r) {
+@@ -2664,61 +3666,95 @@ function showResult(r) {
    // un solo numero d'errore: quello della tavola. La rotazione si conta attorno all'asse del trick, quindi nei cork la differenza in gradi non è la stessa
    const want = Math.round(r.realDeg - r.offDeg), tilted = Math.abs(Math.abs(r.offDeg) - offY) > 8;
    $('rDiagTxt').innerHTML = `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${tipped ? ` e inclinata di <b>${lean}°</b>` : swt ? ' (in switch)' : ''}.` + (r.realDeg ? `<br>Hai girato <b>${Math.round(r.realDeg)}°</b>${tilted ? ' attorno all’asse inclinato' : ''}${Math.abs(r.offDeg) <= 8 ? '' : `, ${r.offDeg > 0 ? 'più' : 'meno'} ${want ? 'dei' : 'degli'} ${want}° che servivano`}.` : '');
 -  const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessun pop (barra tenuta oltre il labbro)' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
 +  const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessuno: barra oltre il labbro' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
-+  const K = r.curve, curve = K && { ok: 'Giusta', none: 'Assente, giri meno', early: `Presto di ${secs(K.early)}`, late: `Tardi di ${secs(K.early)}` }[K.kind] + (r.bent >= 1 ? `, storto di ${Math.round(r.bent)}°` : K.kind === 'ok' ? ', esci dritto' : '');
++  const K = r.curve, curve = K && { ok: 'Giusta', none: 'Assente, giri meno', early: `Presto ${secs(K.early)}`, late: `Tardi ${secs(K.early)}` }[K.kind] + (r.bent >= 1 ? `, storto ${Math.round(r.bent)}°` : K.kind === 'ok' ? ', esci dritto' : '');
    const where = r.dKnuckle >= 0 ? `${r.dKnuckle.toFixed(1)} m dopo il knuckle` : `${(-r.dKnuckle).toFixed(1)} m prima del knuckle`;
 -  const rows = [                                         // tre voci corte per riga, due se il testo è lungo
 -    ['Linea', line.id],
@@ -2924,7 +2925,7 @@ index d42cb1f..81ee938 100644
      ['Rotazione reale', r.realDeg ? fmtDeg(r.realDeg) : '–'],
      ['Inversioni', String(r.inv)],
 -    ['Tempo in aria', `${r.airT.toFixed(2)} s`],
-+    ...(curve ? [['Curva prima del salto', curve, 2]] : []),
++    ...(curve ? [['Curva prima del salto', curve, 'all']] : []),
      ['Grab', r.grab ? `${r.grab}, ${r.grabTime.toFixed(1)} s` : 'Nessuno', 1],
      ['Pop', pop, 1],
      ['Atterraggio', where, 1],
@@ -2932,8 +2933,10 @@ index d42cb1f..81ee938 100644
 +    ['Impatto', `Come cadere da ${r.efh.toFixed(1)} m`, 1],
 +    ['Tempo in aria', `${r.airT.toFixed(2)} s`],
      ['Stacco', `${r.takeoffKmh.toFixed(0)} km/h`],
-     ['Errore tavola', `${r.errYaw.toFixed(0)}°`],
-     ['Inclinazione', `${r.errTilt.toFixed(0)}°`],
+-    ['Errore tavola', `${r.errYaw.toFixed(0)}°`],
+-    ['Inclinazione', `${r.errTilt.toFixed(0)}°`],
++    ['Errore tavola', `${r.errYaw.toFixed(0)}°`, curve && 'dup'],
++    ['Inclinazione', `${r.errTilt.toFixed(0)}°`, curve && 'dup'],   // sugli schermi bassi lasciano il posto alla curva: l'errore è già scritto accanto alla bussola
    ];
 -  $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 -  $('result').hidden = false; document.body.classList.add('done'); $('result').querySelector('.scroll').scrollTop = 0;
@@ -2953,7 +2956,7 @@ index d42cb1f..81ee938 100644
 -$('howBtn').addEventListener('click', () => { $('intro').hidden = false; });
 -$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; started = false; });
 -$('intro').addEventListener('click', (e) => { if (e.target === $('intro') && !$('title').hidden) $('intro').hidden = true; });
-+  $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ` class="${long > 1 ? 'all' : 'long'}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
++  $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ` class="${long === 1 ? 'long' : long}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 +  $('result').hidden = false; fitCard(); $('result').hidden = true;
 +}
 +function showResult() { const R = $('result'); R.classList.remove('out'); R.hidden = false; R.querySelector('.scroll').scrollTop = 0; fitCard(); }
@@ -3037,7 +3040,7 @@ index d42cb1f..81ee938 100644
    const ground = st.phase === 'ground', air = st.phase === 'air';
    if (ground) {
      put(barDeg, input.barHeld ? (pct >= 10 ? `${input.barOff < 0 ? '← ' : ''}${pct}%${input.barOff > 0 ? ' →' : ''}` : 'Ollie') : '');
-@@ -2739,7 +3774,7 @@ function hud(dt) {
+@@ -2739,7 +3775,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -3046,7 +3049,7 @@ index d42cb1f..81ee938 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2748,11 +3783,11 @@ function hud(dt) {
+@@ -2748,11 +3784,11 @@ function hud(dt) {
      if (open && buzzed !== st) { buzzed = st; vibrate(20); }
      const sp = st.spin, live = sp.mode === 'spin' ? fmtDeg(Math.abs(sp.phi)) : sp.mode === 'flip' ? fmtDeg(Math.abs(sp.theta)) : '';
      put($('trick'), assist.indicators ? `${live}${st.inv ? ' · ' + st.inv + ' inv.' : ''}${st.curGrab ? ' · ' + st.curGrab : ''}` : (st.curGrab || ''));
@@ -3060,7 +3063,7 @@ index d42cb1f..81ee938 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3802,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3803,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -3069,7 +3072,7 @@ index d42cb1f..81ee938 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2776,28 +3811,29 @@ function resize() {
+@@ -2776,28 +3812,29 @@ function resize() {
    const w = window.innerWidth, h = window.innerHeight;
    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
    puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
@@ -3110,7 +3113,7 @@ index d42cb1f..81ee938 100644
    hud(real);
    renderer.render(scene, camera);
    requestAnimationFrame(frame);
-@@ -2807,7 +3843,7 @@ function frame(now) {
+@@ -2807,7 +3844,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -3119,7 +3122,7 @@ index d42cb1f..81ee938 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3851,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3852,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;

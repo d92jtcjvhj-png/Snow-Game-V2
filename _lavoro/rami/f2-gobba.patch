@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..f7d6d0f 100644
+index d42cb1f..d01d2c2 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -792,7 +792,7 @@ index d42cb1f..f7d6d0f 100644
 -  k.add(rod(.07, 4.6, 6), NAVY, 20.2, TL.y0 + 2.2, TL.zLip - 1); flags.L.push([20.2, TL.y0 + 4.1, TL.zLip - 1, '#ff8a1f', 2.6]);
 -  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(19.6, TL.y0 + .12, TL.zLip - 4.5).addScaledVector(ax, t).toArray();
 +    const T = l.PHYS.T, id = l.id, e = Math.sign(l.x), out = l.x + e * KICK_W[id], sx = e * 15, sz = T.z1 + 4; signKit(k, id, 1.45, 3.5, sx, heightAt(sx, sz), sz);
-+    for (const [dx, dz, h, a, b] of [[1.2, .8, 3.9 + T.lipH * .42, LINE_COL[id], WHITE], [2.6, 1.9, 3.1 + T.lipH * .34, WHITE, LINE_COL[id]]]) { const x = out + e * (dx + (id === 'M' ? 2.4 : .4)), z = T.zLip + dz, y = heightAt(x, z); k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
++    for (const [dx, dz, h, a, b] of [[1.2, .8, 3.0 + T.lipH * .5, LINE_COL[id], WHITE], [2.6, 1.9, 2.3 + T.lipH * .42, WHITE, LINE_COL[id]]]) { const x = out + e * (dx + (id === 'M' ? 2.4 : .4)), z = T.zLip + dz, y = heightAt(x, z); k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
 +  }
 +  // bandierine basse lungo i bordi della rincorsa, reti arancioni, pala piantata nella neve
 +  const flags = [], flag = (x, z, h, s, c, y = heightAt(x, z)) => { k.add(rod(.045, h, 6), WHITE, x, y + h / 2 - .1, z); flags.push([x, y + h - .1 - .22 * s, z, c, s]); };

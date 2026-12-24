@@ -1,0 +1,5 @@
+// viste libere: node vista.cjs prefisso WxH "x,y,z>x,y,z@fov" ...   (y relativa alla neve se preceduta da +)
+const {game}=require('./avvio.cjs');(async()=>{const [pre,vp,...V]=process.argv.slice(2),[w,h]=vp.split('x').map(Number);const g=await game({touch:false,vp:{width:w,height:h},dsf:1});await g.tick(20);
+ await g.pg.evaluate(()=>{document.querySelectorAll('body>*').forEach(e=>{if(e.tagName!=='CANVAS'&&!e.querySelector?.('canvas'))e.style.visibility='hidden'})});
+ let i=0;for(const v of V){const [a,b]=v.split('@')[0].split('>').map(q=>q.split(','));const f=+v.split('@')[1]||50;await g.pg.evaluate(([a,b,f])=>{const L=window.__lab,c=L.camera,Y=(q)=>q[1][0]==='+'?L.heightAt(+q[0],+q[2])+ +q[1].slice(1):+q[1];c.position.set(+a[0],Y(a),+a[2]);c.clearViewOffset();c.fov=f;c.up.set(0,1,0);c.lookAt(+b[0],Y(b),+b[2]);c.updateProjectionMatrix();c.updateMatrixWorld()},[a,b,f]);await g.shot(`${pre}_${++i}.png`)}
+ console.log((await g.info()).join(' '),g.logs.filter(l=>!/GL Driver|GPU stall/.test(l)));await g.br.close()})();

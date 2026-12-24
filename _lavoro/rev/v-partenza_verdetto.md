@@ -1,3 +1,10 @@
+# Quarto giro, out/capo/fase2d.html: DA RIFARE per la sola guida aperta dalla scheda
+1. Ciglio: RISOLTO. "mai" su M e L a 375x667, 390x664, 360x640, 412x700; camera identica a fase2b a 390x844, 768x1024, 1280x800 (vp4_cam.cjs).
+2. Icone sulla scheda: RISOLTO, nessuna sovrapposizione in 18 casi (vp4_scheda.cjs). A 360x640 con caduta le icone si nascondono.
+   Guida dalla scheda: DA CORREGGERE. "Riparti", Invio e Spazio buttano via il risultato; Esc non fa nulla. Cura provata: guida.html, guida.diff, vp4_guida.cjs.
+3. Giro completo: A POSTO a 390, 375, 1280, tre Riprova alternando, console pulita, al massimo 39 chiamate e 242.611 triangoli (vp4_giro.cjs).
+
+---
 # Terzo giro, out/capo/fase2b.html: DA RIFARE per una sola riga di camera
 1. Pulsanti con un dito già giù: RISOLTO. vp3_dita.cjs (390x844 e 375x667), vp3_mouse.cjs (1280), tasti_pulsanti.cjs.
 2. Ciglio alla partenza: DA CORREGGERE. A 375x667 la tavola è coperta del tutto o quasi per 0,50 s (z 81,0-83,9) su M e L, 0,60 s a 360x640, 0,52 s a 390x664, 0,33 s a 412x700; un cavalletto passa davanti alle gambe. A 390x844 e 768x1024 mai.

@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..44563ea 100644
+index d42cb1f..aa71d0f 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -1858,7 +1858,7 @@ index d42cb1f..44563ea 100644
  function holdBtn(el, on, off) {
    el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
    const up = () => { el.classList.remove('on'); off(); };
-@@ -2601,11 +3038,23 @@ function holdBtn(el, on, off) {
+@@ -2601,11 +3038,24 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -1873,6 +1873,7 @@ index d42cb1f..44563ea 100644
 +  if (go && !free && on.matches('.ib,.cta')) return;     // col fuoco su Impostazioni, ? o un pulsante della guida, Invio e Spazio premono quello
 +  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 +  if (e.repeat) return;                                  // un tasto tenuto giù conta una volta sola: chi conferma con Spazio non si ritrova a caricare
++  if (st.phase === 'done' && shown && !$('intro').hidden) { if (go || e.code === 'Escape') { e.preventDefault(); play(); } return; }   // guida aperta dalla scheda: si torna alla scheda
 +  if (st.phase === 'done' && shown) { if (e.code === 'KeyR' || go && free) { e.preventDefault(); retry(); } return; }   // sulla scheda: R, Invio o Spazio = Riprova
 +  if (go && free && $('intro').hidden) {
 +    if (stage.id === 'title') { e.preventDefault(); if (!$('start').disabled) play(); return; }
@@ -1885,7 +1886,7 @@ index d42cb1f..44563ea 100644
  });
  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
  let kbBar = 0, kbUsed = false, kbCentre = 0;
-@@ -2615,7 +3064,8 @@ function keyboard(dt) {
+@@ -2615,7 +3065,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -1895,7 +1896,7 @@ index d42cb1f..44563ea 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2683,33 +3133,60 @@ function showResult(r) {
+@@ -2683,33 +3134,60 @@ function showResult(r) {
    ];
    $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
    $('result').hidden = false; document.body.classList.add('done'); $('result').querySelector('.scroll').scrollTop = 0;
@@ -1930,15 +1931,15 @@ index d42cb1f..44563ea 100644
 +}
 +function retry() { $('intro').hidden = true; wipe(); toGate(); document.activeElement?.blur?.(); }
 +function play() {
-+  $('intro').hidden = true; if (stage.id !== 'title') { paused = false; if (stage.id === 'run') retry(); return; }   // guida aperta a metà gioco: la scena riprende, una discesa riparte dai cavalletti
++  $('intro').hidden = true; if (stage.id !== 'title') { paused = false; if (stage.id === 'run' && st.phase !== 'done') retry(); return; }   // guida aperta a metà gioco: la scena riprende, una discesa riparte dai cavalletti
 +  $('title').hidden = true; document.body.classList.remove('menu'); document.activeElement?.blur?.();
 +  if (calm()) { wipe(); toGate(); return; }
 +  fired.clear(); prints.n = 0; stamps.count = 0; Object.assign(stage, { id: 'scene', t: 0, from: stage.clock, rate: 1, fast: false, choice: null, r: 0, rv: 0 });
 +}
 +onPress($('retry'), retry); onPress($('start'), play); onPress($('start2'), play);
 +onPress($('howBtn'), () => { $('intro').hidden = false; });
-+onPress($('helpBtn'), () => { $('intro').hidden = false; paused = stage.id !== 'title'; $('start2').textContent = stage.id === 'title' ? 'Gioca' : stage.id === 'run' ? 'Riparti' : 'Riprendi'; });
-+const leaveIntro = () => { if (!$('title').hidden) $('intro').hidden = true; };
++onPress($('helpBtn'), () => { $('intro').hidden = false; paused = stage.id !== 'title'; $('start2').textContent = stage.id === 'title' ? 'Gioca' : stage.id !== 'run' ? 'Riprendi' : st.phase === 'done' ? 'Torna al risultato' : 'Riparti'; });
++const leaveIntro = () => { if (!$('title').hidden) $('intro').hidden = true; else if (st.phase === 'done') play(); };
 +onTap($('intro'), leaveIntro, true); $('intro').addEventListener('click', (e) => { if (e.target === $('intro')) leaveIntro(); });
  const setPanel = $('settings');
 -$('setBtn').addEventListener('click', () => { setPanel.hidden = !setPanel.hidden; });
@@ -1975,7 +1976,7 @@ index d42cb1f..44563ea 100644
  }
  
  let shownAir = null, toastT = 0, buzzed = null;
-@@ -2739,7 +3216,7 @@ function hud(dt) {
+@@ -2739,7 +3217,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -1984,7 +1985,7 @@ index d42cb1f..44563ea 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2752,7 +3229,7 @@ function hud(dt) {
+@@ -2752,7 +3230,7 @@ function hud(dt) {
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto; il pallino rosso è la mano sulla tavola
@@ -1993,7 +1994,7 @@ index d42cb1f..44563ea 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3244,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3245,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -2002,7 +2003,7 @@ index d42cb1f..44563ea 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2776,26 +3253,26 @@ function resize() {
+@@ -2776,26 +3254,26 @@ function resize() {
    const w = window.innerWidth, h = window.innerHeight;
    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
    puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
@@ -2035,7 +2036,7 @@ index d42cb1f..44563ea 100644
    placeCamera(real);
    streaks.update(anim.pos, anim.vel, dt);
    hud(real);
-@@ -2807,7 +3284,7 @@ function frame(now) {
+@@ -2807,7 +3285,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -2044,7 +2045,7 @@ index d42cb1f..44563ea 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3292,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3293,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;

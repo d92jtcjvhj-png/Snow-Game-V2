@@ -1,3 +1,11 @@
+# Terzo giro, out/capo/fase2b.html: DA RIFARE per una sola riga di camera
+1. Pulsanti con un dito già giù: RISOLTO. vp3_dita.cjs (390x844 e 375x667), vp3_mouse.cjs (1280), tasti_pulsanti.cjs.
+2. Ciglio alla partenza: DA CORREGGERE. A 375x667 la tavola è coperta del tutto o quasi per 0,50 s (z 81,0-83,9) su M e L, 0,60 s a 360x640, 0,52 s a 390x664, 0,33 s a 412x700; un cavalletto passa davanti alle gambe. A 390x844 e 768x1024 mai.
+   - Riprodurre: `node vp3_ciglio.cjs /percorso/index.html L 375 667`. A posto quando dice "mai" in tutte le voci.
+   - Cura provata: ciglio.html, ciglio.diff, immagini ciglio.png (righe 1 e 3 prima, 2 e 4 dopo).
+3. Già presente prima di questa fase, non bloccante: sulla scheda finale ingranaggio e "?" si vedono ma non rispondono, #result li copre (vp3_scheda.cjs).
+
+---
 # Secondo giro, out/capo/partenza2.html (f7fb1eb): APPROVATO
 1. Kicker scelto: RISOLTO. Centro 54-66 % da z 105 a 175 (M e L, 375/390/768/1280). Giro camera negli ultimi 15 m: massimo 22 gradi/s sul telefono, 18 a 768, 16 a 1280; nel volo sono 17-21. Immagini q390.png, q1280.png.
 2. Cartelli: RISOLTO. Affondano in 0,55 s, scala costante, non tornano fino a Riprova (k390.png, k1280.png, vp2_cartelli.cjs).

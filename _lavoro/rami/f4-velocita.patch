@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..3e15be3 100644
+index d42cb1f..93b1fd7 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -523,10 +523,10 @@ index d42cb1f..3e15be3 100644
 +      float cover(float d, float w, float L){ return max(0., min(d + w * .5, L) - max(d - w * .5, -L)) / w; }
 +      vec2 marks(vec2 p, vec2 cell, float seed, float keep){               // x = lembo chiaro, y = ombra che ne esce verso chi guarda
 +        float c = floor(p.x / cell.x), q = p.y / cell.y + h2(vec2(c, seed)), i = floor(q), r = h2(vec2(c + seed, i)), k = h2(vec2(i, c + seed)), u = (fract(p.x / cell.x) - .5) * cell.x - (k - .5) * cell.x * .4;
-+        float hw = cell.x * (.13 + .14 * r * r + .03 * k), L = cell.y * (.05 + .05 * k) + uFlow * .72, w = fwidth(p.y), v = (fract(q) - mix(.38, .62, h2(vec2(i, c + 9.)))) * cell.y + (k - .5) * u;
++        float hw = cell.x * (.13 + .14 * r * r + .03 * k), L = cell.y * (.05 + .05 * k) + uFlow * .72, w = fwidth(p.y), fx = fwidth(p.x), fa = L * fx / hw, v = (fract(q) - mix(.38, .62, h2(vec2(i, c + 9.)))) * cell.y + (k - .5) * u;
 +        float n = (vn(p * vec2(9., 3.5) + seed) - .5) * .7, s = u - .02 - .02 * r, a = u / hw, b = s / hw, th = .05 + uFlow * .16; a = 1. - a * a + n; b = 1. - b * b + n;
-+        vec2 m = vec2(step(0., a) * cover(v, w, L * a), step(0., b) * cover(v + th, w, L * b));
-+        return vec2(m.x, m.y * (1. - m.x)) * step(h2(vec2(i + 2., c + seed)), keep) * (1. - smoothstep(cell.y * .25, cell.y * .5, w));
++        vec2 m = vec2(cover(v, w + fa * (2. * abs(u / hw) + 1.), L * max(a, 0.)), cover(v + th, w + fa * (2. * abs(s / hw) + 1.), L * max(b, 0.)));   // il filtro si allarga dove il bordo corre lungo la discesa
++        return vec2(m.x, m.y * (1. - m.x)) * step(h2(vec2(i + 2., c + seed)), keep) * (1. - smoothstep(cell.y * .25, cell.y * .5, w)) * (1. - smoothstep(cell.x * .08, cell.x * .24, fx));
 +      }
 +      vec3 relief(vec3 col, vec2 m, float k, float dark){ return mix(mix(col, mix(tint, shade, dark), m.y * k), vec3(1.), m.x * k); }
 +      vec2 seams(vec2 p){                                // giunte di traverso, dove il battipista ha alzato la fresa: ogni 5-6 metri, storte e interrotte
@@ -680,7 +680,7 @@ index d42cb1f..3e15be3 100644
 +          float pt = vn(vW.xz * vec2(.30, .66) + 3.) * .7 + vn(vW.xz * vec2(1.1, 1.7) + 11.) * .3, pw2 = fwidth(pt) + .01, seen = on * (1. - smoothstep(70., 130., dist));
 +          col = mix(col, soft, seen * smoothstep(.56 - pw2, .56 + pw2, pt) * .85); col = mix(col, tint, seen * smoothstep(.68 - pw2, .68 + pw2, pt) * .5);
 +          float slow = 1. - smoothstep(98., 116., vW.z), calmer = mix(1., .35, smoothstep(${(TM.z0 - 18).toFixed(1)}, ${(TM.z0 - 4).toFixed(1)}, vW.z) * step(d, 0.)), under = mix(.7, 1., smoothstep(2., 6., dist)) * (1. - .75 * smoothstep(16., 40., dist) * step(d, 0.));   // meno segni davanti ai kicker, più tenui sotto la camera e lontano
-+          col = relief(col, seams(vW.xz), on * .8 * smoothstep(.6, 1.6, abs(d)), .45);
++          col = relief(col, seams(vW.xz), on * smoothstep(.6, 1.6, abs(d)), .45);
 +          float dark = mix(.45, .85, smoothstep(1., 3., d));
 +          col = relief(col, marks(vW.xz, vec2(1.0, 1.7), 3., .9 * calmer), on * under, dark); col = relief(col, marks(vW.xz, vec2(.7, .9), 17., .6), on * slow * under, .45);
 +          col = relief(col, marks(vW.xz, vec2(1.4, 2.3), 29., .95), on * smoothstep(1., 3., d), dark);                   // sull'atterraggio la camera è lontana: qui servono anche più grandi
@@ -1083,10 +1083,10 @@ index d42cb1f..3e15be3 100644
 +  // paletti bassi con la bandierina, gialli e azzurri: aprono la via dallo scivolo ai kicker e poi accompagnano l'atterraggio. Sono la cosa più vicina che passa accanto al rider, a tre o quattro metri:
 +  // seguono da fuori le due curve, in mezzo cominciano quando le corsie si sono già divise. Dal lato della M stanno più larghi e si fermano prima: la camera corre da quella parte
 +  const pennants = [], stake = (x, z, h, s, c, e = Math.sign(x) || (pennants.length % 2 ? 1 : -1)) => { const y = snowAt(x, z); k.add(rod(.040, h + .2, 5), c, x, y + h / 2 - .1, z); pennants.push([x, y + h, z, s * e, c]); };
-+  for (let z = 78.4, i = 0; z < TM.z0 - 4; z += z < 96 ? 3 : 4.5, i++) { const o = laneOut(z) + 2.7, c = i % 2 ? SUNY : '#3f8ff0'; stake(o, z, 1.0, .62, c); if (z < STAKES.M) stake(-o - mix(.5, 1.4, smooth(82, 104, z)) - 3 * smooth(104, 130, z), z, 1.0, .62, c); if (z > 99 && z < STAKES.mid) stake(0, z + 2, .85, .55, c); }
-+  for (let z = KNUCKLE + 6, i = 0; z < TM.zOut + 26; z += 5, i++) for (const [x, h] of [[EDGE - 1.6, 1.7], [1.6 - EDGE, 1.0]]) if (clear(x, baseY(z), baseY(z) + h, z, .6)) stake(x, z, h, h * .6, i % 2 ? SUNY : '#3f8ff0');   // solo dove il rider in volo non se li trova dietro
 +  // primi metri d'atterraggio della M: bandierine basse dal lato della camera. Posti misurati su atterraggi corti, lunghi e cadute: passano sempre sotto al rider, mai davanti
 +  for (let z = KNUCKLE + 1, i = 0; z < KNUCKLE + 20; z += 2.4, i++) stake(-13.2, z, .36, .34, i % 2 ? SUNY : '#3f8ff0');
++  for (let z = 78.4, i = 0; z < TM.z0 - 4; z += z < 96 ? 3 : 4.5, i++) { const o = laneOut(z) + 2.7, c = i % 2 ? SUNY : '#3f8ff0'; stake(o, z, 1.0, .62, c); if (z < STAKES.M) stake(-o - mix(.5, 1.4, smooth(82, 104, z)) - 3 * smooth(104, 130, z), z, 1.0, .62, c); if (z > 99 && z < STAKES.mid) stake(0, z + 2, .85, .55, c); }
++  for (let z = KNUCKLE + 6, i = 0; z < TM.zOut + 26; z += 5, i++) for (const [x, h] of [[EDGE - 1.6, 1.7], [1.6 - EDGE, 1.0]]) if (clear(x, baseY(z), baseY(z) + h, z, .6)) stake(x, z, h, h * .6, i % 2 ? SUNY : '#3f8ff0');   // solo dove il rider in volo non se li trova dietro
 +  buildNets(k, [[EDGE + 1.1, 116, 167], [-20.6, 128, 152]]);
 +  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(10.1, TL.y0 + .12, TL.z1 + 5).addScaledVector(ax, t).toArray();
      k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }

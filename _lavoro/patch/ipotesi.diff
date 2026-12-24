@@ -1,0 +1,4 @@
+749c749
+<       if ((on && dir !== c.dir) || st.phase !== 'ground' || !(held || st.pending) || c.lost > 0.25) { st.sr += x; st.srV += v; x = v = 0; c = st.curve = null; }
+---
+>       if ((on && dir !== c.dir) || st.phase !== 'ground' || (!(held || st.pending) && st.z < T.zLip) || c.lost > 0.25) { st.sr += x - v * dt; st.srV += v; x = v = 0; c = st.curve = null; }

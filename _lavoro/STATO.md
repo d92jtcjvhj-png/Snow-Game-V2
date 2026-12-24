@@ -29,3 +29,5 @@ NOTA: le immagini NON sono arrivate (solo testo). Risposte alle domande qui sott
   6. Lati: L a sinistra, M a destra guardando a valle (come adesso), camera in volo dal lato destro come adesso.
   7. Kicker vicini (solco stretto), stessa gobba, un solo atterraggio largo. L più alto e tavolo più lungo, M più basso e tavolo più corto, come adesso. Tutti i 655 trick restano chiudibili.
   8. Nessuna lettera su kicker/fianchi/vele. Cartelli tondi su palo: M rosso, L nero, lettera bianca, di fianco ai salti e alla partenza; stessi colori per pulsanti e targhetta della linea.
+
+Ripresa delle 04:47 UTC del 24/12: riavviati i tre correttori (camera in volo -> lavoro/f2-camera sopra f2-partenza; ritocchi gobba -> lavoro/f2-gobba; pulsanti con dito giù -> lavoro/f2-partenza). Poi: unire i tre, verifica finale con agenti diversi, fogli dei 655 sul gioco completo, artifact.

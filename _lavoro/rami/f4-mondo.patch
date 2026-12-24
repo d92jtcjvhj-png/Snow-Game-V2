@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..76d4c82 100644
+index d42cb1f..d5b1b98 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -39,7 +39,7 @@ index d42cb1f..76d4c82 100644
 -.lb:active{transform:translateY(3px)}
 -#lines.off .lb{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-40px);transition:transform .28s ease-in,opacity .24s,visibility 0s .28s}
 -#lines.off #lineM{transform:translateX(40px)}
-+/* scelta della linea ai cavalletti: due pulsanti freccia, L nero a sinistra e M rosso a destra come i cartelli */
++/* scelta della linea ai cavalletti: due pulsanti freccia, L nero a sinistra e M rosso a destra come i cartelli accanto ai kicker */
 +#lines{position:fixed;z-index:4;left:calc(14px + var(--sl));right:calc(14px + var(--sr));bottom:calc(34px + var(--sb));display:flex;justify-content:space-between;gap:14px;max-width:560px;margin:0 auto;pointer-events:none}
 +.lb{position:relative;flex:1 1 0;max-width:230px;height:92px;pointer-events:auto;touch-action:none;color:#fff;--c:var(--ll);transition:transform .3s cubic-bezier(.2,.9,.3,1),opacity .2s,visibility 0s}
 +#lineM{--c:var(--lm)}
@@ -129,7 +129,7 @@ index d42cb1f..76d4c82 100644
      <p class="sub">Due linee, un salto, risultato dettagliato.</p>
      <ul>
 -      <li><b>Linea</b>: nei primi metri tocca un cartello, <b>M</b> classica o <b>L</b> più grande. Il rider si allinea da solo.</li>
-+      <li><b>Partenza</b>: quando il rider butta la tavola scegli il salto, <b>L</b> a sinistra (più grande) o <b>M</b> a destra (più piccolo): tocca la freccia o il cartello tondo. Finisce di allacciarsi, si dà lo slancio e si allinea da solo; da lì non si cambia più. Un tocco altrove accelera la scena.</li>
++      <li><b>Partenza</b>: quando il rider butta la tavola scegli il salto, <b>L</b> a sinistra (più grande) o <b>M</b> a destra (più piccolo): tocca la freccia. Finisce di allacciarsi, si dà lo slancio e si allinea da solo; da lì non si cambia più. Un tocco altrove accelera la scena.</li>
        <li><b>Discesa</b>: il rider scende da solo. Tieni <b>Freno</b> (a destra) per rallentare: più veloce = salto più lungo.</li>
        <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. La curva prima del salto la fa il rider da solo.</li>
        <li><b>Levetta destra</b>: impostala quando vuoi, resta dove la lasci. Con la carica: su = cork, giù = misty o rodeo. Senza: su = frontflip, giù = backflip. Al centro = salto in asse.</li>
@@ -353,7 +353,24 @@ index d42cb1f..76d4c82 100644
  if (typeof module !== 'undefined') module.exports = LINES;
  </script>
  <script>
-@@ -1106,7 +1125,7 @@ const SIDE = [1, -1];
+@@ -1047,9 +1066,15 @@ function inkMaterial(width = 1, color = INK) {
+   m.onBeforeCompile = (s) => {
+     s.uniforms.inkScale = inkScale; s.uniforms.inkWidth = { value: width };
+     s.vertexShader = 'uniform float inkScale,inkWidth;\n#ifdef INK_SN\nattribute vec3 sn;\n#endif\n#ifdef INK_BACK\nattribute float back;\n#endif\n' + s.vertexShader.replace('#include <project_vertex>', `
+-      vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.);
++      vec4 mvPosition = vec4(transformed, 1.);
++      #ifdef USE_INSTANCING
++        mvPosition = instanceMatrix * mvPosition;
++      #endif
++      mvPosition = modelViewMatrix * mvPosition;
+       #if defined(USE_SKINNING)
+         vec3 nn = -normalize(transformedNormal);   // con BackSide three.js la passa già rovesciata
++      #elif defined(INK_SN) && defined(USE_INSTANCING)
++        vec3 nn = normalize(normalMatrix * mat3(instanceMatrix) * sn);
+       #elif defined(INK_SN)
+         vec3 nn = normalize(normalMatrix * sn);
+       #else
+@@ -1106,7 +1131,7 @@ const SIDE = [1, -1];
  
  const BONE = { board: 0, pelvis: 1, spine: 2, chest: 3, neck: 4, head: 5 };
  const LIMB = (i) => ({ hipM: 6 + i * 9, thigh: 7 + i * 9, kneeM: 8 + i * 9, shin: 9 + i * 9, shM: 10 + i * 9, uarm: 11 + i * 9, elbM: 12 + i * 9, farm: 13 + i * 9, hand: 14 + i * 9, fing: 24 + i * 3, tip: 25 + i * 3, thumb: 26 + i * 3 });
@@ -362,7 +379,7 @@ index d42cb1f..76d4c82 100644
  
  const basis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (dir, hinge, out) => { Y.copy(dir).normalize(); Z.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize(); X.crossVectors(Y, Z); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
  const lookBasis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (f, up, out) => { X.copy(f).normalize().negate(); Z.crossVectors(X, up).normalize(); Y.crossVectors(Z, X); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
-@@ -1149,7 +1168,7 @@ class Rig {
+@@ -1149,7 +1174,7 @@ class Rig {
      for (let k = 0; k < 9; k++) {
        this.torso(p); let far = 0;
        for (const i of [0, 1]) {
@@ -371,7 +388,7 @@ index d42cb1f..76d4c82 100644
          if (!(pull[i] > 0)) continue;
          const d = p.wrist[i].clone().sub(this.sh[i]), ex = (d.length() - arm * 1.04) * pull[i]; if (ex <= .002) continue;
          d.normalize(); far = ex; p.hx += d.x * ex * .35; p.hy = Math.max(.44, p.hy + d.y * ex * .45); p.hz += d.z * ex * .5; p.side = clamp(p.side + d.z * ex * 1.1, -1.25, 1.25); p.fwd = clamp(p.fwd - d.x * ex * 1.1 + ex * .25, -.4, 1.45);
-@@ -1166,11 +1185,12 @@ class Rig {
+@@ -1166,11 +1191,12 @@ class Rig {
      this.head.set(-.035, .175, 0).applyQuaternion(q[4]).add(this.neck);
      pos[1].copy(this.hip); pos[2].copy(this.hip).lerp(this.chest, .5); pos[3].copy(this.chest); pos[4].copy(this.neck); pos[5].copy(this.head);
      for (const i of [0, 1]) {
@@ -388,7 +405,7 @@ index d42cb1f..76d4c82 100644
        // mano: bersaglio nel riferimento del petto (avanti, fuori, su) oppure polso già calcolato sulla tavola
        const h = p.hand[i], e = p.pole[i], g = p.grab[i], c = p.curl[i];
        const target = V(-h[0], h[2], s * h[1]).applyQuaternion(q[3]).add(this.sh[i]);
-@@ -1215,6 +1235,17 @@ const POSES = {
+@@ -1215,6 +1241,17 @@ const POSES = {
    stoked: pose({ hx: .10, hy: .92, pYaw: .2, fwd: .24, tw: .2, hand: [[.12, .20, .50], [.04, .36, -.30]], pole: [[-.3, .9, .2], [-.4, .5, -.6]] }),
    ball: pose({ hx: .24, hy: .60, fwd: 1.02, hand: [[.36, .30, .10], [.30, .34, -.12]], pole: [[0, 1, 0], [0, 1, 0]], knee: [.7, .3] }),
    sit: pose({ hx: .62, hy: .33, fwd: .10, hand: [[-.38, .22, -.34], [-.38, .22, -.26]], pole: [[-.9, .4, .1], [-.9, .4, .1]], knee: [.55, .40] }),
@@ -406,7 +423,7 @@ index d42cb1f..76d4c82 100644
    // grab: la mano "by" stringe la lamina nel punto edge (dita verso dir, poi sotto la tavola verso into; along = asse delle nocche), l'altra fa stile
    Indy: pose({ hx: .35, hy: .5, hz: -.19, pYaw: .15, fwd: 1.37, side: -.44, tw: .4, knee: [.85, .75], hand: [[-.18, .52, .22], [.22, .22, -.42]], pole: [[-.8, .3, -.3], [0, .9, -.2]],
      by: 1, edge: V(-.1415, .016, -.05), dir: V(.22, -.97, .05), into: V(1, 0, 0), along: V(0, 0, 1), elbow: V(-.1, .2, -.9), arc: V(-.4, .2, -.05), tweak: { flat: V(0, .26, .23), cork: V(.34, -.12, .07), misty: V(-.37, .13, .18), rodeo: V(-.35, .10, .17), flip: V(0, 0, 0) } }),
-@@ -1373,7 +1404,7 @@ function skinWeights(P) {
+@@ -1373,7 +1410,7 @@ function skinWeights(P) {
        for (const i of [0, 1]) {
          const lw = i ? 1 - l0 : l0, b = LIMB(i); if (lw < .002) continue;
          const [pe, hm, th] = split(p.clone().sub(P.hipJ[i]).dot(hipT[i]), .14), [t, m, s] = split(p.clone().sub(P.knee[i]).dot(kneeT[i]), .13), cuff = smooth(.32, .17, p.y) * .6;
@@ -415,7 +432,7 @@ index d42cb1f..76d4c82 100644
        }
      },
      jacket(p, w) {
-@@ -1395,7 +1426,7 @@ function skinWeights(P) {
+@@ -1395,7 +1432,7 @@ function skinWeights(P) {
        const t = smooth(-.006, .010, dF - dT) * smooth(-.012, .024, p.clone().sub(T0).dot(along(b.thumb))), [h, a, c] = [1 - smooth(-.016, .016, p.clone().sub(K).dot(along(b.hand).add(along(b.fing)).normalize())), 0, smooth(-.015, .015, p.clone().sub(J).dot(along(b.fing).add(along(b.tip)).normalize()))];
        w(b.farm, 1 - s); w(b.thumb, s * t); w(b.hand, s * (1 - t) * h); w(b.fing, s * (1 - t) * (1 - h) * (1 - c)); w(b.tip, s * (1 - t) * (1 - h) * c);
      },
@@ -424,7 +441,7 @@ index d42cb1f..76d4c82 100644
      helmet(p, w) { w(BONE.head, 1); },
      scarf(p, w) { const s = p.clone().sub(P.neck).dot(P.up), h = smooth(.02, .10, s), c = 1 - smooth(-.08, .03, s); w(BONE.head, h); w(BONE.neck, 1 - h - c); w(BONE.chest, c); },
    };
-@@ -1486,7 +1517,7 @@ function bindingsGeo() {
+@@ -1486,7 +1523,7 @@ function bindingsGeo() {
  }
  
  /* ---------- montaggio ---------- */
@@ -433,7 +450,7 @@ index d42cb1f..76d4c82 100644
  async function buildRider(onProgress) {
    const [g, outline] = await buildBody(onProgress), root = rider.root; root.scale.setScalar(RIDER_SCALE);
    const m = toon();
-@@ -1503,11 +1534,11 @@ async function buildRider(onProgress) {
+@@ -1503,11 +1540,11 @@ async function buildRider(onProgress) {
    const [top, edge, hull] = boardGeo(), deckInk = inkMaterial(1.15), deck = new THREE.Mesh(top, rich(toon({ map: boardTexture() }))), rim = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), bg = bindingsGeo(), bind = new THREE.Mesh(bg, rich(toon({ vertexColors: true })));
    deck.castShadow = true; deck.material.defines.SHADE = 'max(pow(diffuseColor.rgb, vec3(1.9)) * .90, diffuseColor.rgb * .46)';   // il giallo in ombra diventa arancio, non oliva
    deckInk.defines = { INK_SN: 1 };
@@ -447,7 +464,7 @@ index d42cb1f..76d4c82 100644
    scene.add(root);
  }
  
-@@ -1521,72 +1552,68 @@ function applyRig(rig) {
+@@ -1521,72 +1558,77 @@ function applyRig(rig) {
  }
  
  /* ==================== MONDO ====================
@@ -469,11 +486,22 @@ index d42cb1f..76d4c82 100644
 -const baseY = (l, z) => { const T = l.PHYS.T; return z > T.z1 && z < T.zKnuckle - 3 ? T.y0 : l.PHYS.groundY(z); };
 -const CAT = { x: 18.4 + EX, z: TL.zKnuckle - 8 }, HUT = { x: 23.5 + EX, z: 130 };   // gatto delle nevi e rifugio
 -function sideY(x, z) {                                   // fuori pista: ondulato, più basso dove sta la camera, spianato sotto il gatto delle nevi
+-  const r = Math.hypot(x - CAT.x, z - CAT.z); return r < 7 ? mix(wildY(CAT.x, CAT.z), wildY(x, z), smooth(4, 7, r)) : wildY(x, z);
+-}
 +const kickLean = (r) => .03 + r * .09;                   // le pareti sono tagliate quasi a piombo: di quanto il piede sporge dallo spigolo
-+const CAT = { x: -23, z: 161 }, HUT = { x: 30, z: 126 };  // gatto delle nevi (dal lato della camera: in volo non si vede) e rifugio
++const CAT = { x: -23, z: 161 }, HUT = { x: 45, z: 128 };  // gatto delle nevi (dal lato della camera: in volo non si vede) e rifugio, oltre la seggiovia
++// seggiovia: x della fune di salita (lato esterno) e di quella di discesa, z dove ci si siede e dove si scende, metri fra i seggiolini (ritoccati per chiudere il giro), m/s quando nessuno sale
++const LIFT = { x: 24, xDown: 19.2, zLow: 296, zHigh: 66, gap: 16, idle: 2.2 };
 +function sideY(x, z) {                                   // fuori pista: ondulato, spianato sotto il gatto delle nevi
-   const r = Math.hypot(x - CAT.x, z - CAT.z); return r < 7 ? mix(wildY(CAT.x, CAT.z), wildY(x, z), smooth(4, 7, r)) : wildY(x, z);
- }
++  const r = Math.hypot(x - CAT.x, z - CAT.z); return r < 7 ? mix(wildY(CAT.x, CAT.z), wildY(x, z), smooth(4, 7, r)) : x > EDGE ? benchY(x, z, wildY(x, z)) : wildY(x, z);
++}
++// le due piazzole della seggiovia: in alto alla quota della spianata dei cavalletti, in basso in piano come il fondo pista
++const shelfY = (z) => baseY(PAD.z0) - PAD.tilt * (z - PAD.z0);   // il piano della spianata
++function benchY(x, z, y) {
++  if (z > 44 && z < 76) { const q = shelfY(Math.max(z, PAD.z0)) - baseY(z); return mix(y, q < 0 ? q * smooth(EDGE, EDGE + 2.2, x) : q, smooth(44, 53, z) * (1 - smooth(69, 75, z)) * (1 - smooth(30, 40, x))); }
++  if (z > 258 && z < 326) return y * (1 - smooth(258, 270, z) * (1 - smooth(314, 326, z)) * (1 - smooth(34, 44, x)));
++  return y;
++}
 +// Accanto al tavolo e all'atterraggio il terreno scende: la gobba si legge come una gobba e dietro al rider in volo resta aria pulita.
  function wildY(x, z) {
    const d = Math.abs(x) - EDGE; if (d <= 0) return 0;
@@ -524,9 +552,9 @@ index d42cb1f..76d4c82 100644
 -  const W = cols.length;
 +  const pos = [], nor = [], part = [], idx = [], vert = (p, n, k) => { pos.push(...p); nor.push(n.x, n.y, n.z); part.push(...k); return pos.length / 3 - 1; };
 +  // ---- pista e fianchi: griglia rada, più fitta solo dove la pendenza cambia
-+  const zs = [], stepAt = (z) => (z < 119 ? 3 : z < TM.z0 - 4.5 ? 2 : z < TM.z0 + 4 ? .8 : z < KNUCKLE - 3.5 ? 2.5 : z < KNUCKLE + 4 ? .4 : z < TM.zOut + 6 ? 1.2 : 5);
++  const zs = [], stepAt = (z) => (z > 44 && z < 76 ? 1.5 : z < 119 ? 3 : z < TM.z0 - 4.5 ? 2 : z < TM.z0 + 4 ? .8 : z < KNUCKLE - 3.5 ? 2.5 : z < KNUCKLE + 4 ? .4 : z < TM.zOut + 6 ? 1.2 : 5);
 +  for (let z = Z0; z < Z1; z += stepAt(z)) zs.push(z);
-+  const cols = [-110, -84, -64, -50, -40, -33, -27.5, -23.5, -20.5, -18.6, -17.4, -16.7, -EDGE, -8, 0, 8, EDGE, 16.7, 17.4, 18.6, 20.5, 23.5, 27.5, 33, 40, 50, 64, 84, 110], W = cols.length;
++  const cols = [-110, -84, -64, -50, -40, -33, -27.5, -23.5, -20.5, -18.6, -17.4, -16.7, -EDGE, -8, 0, 8, EDGE, 16.7, 17.4, 18.6, 20.5, 23.5, 27.5, 30, 33, 36.5, 40, 50, 64, 84, 110], W = cols.length;
 +  for (const z of zs) for (const x of cols) { const e = .6, side = Math.abs(x) > EDGE; vert([x, baseY(z) + sideY(x, z), z], side ? V(sideY(x - e, z) - sideY(x + e, z), 2 * e, baseY(z - e) + sideY(x, z - e) - baseY(z + e) - sideY(x, z + e)).normalize() : V(0, 2 * e, baseY(z - e) - baseY(z + e)).normalize(), [0, 0, 0, 0]); }
    for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + 1, d = a + W, e = d + 1; idx.push(a, d, b, b, d, e); }
 +  // ---- kicker: rampa, due pareti e faccia dietro. part = [pezzo, u, v, misura]: rampa [1, x dalla corsia, z, -], parete [2, z, quota dal piede, alzata], dietro [3, x, quota, alzata]
@@ -561,7 +589,7 @@ index d42cb1f..76d4c82 100644
        #include <common>
        #include <shadowmap_pars_vertex>
        void main(){
-@@ -1596,11 +1623,15 @@ function buildSnow() {
+@@ -1596,11 +1638,15 @@ function buildSnow() {
          #include <project_vertex>
          #include <worldpos_vertex>
          #include <shadowmap_vertex>
@@ -580,7 +608,7 @@ index d42cb1f..76d4c82 100644
        #include <common>
        #include <bsdfs>
        #include <lights_pars_begin>
-@@ -1609,70 +1640,106 @@ function buildSnow() {
+@@ -1609,70 +1655,114 @@ function buildSnow() {
        float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
        float stripe(float x, float c, float w){ float f = fwidth(x); return smoothstep(-f, f, w - abs(x - c)); }
@@ -638,15 +666,23 @@ index d42cb1f..76d4c82 100644
 -          col = mix(col, fc, face);
 -          col = mix(col, snow, has * smoothstep(-.42 - fx, -.42 + fx, vMid.x) * (1. - smoothstep(-lf, lf, lt)));
 +        bool isM = vW.x < GAP; vec4 K = isM ? kM : kL; float ax = abs(vW.x), fx = fwidth(vW.x), dist = length(vW - cameraPosition), far = smoothstep(60., 420., dist), kind = floor(vP.x + .5), wall = step(1.5, kind), ramp = step(.5, kind) - wall;
-+        float line = smoothstep(.62, .80, sin(vW.x * 12.)), fine = 1. - smoothstep(.03, .20, fx), off = 0.;
++        // dove passa il battipista: la pista e le due piazzole della seggiovia. gx = coordinata attraverso le passate, bare = metri fuori dal battuto (negativi dentro).
++        // In fondo le passate curvano a sinistra attorno a (26, 268) e portano alla stazione bassa
++        float gx = vW.x, bare = ax - EDGE - .2, seam = 9.;
++        if (vW.z > 262. && vW.x > -12.) {
++          float r = length(vW.xz - vec2(26., 268.)); if (vW.z > 268. && vW.x < 26. && r < 33. && r > 15.) gx = 26. - r;
++          if (vW.z > 268.) { bare = min(bare, max(vW.x - 26.5, abs(r - 24.) - 9.)); seam = vW.x < 26. ? abs(r - 33.) : 9.; } bare = min(bare, max(abs(vW.x - 23.) - 8., abs(vW.z - 298.) - 15.));
++        } else if (vW.z < 74. && vW.x > 14.) { bare = min(bare, max(vW.x - 29.5, abs(vW.z - 62.) - 8.)); gx = vW.x > EDGE ? vW.z : gx; }
++        float gf = min(fwidth(gx), fwidth(vW.x) + fwidth(vW.z)), line = smoothstep(.62, .80, sin(gx * 12.)), fine = 1. - smoothstep(.03, .20, gf), off = 0.;
 +        vec3 col = snow;
 +        if (kind < .5 || ramp > .5 && vP.w < .8) {                       // l'attacco della rampa è pista come il resto: il kicker ne esce sfumando
-+          float edge = (vn(vW.xz * .5) - .5) * 1.1 * (1. - smoothstep(30., 90., dist)), ef = fwidth(edge) + fx; off = smoothstep(-ef, ef, ax - EDGE - .2 + edge);
++          float edge = (vn(vW.xz * .5) - .5) * 1.1 * (1. - smoothstep(30., 90., dist)), ef = fwidth(edge) + fx; off = smoothstep(-ef, ef, bare + edge);
 +          // pista battuta: passate larghe del battipista, una sì e una no più chiara, con il cordolo fra l'una e l'altra e le righe fitte da vicino
-+          float pq = (vW.x + 2.3) / 4.6, pf = fract(pq), pw = fwidth(pq), alt = step(.5, fract(floor(pq) * .5)), on = 1. - off, d = vW.z - ZK, table = smoothstep(-1.5, 1.5, vW.z - ${(TM.z0 + 1).toFixed(1)}) * step(d, 0.);
++          float pq = (gx + 2.3) / 4.6, pf = fract(pq), pw = gf / 4.6, alt = step(.5, fract(floor(pq) * .5)), on = 1. - off, d = vW.z - ZK, table = smoothstep(-1.5, 1.5, vW.z - ${(TM.z0 + 1).toFixed(1)}) * step(d, 0.);
 +          col = mix(col, soft, on * (.30 * alt + .55 * table));
 +          col = mix(col, tint, on * fine * line * .42);
 +          col = mix(col, tint, on * (1. - smoothstep(pw, pw + .012, min(pf, 1. - pf))) * .75);
++          col = mix(col, tint, on * smoothstep(gf, 0., seam - .10) * .9);
 +          // bordo comune: riga rossa larga quanto la pista, orlata di bianco
 +          col = mix(col, snow, on * stripe(vW.z, ZK, .50)); col = mix(col, red, on * stripe(vW.z, ZK, .32) * step(ax, EDGE - 1.2));
 +          // atterraggio, uno solo per le due linee: zona buona tinta di azzurro, una tacca ogni 3 m e lati tratteggiati
@@ -666,7 +702,7 @@ index d42cb1f..76d4c82 100644
 +            col = mix(col, tint, off * close * smoothstep(rf * 1.2, 0., rl - .07 * smoothstep(.44, .72, rm)) * step(.44, rm) * .85);
 +            // pendenza: la neve in ombra vira all'azzurro
 +            float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - smoothstep(.28, .30, nl)) * .8 * mix(1., .55 * smoothstep(.47 - fg, .47 + fg, g), close));
-+            float berm = ax - EDGE - .2 + edge; col = mix(col, tint, close * stripe(berm, .10, .09) * .9); col = mix(col, snow, close * stripe(berm, .42, .20) * .9);   // il cordolo lasciato dal battipista
++            float berm = bare + edge; col = mix(col, tint, close * stripe(berm, .10, .09) * .9); col = mix(col, snow, close * stripe(berm, .42, .20) * .9);   // il cordolo lasciato dal battipista
 +          }
 +        }
 +        if (ramp > .5) {
@@ -740,12 +776,14 @@ index d42cb1f..76d4c82 100644
  /* ---------- abeti innevati (istanze) ---------- */
  function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const p = [], n = [], c = [], add = (a, b, d, col) => { for (const v of [a, b, d]) { p.push(...v.p); n.push(...v.n); c.push(col.r, col.g, col.b); } };
-@@ -1692,22 +1759,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+@@ -1691,23 +1781,19 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+   }
    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
  }
- // niente alberi dentro gatto delle nevi, rifugio e seggiovia
+-// niente alberi dentro gatto delle nevi, rifugio e seggiovia
 -const keepOut = (x, z, h) => Math.hypot(x - CAT.x, z - CAT.z) < 5.2 || Math.hypot(x - HUT.x, z - HUT.z) < 7.5 || (Math.abs(x - LIFT.x) < 4.2 && h > 5) || LIFT.zs.some((q) => Math.hypot(x - LIFT.x, z - q) < 2.2);
-+const keepOut = (x, z, h) => Math.hypot(x - CAT.x, z - CAT.z) < 5.2 || Math.hypot(x - HUT.x, z - HUT.z) < 8 || (Math.abs(x - LIFT.x) < 4.2 && h > 5) || LIFT.zs.some((q) => Math.hypot(x - LIFT.x, z - q) < 2.2);
++// niente alberi dentro gatto delle nevi e rifugio, sotto la seggiovia e dove passa la sua camera, dietro i gazebo e nel fondo pista
++const keepOut = (x, z) => Math.hypot(x - CAT.x, z - CAT.z) < 5.2 || Math.hypot(x - HUT.x, z - HUT.z) < 8 || x > LIFT.xDown - 3 && x < LIFT.x + 13 && z > 40 || x > -8 && x < 37 && z > 42 && z < 64 || x > -8 && z > 250 && z < LIFT.zLow + 30;
  function buildForest() {
 +  sampleFlights();
    const kinds = [treeGeo(4, .30, 1, .62), treeGeo(3, .36, 1, .70), treeGeo(5, .25, 1, .55)], spots = [[], [], []], shadows = [];
@@ -765,13 +803,13 @@ index d42cb1f..76d4c82 100644
 +  for (let guard = 0; shadows.length < 150 && guard < 5000; guard++) {
 +    const z = -30 + rnd() * 330, s = rnd() < .62 ? 1 : -1, x = s * (EDGE + 5 + Math.pow(rnd(), 1.5) * 52), d = noise(x * .06, 4.2, z * .045); if (d < .50 || s < 0 && z > 170 && x > -52) continue;
 +    const h = mix(3.4, 8.4, rnd()) * (Math.abs(x) < EDGE + 9 ? .72 : 1), y = heightAt(x, z);
-+    if (keepOut(x, z, h * 1.18) || x > 0 && x < HUT.x && Math.abs(z - HUT.z) < 11 || shadows.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6) || !clear(x, y, y + h * 1.18, z, h * .3)) continue; drop(x, z, h);
++    if (keepOut(x, z) || x > 0 && x < HUT.x && Math.abs(z - HUT.z) < 11 || shadows.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6) || !clear(x, y, y + h * 1.18, z, h * .3)) continue; drop(x, z, h);
    }
 +  for (let i = 0; i < 40; i++) { const u = -1 + rnd() * 2, x = Math.sign(u) * (EDGE + 9) + u * 56; drop(x, TM.zOut + 78 + Math.abs(x) * .1 + rnd() * 46, 5 + rnd() * 5); }
    const m = toon({ vertexColors: true, side: THREE.DoubleSide }), o = new THREE.Object3D(), col = new THREE.Color();
    spots.forEach((list, k) => {
      const im = new THREE.InstancedMesh(kinds[k], m, list.length); im.frustumCulled = false;
-@@ -1734,59 +1797,69 @@ function buildSky() {
+@@ -1734,59 +1820,69 @@ function buildSky() {
    });
    const s = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 16), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s);
  }
@@ -874,7 +912,7 @@ index d42cb1f..76d4c82 100644
    }
    // nuvole: gruppi di dischi con pancia azzurra
    const wh = lin('#ffffff'), sh = lin('#cfe6ff'), puff = (a, R, y, s) => {
-@@ -1794,114 +1867,87 @@ function buildFar() {
+@@ -1794,114 +1890,66 @@ function buildFar() {
      for (const [c, dy, dr, r] of [[sh, -s * .10, 0, 1], [wh, 0, -2, .94]]) for (const [x, yy, rr] of parts) { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14 * Math.PI; pts.push([x + Math.cos(t) * rr * r, Math.max(-s * .1, yy * .7 + Math.sin(t) * rr * .8 * r) + dy]); } pts.push([x - rr * r, -s * .14 + dy], [x + rr * r, -s * .14 + dy]); tri(R + dr, a, y, pts, c); }
    };
    for (let i = 0; i < 15; i++) puff(i / 15 * Math.PI * 2 + rnd() * .3, 900, 150 + rnd() * 190, 26 + rnd() * 30);
@@ -886,17 +924,16 @@ index d42cb1f..76d4c82 100644
 -/* ---------- oggetti di scena: cancelletto, pali, rifugio, seggiovia, gatto delle nevi ---------- */
 +/* ---------- oggetti di scena: cartelli, vele, reti, rifugio, seggiovia, gatto delle nevi ---------- */
  const flagTime = { value: 0 };
- let chairs = null;
+-let chairs = null;
 -const LINE_COL = { M: '#1a86f0', L: '#e8352c' };         // colore di ogni linea: cartelli, lettere, bandierine
 -const signs = { M: {}, L: {} };                          // cartelli della scelta: center, w, h (metri) per chi deve toccarli sullo schermo
 -const GATE_Z = LINES.M.SIM.CFG.LANE_LOCK - 10, own = {}; // portale dei cartelli; own = oggetti da mostrare solo a chi è su quella linea
 -const glow = { id: null, line: null, t: 0 };
+-function lightSign(id) { glow.id = signs[id] ? id : null; if (glow.id) signs[id].pop = 0; }
 +const LINE_COL = { M: '#e8352c', L: '#1b1e2d' };         // M rossa, L nera: cartelli, vele, pulsanti e targhetta (nel CSS: --lm e --ll)
-+// Cartelli tondi su palo. I due alla partenza fanno scegliere la linea (signs: center, w, h in metri per chi deve toccarli sullo schermo); altri due stanno accanto ai kicker.
-+const START_SIGNS = { M: [-6.4, 96], L: [6.4, 96] };     // [x, z]: tutti e due nello schermo stretto visti dai cavalletti, e fuori dalla curva che porta in corsia
-+const signs = { M: {}, L: {} };
-+const glow = { id: null, t: 0 };
- function lightSign(id) { glow.id = signs[id] ? id : null; if (glow.id) signs[id].pop = 0; }
++// Cartelli tondi su palo, uno accanto a ogni kicker sul lato esterno, tutti e due a 7 m dal suo fianco: si vedono sempre. [x, z] misurati sul percorso della camera: in volo non entrano nel quadro, in rincorsa non coprono il rider
++const SIGNS = { M: [-15.4, 182.6], L: [15.8, 173.6], R: 1.13, H: 2.75 };
++const halo = { mesh: null, id: null, t: 0, pop: 0 };     // il cartello della linea scelta si accende: un disco giallo gli spunta dietro e rientra quando il rider è già arrivato lì
  // lettere a tratti dritti in un quadrato 1x1: niente font da aspettare, bordi sempre nitidi
 -const GLYPH = {
 -  M: [[0, 0, 0, 1, .27, 1, .5, .56, .73, 1, 1, 1, 1, 0, .74, 0, .74, .56, .5, .14, .26, .56, .26, 0]], L: [[0, 0, 0, 1, .31, 1, .31, .25, 1, .25, 1, 0]], I: [[.3, 0, .3, 1, .7, 1, .7, 0]],
@@ -924,56 +961,44 @@ index d42cb1f..76d4c82 100644
 -  s.w = W + .3; s.h = 4.7; s.center = V(x, y, GATE_Z); s.on = 1; s.pop = 9; s.view = 1; s.x = x; s.y = y;
 -  s.dull = { value: 0 }; s.root = r; r.position.copy(s.center); r.rotation.y = Math.PI; scene.add(r);
 -  const [m] = inkedKit(k, 1.1, r); s.halo = inkedKit(halo, 1.1, r);
+-  m.material.onBeforeCompile = (p) => { p.uniforms.dull = s.dull; p.fragmentShader = 'uniform float dull;\n' + p.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,mix(vec3(dot(outgoingLight,vec3(.3,.55,.15))),vec3(.55,.68,.86),.55),dull);\n#include <opaque_fragment>'); };
+-}
+-function tickSigns(t) {                                  // rimbalzo del cartello scelto; quando la camera ci arriva sotto i cartelli si tolgono di mezzo
+-  const dt = clamp(t - glow.t, 0, .05), still = calm(), lit = glow.id; glow.t = t;
+-  if (glow.line !== line.id) lightSign(glow.line = line.id);
+-  for (const id in own) for (const m of own[id]) m.visible = line.id === id;
+-  for (const id in signs) {
+-    const s = signs[id], on = lit ? +(lit === id) : .5, far = +(camera.position.z < GATE_Z - 11), e = still ? 1 : damp(9, dt); s.pop += dt;
+-    s.on += (on - s.on) * e; s.view += (far - s.view) * (still ? 1 : damp(14, dt)); s.dull.value = lit && lit !== id ? (1 - s.on) * .55 : 0;
+-    for (const m of s.halo) m.visible = lit === id;
+-    const k = Math.max(.001, s.view * (.90 + .14 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on))); s.root.visible = s.view > .02;
+-    const a = still ? 0 : Math.sin(t * 1.2 + s.x) * .018; s.root.scale.setScalar(k); s.root.rotation.z = a; s.root.position.set(s.x - a * 3.4, s.y, GATE_Z);
+-  }
+-}
+-const LIFT = { x: 31 + EX, zs: [28, 84, 140, 196, 252, 308], top: (z) => heightAt(31 + EX, z) + 9.2 };
+-const liftY = (z) => { const i = clamp(Math.floor((z - LIFT.zs[0]) / 56), 0, LIFT.zs.length - 2), t = (z - LIFT.zs[i]) / 56; return mix(LIFT.top(LIFT.zs[i]), LIFT.top(LIFT.zs[i + 1]), t) - Math.sin(clamp(t, 0, 1) * Math.PI) * 1.5; };
 +const disc = (r, d) => new THREE.CylinderGeometry(r, r, d, 36).rotateX(Math.PI / 2);
 +// disegna un cartello nel kit k: palo e disco del colore della linea, filetto e lettera bianchi, tappo scuro, neve al piede e in cima. Guarda verso monte. R = raggio, H = altezza del centro
 +function signKit(k, id, R, H, x = 0, y = 0, z = 0) {
-+  const col = LINE_COL[id], W = '#ffffff', w = R * (id === 'M' ? 1.06 : .78), h = R * 1.02, face = (g, c, dx, dy, d) => k.add(g, c, x - dx, y + H + dy, z - d, 0, Math.PI, 0);
++  const col = LINE_COL[id], W = '#ffffff', w = R * (id === 'M' ? 1.18 : .88), h = R * 1.14, face = (g, c, dx, dy, d) => k.add(g, c, x - dx, y + H + dy, z - d, 0, Math.PI, 0);
 +  k.add(rod(R * .085, H + R * 1.42 + .3, 9), col, x, y + (H + R * 1.42 - .3) / 2, z + .10); k.add(rod(R * .10, R * .22, 9), id === 'M' ? INK : W, x, y + H + R * 1.46, z + .10);
 +  k.add(disc(R, .10), W, x, y + H, z); k.add(disc(R * .90, .06), col, x, y + H, z - .05);
 +  face(slab(shape(GLYPH[id], w, h, -w / 2, -h / 2), .05), W, id === 'L' ? R * .05 : 0, 0, .07);
 +  k.add(new THREE.SphereGeometry(R * .62, 14, 7).scale(1, .40, .30), W, x + R * .12, y + H + R * .93, z + .02);
 +  k.add(new THREE.SphereGeometry(.5, 12, 7).scale(R * 1.1, .42, R * .9), W, x, y, z + .10);
 +}
-+function buildSign(id) {
-+  const s = signs[id], [x, z] = START_SIGNS[id], R = .98, H = 2.5, r = new THREE.Group(), k = new Kit(), halo = new Kit().add(disc(R + .13, .06), '#ffd21f', 0, H, .03);
-+  signKit(k, id, R, H); s.x = x; s.z = z; s.r = R; s.w = s.h = 2 * R; s.center = V(x, heightAt(x, z) + H, z); s.on = 1; s.pop = 9; s.sunk = 1; s.dull = { value: 0 };
-+  s.root = r; r.position.set(x, heightAt(x, z), z); r.rotation.y = id === 'M' ? .10 : -.10; scene.add(r);
-+  const [m] = inkedKit(k, 1.2, r); s.halo = inkedKit(halo, 1.2, r);
-   m.material.onBeforeCompile = (p) => { p.uniforms.dull = s.dull; p.fragmentShader = 'uniform float dull;\n' + p.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,mix(vec3(dot(outgoingLight,vec3(.3,.55,.15))),vec3(.55,.68,.86),.55),dull);\n#include <opaque_fragment>'); };
- }
--function tickSigns(t) {                                  // rimbalzo del cartello scelto; quando la camera ci arriva sotto i cartelli si tolgono di mezzo
--  const dt = clamp(t - glow.t, 0, .05), still = calm(), lit = glow.id; glow.t = t;
--  if (glow.line !== line.id) lightSign(glow.line = line.id);
--  for (const id in own) for (const m of own[id]) m.visible = line.id === id;
-+function tickSigns(t) {                                  // rimbalzo del cartello scelto; quando il rider arriva i cartelli affondano dritti nella neve, prima che la camera li raggiunga, e tornano solo con Riprova
-+  const dt = clamp(t - glow.t, 0, .05), still = calm(), lit = glow.id, e = still ? 1 : damp(9, dt); glow.t = t;
-+  if (glow.id !== stage.choice) lightSign(stage.choice); const halo = lit || (used && canPick() ? picked : null);   // prima della scelta sono accesi tutti e due, l'alone segna l'ultima linea usata
-   for (const id in signs) {
--    const s = signs[id], on = lit ? +(lit === id) : .5, far = +(camera.position.z < GATE_Z - 11), e = still ? 1 : damp(9, dt); s.pop += dt;
--    s.on += (on - s.on) * e; s.view += (far - s.view) * (still ? 1 : damp(14, dt)); s.dull.value = lit && lit !== id ? (1 - s.on) * .55 : 0;
--    for (const m of s.halo) m.visible = lit === id;
--    const k = Math.max(.001, s.view * (.90 + .14 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on))); s.root.visible = s.view > .02;
--    const a = still ? 0 : Math.sin(t * 1.2 + s.x) * .018; s.root.scale.setScalar(k); s.root.rotation.z = a; s.root.position.set(s.x - a * 3.4, s.y, GATE_Z);
-+    const s = signs[id], on = lit ? +(lit === id) : .5, down = stage.id === 'title' || stage.id === 'scene' && stage.t < .5 || started && anim.pos.z > s.z - 8.5, was = s.sunk; s.pop += dt;   // nel titolo le punte spunterebbero dal ciglio
-+    s.sunk = cam.snap ? +down : clamp(s.sunk + (down ? dt : -dt) / .55, 0, 1); if (started && was < .7 && s.sunk >= .7) softPuff(s.x, s.z, 12, .16, 1.5, .3);
-+    s.on += (on - s.on) * e; s.dull.value = lit && lit !== id ? (1 - s.on) * .45 : 0;
-+    for (const m of s.halo) m.visible = halo === id;
-+    const k = .94 + .10 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on); s.root.visible = s.sunk < 1; s.root.position.y = heightAt(s.x, s.z) - 4 * s.sunk * s.sunk;
-+    s.root.scale.setScalar(k); s.root.rotation.z = still ? 0 : Math.sin(t * 1.2 + s.x) * .012;
-   }
- }
--const LIFT = { x: 31 + EX, zs: [28, 84, 140, 196, 252, 308], top: (z) => heightAt(31 + EX, z) + 9.2 };
-+const LIFT = { x: -46, zs: [28, 84, 140, 196, 252, 308], top: (z) => heightAt(-46, z) + 9.2 };   // dal lato della camera: in volo i piloni restano alle sue spalle
- const liftY = (z) => { const i = clamp(Math.floor((z - LIFT.zs[0]) / 56), 0, LIFT.zs.length - 2), t = (z - LIFT.zs[i]) / 56; return mix(LIFT.top(LIFT.zs[i]), LIFT.top(LIFT.zs[i + 1]), t) - Math.sin(clamp(t, 0, 1) * Math.PI) * 1.5; };
-+// Reti arancioni ai bordi: maglia vera da vicino, che da lontano si chiude in una fascia piena più chiara
-+function buildNets(k, list) {
++function tickSigns(t) {
++  const h = halo, dt = clamp(t - h.t, 0, .05), id = stage.id === 'title' ? null : stage.choice; h.t = t; if (id !== h.id) { h.id = id; h.pop = 0; } h.pop += dt; if (!id) { h.mesh.visible = false; return; }
++  const [x, z] = SIGNS[id], near = smooth(z - 16, z - 30, anim.pos.z); h.mesh.visible = near > 0; h.mesh.position.set(x, heightAt(x, z) + SIGNS.H, z + .09); h.mesh.scale.setScalar(mix(.7, 1, near) * (calm() ? 1 : 1 - Math.exp(-h.pop * 7) * Math.cos(h.pop * 15))); h.mesh.updateMatrixWorld();
++}
++function buildNets(k, list, A = '#ff7a1a', B = '#ffc08a') {   // ogni rete è una fila di paletti [x, z] distanti circa 3 m
 +  const pos = [], uv = [], idx = [];
-+  for (const [x, za, zb] of list) for (let z = za; z < zb - .1; z += 3) {
-+    const y = heightAt(x, z), y2 = heightAt(x, z + 3), b = pos.length / 3; k.add(rod(.05, 1.75, 6), '#f4f7ff', x, y + .72, z); k.add(rod(.06, .16, 6), '#ff7a1a', x, y + 1.62, z);
-+    for (const [q, h, zz] of [[0, .12, z], [0, 1.38, z], [1, .12, z + 3], [1, 1.38, z + 3]]) { pos.push(x, (q ? y2 : y) + h - (h > 1 ? .0 : 0), zz); uv.push(zz, h); } idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
-+  }
++  for (const row of list) row.forEach(([x, z], i) => {
++    const y = heightAt(x, z), n = row[i + 1]; if (!n && row.closed === undefined) return; k.add(rod(.05, 1.75, 6), '#f4f7ff', x, y + .72, z); k.add(rod(.06, .16, 6), A, x, y + 1.62, z); if (!n) return;
++    const y2 = heightAt(n[0], n[1]), b = pos.length / 3; for (const [q, h] of [[0, .12], [0, 1.38], [1, .12], [1, 1.38]]) { pos.push(q ? n[0] : x, (q ? y2 : y) + h, q ? n[1] : z); uv.push((i + q) * 3, h); } idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
++  });
 +  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { a: { value: lin('#ff7a1a') }, b: { value: lin('#ffc08a') } },
++  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { a: { value: lin(A) }, b: { value: lin(B) } },
 +    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
 +    fragmentShader: `varying vec2 u;uniform vec3 a,b;void main(){vec2 q=vec2(u.x+u.y,u.x-u.y)/.17,f=abs(fract(q)-.5);float w=fwidth(q.x)+fwidth(q.y),m=step(min(.5-f.x,.5-f.y),.13),rim=step(u.y,.22)+step(1.27,u.y),near=1.-smoothstep(.25,.6,w);
 +      if(m+rim<.5&&near>.5)discard;gl_FragColor=vec4(mix(mix(b,a,.45),a,max(near,min(rim,1.))),1.);
@@ -1031,18 +1056,18 @@ index d42cb1f..76d4c82 100644
 -  k.add(rod(.07, 4.6, 6), NAVY, 20.2, TL.y0 + 2.2, TL.zLip - 1); flags.L.push([20.2, TL.y0 + 4.1, TL.zLip - 1, '#ff8a1f', 2.6]);
 -  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(19.6, TL.y0 + .12, TL.zLip - 4.5).addScaledVector(ax, t).toArray();
 +  const k = new Kit(), NAVY = '#1d2b4f', WOOD = '#a8623c', WOOD2 = '#7f452b', RED = '#e8452c', SUNY = '#ffc81a', WHITE = '#ffffff', GREY = '#8b9bb8';   // dietro al rider niente rosso, arancio o blu notte: sono i colori di guanti, casco e pantaloni
-+  buildSign('M'); buildSign('L');
++  halo.mesh = new THREE.Mesh(disc(SIGNS.R * 1.30, .05), new THREE.MeshBasicMaterial({ color: '#ffd21f' })); halo.mesh.visible = false; scene.add(halo.mesh);
 +  // accanto a ogni kicker, sul lato esterno: il suo cartello e due vele. I posti sono misurati sul percorso della camera a 375, 390, 1280 e 1920: in volo nessuna vela
 +  // entra nel quadro, in rincorsa niente passa davanti al rider. Dal lato della M passa la camera stessa: lì sta tutto più in fuori
-+  const sails = [], BESIDE = { M: { sign: [-23.2, 180], sails: [[-21.7, 198, 4.3], [-22.8, 200, 3.4]] }, L: { sign: [15.8, 173.6], sails: [[11.2, 173.4, 5.0], [12.7, 174.2, 4.0]] } };
++  const sails = [], BESIDE = { M: [[-21.7, 198, 4.3], [-22.8, 200, 3.4]], L: [[11.2, 173.4, 5.0], [12.7, 174.2, 4.0]] };
 +  for (const id in BESIDE) {
-+    const [sx, sz] = BESIDE[id].sign, e = Math.sign(sx); signKit(k, id, 1.45, 3.5, sx, heightAt(sx, sz), sz);
-+    for (const [i, [x, z, h]] of BESIDE[id].sails.entries()) { const y = heightAt(x, z), a = i ? WHITE : LINE_COL[id], b = i ? LINE_COL[id] : WHITE; k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
++    const [sx, sz] = SIGNS[id], e = Math.sign(sx); signKit(k, id, SIGNS.R, SIGNS.H, sx, heightAt(sx, sz), sz);
++    for (const [i, [x, z, h]] of BESIDE[id].entries()) { const y = heightAt(x, z), a = i ? WHITE : LINE_COL[id], b = i ? LINE_COL[id] : WHITE; k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
 +  }
 +  // bandierine basse lungo i bordi della rincorsa, reti arancioni, pala piantata nella neve
 +  const flags = [], flag = (x, z, h, s, c, y = heightAt(x, z)) => { k.add(rod(.045, h, 6), WHITE, x, y + h / 2 - .1, z); flags.push([x, y + h - .1 - .22 * s, z, c, s]); };
 +  for (let z = 98, i = 0; z < TM.z0 + 8; z += 12, i++) for (const x of [z < 105 ? -EDGE - .5 : -20, EDGE + .5]) flag(x, z, 2.2, 1.2, i % 2 ? SUNY : '#3f8ff0');   // a sinistra passa la camera: più in fuori
-+  buildNets(k, [[EDGE + 1.1, 116, 167], [-20.6, 128, 152]]);
++  const row = (x, a, b) => Array.from({ length: Math.round((b - a) / 3) + 1 }, (_, i) => [x, a + i * 3]); buildNets(k, [row(EDGE + 1.1, 116, 167), row(-20.6, 128, 152)]);
 +  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(10.1, TL.y0 + .12, TL.z1 + 5).addScaledVector(ax, t).toArray();
      k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }
 -  for (let z = TL.zKnuckle + 14; z < TL.zKnuckle + 50; z += 3) { const x = 14.6 + EX, y = heightAt(x, z), y2 = heightAt(x, z + 3), an = Math.atan2(y2 - y, 3); k.add(rod(.05, 1.4, 6), STEEL, x, y + .55, z); for (const h of [.55, 1.05]) k.add(box(.03, .2, 3 / Math.cos(an)), h > 1 ? '#4fb0f5' : WHITE, x, (y + y2) / 2 + h, z + 1.5, -an, 0, 0); }
@@ -1053,16 +1078,17 @@ index d42cb1f..76d4c82 100644
      for (const s of [-1, 1]) { at(box(1.0, .85, 4.4), '#2a3552', s * 1.35, .5, 0); for (let i = -1; i <= 1; i++) at(rod(.27, 1.06, 10), GREY, s * 1.35, .5, i * 1.3, 0, 0, Math.PI / 2); }
      at(box(2.3, .9, 3.8), RED, 0, 1.25, -.1); at(box(2.1, 1.35, 1.9), RED, 0, 2.2, .55); at(box(2.14, .75, 1.94), '#aee3ff', 0, 2.38, .58); at(box(2.3, .16, 2.1), WHITE, 0, 2.95, .55); at(box(.5, .18, .3), SUNY, 0, 3.1, .5);
      at(box(4.4, .95, .18), SUNY, 0, .55, 3.1, -.2); for (const s of [-1, 1]) at(box(.16, .16, 1.2), NAVY, s * .8, .65, 2.6); at(box(3.8, .4, .7), NAVY, 0, .4, -2.7); }
-@@ -1915,20 +1961,29 @@ function buildProps() {
+@@ -1913,30 +1961,331 @@ function buildProps() {
+     for (const dz of [-2.1, 2.1]) { k.add(box(.1, 1.15, 1.25), '#fff3b8', x - 2.74, y + 2.05, z + dz); k.add(box(.14, .12, 1.5), WHITE, x - 2.80, y + 1.42, z + dz); for (const q of [-.86, .86]) k.add(box(.12, 1.2, .36), RED, x - 2.75, y + 2.05, z + dz + q); }
+     k.add(box(.12, 1.95, 1.05), WOOD2, x - 2.74, y + 1.65, z); k.add(box(.8, 1.9, .8), GREY, x + 1.1, y + 6.0, z + 2.1); k.add(box(1.0, .3, 1.0), WHITE, x + 1.1, y + 7.0, z + 2.1);
      k.add(box(1.8, .2, 7), WOOD, x - 3.7, y + .72, z); k.add(box(1.7, 2.4, 6.8), WOOD2, x - 3.7, y - .55, z); }
-   // seggiovia
-   for (const z of LIFT.zs) { const y = heightAt(LIFT.x, z); k.add(rod(.26, 10, 8, .2), GREY, LIFT.x, y + 4.4, z); k.add(box(5.2, .3, .3), GREY, LIFT.x, y + 9.3, z); for (const s of [-1, 1]) k.add(box(.3, .3, 1.7), NAVY, LIFT.x + s * 2.4, y + 9.1, z); }
+-  // seggiovia
+-  for (const z of LIFT.zs) { const y = heightAt(LIFT.x, z); k.add(rod(.26, 10, 8, .2), GREY, LIFT.x, y + 4.4, z); k.add(box(5.2, .3, .3), GREY, LIFT.x, y + 9.3, z); for (const s of [-1, 1]) k.add(box(.3, .3, 1.7), NAVY, LIFT.x + s * 2.4, y + 9.1, z); }
 -  inkedKit(k, .75); own.M = inkedKit(poles.M, .75);
-+  inkedKit(k, .75);
-   const cable = new Kit(); for (const s of [-1, 1]) for (let z = LIFT.zs[0]; z < LIFT.zs.at(-1) - 1; z += 7) { const a = liftY(z), b = liftY(z + 7); cable.add(box(.07, .07, Math.hypot(7, b - a)), NAVY, LIFT.x + s * 2.4, (a + b) / 2, z + 3.5, -Math.atan2(b - a, 7), 0, 0); }
-   scene.add(new THREE.Mesh(cable.build(), new THREE.MeshBasicMaterial({ color: '#33456e' })));
-   const ck = new Kit(); ck.add(rod(.05, 2.3, 5), '#33456e', 0, -1.15, 0).add(box(1.7, .12, .6), RED, 0, -2.5, .1).add(box(1.7, .75, .1), RED, 0, -2.1, -.22, .15).add(box(.08, .9, .08), '#33456e', .85, -2.2, .1).add(box(.08, .9, .08), '#33456e', -.85, -2.2, .1).add(box(1.7, .1, .62), WHITE, 0, -2.42, .1);
-   chairs = new THREE.InstancedMesh(ck.build(), toon({ vertexColors: true }), 22); chairs.frustumCulled = false; scene.add(chairs);
+-  const cable = new Kit(); for (const s of [-1, 1]) for (let z = LIFT.zs[0]; z < LIFT.zs.at(-1) - 1; z += 7) { const a = liftY(z), b = liftY(z + 7); cable.add(box(.07, .07, Math.hypot(7, b - a)), NAVY, LIFT.x + s * 2.4, (a + b) / 2, z + 3.5, -Math.atan2(b - a, 7), 0, 0); }
+-  scene.add(new THREE.Mesh(cable.build(), new THREE.MeshBasicMaterial({ color: '#33456e' })));
+-  const ck = new Kit(); ck.add(rod(.05, 2.3, 5), '#33456e', 0, -1.15, 0).add(box(1.7, .12, .6), RED, 0, -2.5, .1).add(box(1.7, .75, .1), RED, 0, -2.1, -.22, .15).add(box(.08, .9, .08), '#33456e', .85, -2.2, .1).add(box(.08, .9, .08), '#33456e', -.85, -2.2, .1).add(box(1.7, .1, .62), WHITE, 0, -2.42, .1);
+-  chairs = new THREE.InstancedMesh(ck.build(), toon({ vertexColors: true }), 22); chairs.frustumCulled = false; scene.add(chairs);
 -  // bandierine al vento: un solo disegno, ondeggiano nel vertex shader
 -  const fm = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 -  for (const id in flags) {
@@ -1072,6 +1098,7 @@ index d42cb1f..76d4c82 100644
 -  const fl = new THREE.Mesh(fg, fm); fl.frustumCulled = false; scene.add(fl); own[id]?.push(fl);
 -  }
 -  fm.onBeforeCompile = (s) => { s.uniforms.t = flagTime; s.vertexShader = 'attribute vec2 wind;uniform float t;varying float vS;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;float w=sin(wind.x*5.-t*7.+position.z*.7+position.x);transformed.z+=wind.x*.96;transformed.x+=w*.13*wind.y+wind.x*.12;transformed.y-=wind.x*wind.x*.10;vS=cos(wind.x*5.-t*7.+position.z*.7+position.x);'); s.fragmentShader = 'varying float vS;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(.70,1.,smoothstep(-.02,.02,vS+.25));'); };
++  inkedKit(k, .75);
 +  // bandierine e vele: un solo disegno, ondeggiano nel vertex shader. wind = [metri dal palo, quota da 0 a 1 sulla tela, 1 = vela]
 +  const fp = [], fc = [], fu = [], fi = [], put = (p, c, w) => { fp.push(...p); fc.push(c.r, c.g, c.b); fu.push(...w); };
 +  for (const [x, y, z, c, s] of flags) { const C = lin(c), n = 5, b = fp.length / 3; for (let i = 0; i <= n; i++) for (const v of [0, 1]) { const t = i / n; put([x, y + (v - .5) * mix(.44, .08, t) * s, z], C, [t * .62 * s, t, 0]); } for (let i = 0; i < n; i++) { const a = b + i * 2; fi.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }
@@ -1092,16 +1119,19 @@ index d42cb1f..76d4c82 100644
 +  };
  }
  const _o = new THREE.Object3D();
- function tickWorld(t) {
-@@ -1939,24 +1994,173 @@ function tickWorld(t) {
-   chairs.instanceMatrix.needsUpdate = true;
- }
- 
+-function tickWorld(t) {
+-  flagTime.value = t; tickSigns(t);
+-  const L = LIFT.zs.at(-1) - LIFT.zs[0];
+-  _o.scale.set(1, 1, 1);                                 // oggetto d'appoggio condiviso con le scie
+-  for (let i = 0; i < chairs.count; i++) { const up = i % 2, u = ((i / chairs.count + (calm() ? 0 : t * .008) * (up ? 1 : -1)) % 1 + 1) % 1, z = LIFT.zs[0] + u * L; _o.position.set(LIFT.x + (up ? 2.4 : -2.4), liftY(z), z); _o.rotation.set(Math.sin(t * 1.3 + i) * .05, up ? Math.PI : 0, 0); _o.updateMatrix(); chairs.setMatrixAt(i, _o.matrix); }
+-  chairs.instanceMatrix.needsUpdate = true;
++function tickWorld(t) { flagTime.value = t; tickSigns(t); }
++
 +/* ==================== PARTENZA: LA SCENA ====================
 +   Tra z 61 e 88 una spianata di neve battuta con i gazebo, la postazione con i due cavalletti e lo scivolo che scende sulla pista.
 +   È solo immagine: per la SIM lì sotto c'è la solita discesa. padAt() dice quanto la spianata sta sopra quella discesa;
 +   snowAt() è la neve che si vede davvero: la usano rider, orme, solco e camera. */
-+const PAD = { z0: 61, edge: 75.95, end: 88, tilt: .10, half: 10.5, ramp: 5.2 };
++const PAD = { z0: 61, edge: 75.95, end: 88, tilt: .10, half: 10.5, ramp: 5.2, wing: 68.5 };   // wing: fin qui, verso la seggiovia (+x), la spianata continua fuori dai gazebo
 +const GATE = { x: 0, z: 74.635 };                        // centro della tavola sulla postazione; da qui lo slancio porta il rider a START_Z alla velocità di partenza
 +const GRIP = { x: .80, y: .99, z: .34 };                 // sbarre dei cavalletti: di lato, sopra la neve e a valle rispetto a GATE
 +const padTop = (z) => {                                  // spianata quasi in piano, poi lo scivolo: una curva sola fino alla pista
@@ -1112,7 +1142,7 @@ index d42cb1f..76d4c82 100644
 +const padHalf = (z) => mix(PAD.half, PAD.ramp, smooth(74.4, 77.2, z)), PAD_BANK = .85;   // mezza larghezza; larghezza della scarpata per metro di altezza
 +function padAt(x, z) {
 +  if (z <= PAD.z0 || z >= PAD.end) return 0;
-+  const h = padTop(z), d = Math.abs(x) - padHalf(z); return d <= 0 ? h : Math.max(0, h - d / PAD_BANK);
++  const h = padTop(z), d = Math.abs(x) - padHalf(z); return d <= 0 ? h : Math.max(0, h - (x > 0 && x <= EDGE ? Math.min(d, Math.max(0, z - PAD.wing)) : d) / PAD_BANK);
 +}
 +const snowAt = (x, z) => heightAt(x, z) + padAt(x, z);
 +const padSlope = (z) => (z > PAD.z0 && z < PAD.end ? (padTop(z + .05) - padTop(z - .05)) / .1 : 0);   // da sommare a slopeAt()
@@ -1128,6 +1158,10 @@ index d42cb1f..76d4c82 100644
 +    if (b > 0) nor.push(s / PAD_BANK, 1, 0); else nor.push(0, 1, -(top(x, z + e) - top(x, z - e)) / (2 * e));
 +  }
 +  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, d = a + W; idx.push(a, d, a + 1, a + 1, d, d + 1); }
++  // l'ala verso la seggiovia: stessa quota, scarpata a valle; il bordo esterno entra nella piazzola della stazione alta
++  { const rows = []; for (let z = PAD.z0 - .4; z < PAD.wing; z += .7) rows.push([z, 0]); rows.push([PAD.wing, 0], [PAD.wing, .001], [PAD.wing, .5], [PAD.wing, 1.06]); const xs = [PAD.half - .3, 12, 14, EDGE, 16.75, 17.2], w = xs.length, h = padTop(PAD.wing), b0 = pos.length / 3;
++    for (const [z, b] of rows) for (const x of xs) { const zz = z + b * h * .992; pos.push(x, b ? groundY(zz) + padTop(PAD.wing) * (1 - b) - (b > 1 ? .05 : 0) : top(Math.min(x, EDGE), z) + (x > 17 ? -.2 : .004), zz); kind.push(b || -1, h); if (b) nor.push(0, 1, 1.1); else nor.push(0, 1, PAD.tilt); }
++    for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < w - 1; j++) { const a = b0 + i * w + j, d = a + w; idx.push(a, d, a + 1, a + 1, d, d + 1); } }
 +  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 2)); g.setIndex(idx);
 +  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({   // stessi colori e stesse righe della pista, così in fondo allo scivolo non si vede la giunta
 +    lights: true, side: THREE.DoubleSide,
@@ -1246,9 +1280,159 @@ index d42cb1f..76d4c82 100644
 +  scene.add(startSet);
 +}
 +
++/* ==================== SEGGIOVIA ====================
++   Sale a sinistra, oltre la linea dei kicker. La fune è un anello: salita, ruota alta, discesa, ruota bassa. Chi fa salire il rider comanda solo lift.v e lift.mine.
++   CHAIR è nel riferimento del seggiolino: origine = punto in cui appoggia il bacino (posto esterno, faccia superiore del cuscino, a metà profondità),
++   +z dietro la schiena (a valle mentre si sale), +x verso l'esterno. In salita quel riferimento coincide con gli assi del mondo. */
++const CHAIR = { pole: [-.42, .38], back: .27, depth: .50, half: .42, hang: 2.75, top: .65 };   // palo centrale [dx, dz], dz della faccia dello schienale, profondità del cuscino, mezza larghezza di un posto, metri dalla fune al cuscino, quota del bordo alto dello schienale
++const WHEEL = { r: (LIFT.x - LIFT.xDown) / 2, x: (LIFT.x + LIFT.xDown) / 2, low: LIFT.zLow + 8, high: LIFT.zHigh - 8.5 };
++const PYLONS = [73, 100, 126, 151, 207];                 // z dei sostegni: misurati sul percorso della camera, così fino a 200 nessuno finisce dietro al rider in volo. L'ultimo sta sul ciglio, poi una campata sola fino in fondo: sopra la scivolata niente pali
++const lift = { s: 0, v: LIFT.idle, mine: null };         // metri di fune passati, m/s adesso, valore di s quando il seggiolino del rider è passato da zLow
++const rope = (() => {
++  // la pendenza cambia a tratti lineari: la fune non ha spigoli. Quella del tratto ripido viene dal dislivello fra le due stazioni
++  const y0 = shelfY(LIFT.zHigh) + .75 + CHAIR.hang, y1 = baseY(LIFT.zLow) + .70 + CHAIR.hang, K = [[0, 0], [62, 0], [70, -.10], [84, -.20], [130, -.27], [150, -.33], [172, -.25], [198, -.10], [216, null], [243, null], [LIFT.zLow, 0], [999, 0]];
++  const slope = (z, m) => { let i = 0; while (z > K[i + 1][0]) i++; const [a, p] = K[i], [b, q] = K[i + 1]; return mix(p ?? m, q ?? m, (z - a) / (b - a)); }, h = .05, drop = (m) => { let y = 0; for (let z = LIFT.zHigh; z < LIFT.zLow - h / 2; z += h) y += slope(z + h / 2, m) * h; return y; };
++  const d0 = drop(0), steep = (y1 - y0 - d0) / (drop(1) - d0), sag = (z) => { for (let i = 1; i < PYLONS.length; i++) if (z < PYLONS[i]) { const L = PYLONS[i] - PYLONS[i - 1], u = (z - PYLONS[i - 1]) / L; return u > 0 && L < 40 ? -.0004 * L * L * Math.sin(Math.PI * u) ** 2 : 0; } return 0; };
++  const n = Math.round((WHEEL.low - WHEEL.high) / h), ys = new Float64Array(n + 1); let y = y1; for (let i = 0; i <= n; i++) { const z = WHEEL.low - i * h; ys[i] = y + sag(z); y -= slope(z - h / 2, steep) * h; }
++  const at = (z) => { const u = clamp((WHEEL.low - z) / h, 0, n - .001), i = Math.floor(u); return mix(ys[i], ys[i + 1], u - i); };
++  const P = [[WHEEL.low, ys[0], 0]]; let run = 0, next = .5; for (let i = 1; i <= n; i++) { run += Math.hypot(h, ys[i] - ys[i - 1]); if (run >= next || i === n) { P.push([WHEEL.low - i * h, ys[i], run]); next = run + .5; } }   // [z, y, metri dalla ruota bassa]
++  const find = (d) => { let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m][2] <= d) a = m; else b = m; } const u = (d - P[a][2]) / (P[b][2] - P[a][2]); return [mix(P[a][0], P[b][0], u), mix(P[a][1], P[b][1], u)]; };
++  const arc = (z) => { let i = 0; while (i < P.length - 2 && P[i + 1][0] > z) i++; return mix(P[i][2], P[i + 1][2], (P[i][0] - z) / (P[i][0] - P[i + 1][0])); };
++  return { at, find, len: run, d0: arc(LIFT.zLow), d1: arc(LIFT.zHigh) };
++})();
++const liftLen = rope.d1 - rope.d0;                       // metri di fune da zLow a zHigh
++const turn = Math.PI * WHEEL.r, loop = 2 * (rope.len + turn), CHAIRS = Math.round(loop / LIFT.gap); LIFT.gap = loop / CHAIRS;
++const sway = { a: 0, v: 0, t: 0, was: LIFT.idle };       // dondolio comune, dato dalle accelerazioni della fune
++// punto della fune a d metri da zLow lungo il giro: { x, y, z, yaw }, yaw = 0 in salita, pi greco in discesa
++function railAt(d, o) {
++  let e = (((d + rope.d0) % loop) + loop) % loop, a = 0, p; const L = rope.len;
++  if (e < L) { p = rope.find(e); o.x = LIFT.x; o.yaw = 0; } else if (e < L + turn) { a = (e - L) / WHEEL.r; p = rope.find(L); o.x = WHEEL.x + WHEEL.r * Math.cos(a); p[0] -= WHEEL.r * Math.sin(a); o.yaw = a; }
++  else if (e < 2 * L + turn) { p = rope.find(2 * L + turn - e); o.x = LIFT.xDown; o.yaw = Math.PI; } else { a = (e - 2 * L - turn) / WHEEL.r; p = rope.find(0); o.x = WHEEL.x - WHEEL.r * Math.cos(a); p[0] += WHEEL.r * Math.sin(a); o.yaw = Math.PI + a; }
++  o.z = p[0]; o.y = p[1]; return o;
++}
++const _rail = {}, _hang = new THREE.Euler(0, 0, 0, 'YXZ');
++// seggiolino a d metri da zLow: seat = dove appoggia il bacino, yaw e swing = rotazioni su y e su x (ordine YXZ) del suo riferimento. Vale su tutto il giro, anche per d < 0 (in arrivo)
++function chairAt(d, out = { seat: V() }) {
++  const p = railAt(d, _rail), w = calm() ? 0 : sway.a + .014 * Math.sin(sway.t * 1.7 + Math.floor((d - lift.s) / LIFT.gap + .5) * 2.4);
++  out.yaw = p.yaw; out.swing = w; out.seat.set(CHAIR.half, -CHAIR.hang, 0).applyEuler(_hang.set(w, p.yaw, 0)); out.seat.x += p.x; out.seat.y += p.y; out.seat.z += p.z; return out;
++}
++const nextChair = () => { const r = ((lift.s % LIFT.gap) + LIFT.gap) % LIFT.gap; return r < 1e-6 ? 0 : r - LIFT.gap; };   // d (da -gap a 0) del primo seggiolino che sta per arrivare a zLow: ci arriva quando lift.s è cresciuto di -d
++// Seggiolini: quelli lontani sono un modello di pochi triangoli, i quattro più vicini alla camera e quello del rider il modello curato col contorno. Dietro la camera non si disegnano
++const NEAR = 4, lodChairs = { far: null, near: null, wheels: null, blob: null }, _chair = { seat: V() }, _aim = V();
++function tickLift(dt) {
++  lift.s += lift.v * dt; sway.t += dt;
++  if (dt > 0) { const acc = (lift.v - sway.was) / dt, h = Math.min(dt, .05); sway.was = lift.v; sway.v += (-3.6 * sway.a - 1.5 * sway.v + clamp(acc * .035, -.55, .55)) * h; sway.a = clamp(sway.a + sway.v * h, -.2, .2); }
++  const { far, near, wheels, blob } = lodChairs; if (!far) return;
++  const mine = lift.mine === null ? -1 : ((Math.round(-lift.mine / LIFT.gap) % CHAIRS) + CHAIRS) % CHAIRS; let n = 0, m = 0, free = mine < 0 ? NEAR : NEAR - 1;   // un posto è sempre tenuto per quello del rider
++  camera.getWorldDirection(_aim); haze.value = 1 - .75 * smooth(236, 262, camera.position.z);
++  for (let i = 0; i < CHAIRS; i++) {
++    const c = chairAt(i * LIFT.gap + lift.s, _chair), q = c.seat; _o.position.copy(q); _o.rotation.set(c.swing, c.yaw, 0, 'YXZ'); _o.scale.set(1, 1, 1); _o.updateMatrix();
++    const x = q.x - camera.position.x, y = q.y - camera.position.y, z = q.z - camera.position.z; if (i !== mine && x * _aim.x + y * _aim.y + z * _aim.z < -8) continue;
++    const d = Math.hypot(x, y, z); if (i === mine || d < 19 && free-- > 0) { near[0].setMatrixAt(n, _o.matrix); _o.position.set(q.x + .5, heightAt(q.x + .5, q.z) + .04, q.z); _o.quaternion.setFromUnitVectors(AY, normalAt(q.x + .5, q.z)); _o.updateMatrix(); blob.setMatrixAt(n++, _o.matrix); } else far.setMatrixAt(m++, _o.matrix);
++  }
++  for (const o of [...near, blob]) { o.count = n; o.visible = n > 0; } near[0].instanceMatrix.needsUpdate = blob.instanceMatrix.needsUpdate = true; far.count = m; far.instanceMatrix.needsUpdate = true;
++  for (const [i, z] of [WHEEL.low, WHEEL.high].entries()) { _o.position.set(WHEEL.x, rope.at(z), z); _o.rotation.set(0, lift.s / WHEEL.r, 0); _o.updateMatrix(); for (const o of wheels) o.setMatrixAt(i, _o.matrix); } wheels[0].instanceMatrix.needsUpdate = true;
++  _o.rotation.order = 'XYZ';
++}
++// colori smorzati con la distanza: vista dalla pista, in volo, la seggiovia è uno sfondo pallido e non fa concorrenza al rider; da vicino, e per chi è già in fondo alla pista e ci sta andando, ha i suoi colori
++const haze = { value: 1 };
++function hazy(m, top) {
++  const prev = m.onBeforeCompile; m.customProgramCacheKey = () => `hazy${top}${prev}`;
++  m.onBeforeCompile = (s, r) => {
++    prev.call(m, s, r); s.uniforms.haze = haze; s.vertexShader = 'varying float vD;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvD = -mvPosition.z;');
++    s.fragmentShader = 'uniform float haze;varying float vD;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(${lin('#c3dbf8').toArray().map((v) => v.toFixed(3))}), ${top.toFixed(2)} * haze * smoothstep(13., 29., vD));\n#include <tonemapping_fragment>`);
++  };
++  return m;
++}
++const liftInk = (w) => { const m = hazy(inkMaterial(w), .94); m.defines = { INK_SN: 1 }; return m; };
++const liftToon = () => hazy(rich(toon({ vertexColors: true })), .66);
++function buildLift() {
++  const STEEL = '#8ea3cc', PALE = '#c9d6ee', NAVY = '#26345c', YELLOW = '#ffc81a', TEAL = '#17b3a6', TEAL2 = '#0f8f86', WHITE = '#ffffff', WOOD = '#a8623c';
++  const tube = (pts, r, n = 10, s = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'catmullrom', .35), n, r, s);
++  // rettangolo dagli angoli tondi (mezze misure W e H), lastra dagli spigoli smussati (w x h nel piano, t di spessore) e pannello piatto
++  const round = (W, H, r) => { const o = new THREE.Shape(); o.moveTo(-W + r, -H); o.lineTo(W - r, -H); o.quadraticCurveTo(W, -H, W, -H + r); o.lineTo(W, H - r); o.quadraticCurveTo(W, H, W - r, H); o.lineTo(-W + r, H); o.quadraticCurveTo(-W, H, -W, H - r); o.lineTo(-W, -H + r); o.quadraticCurveTo(-W, -H, -W + r, -H); return o; };
++  const pad = (w, h, t, r = .07, b = .03, seg = 1) => new THREE.ExtrudeGeometry(round(w / 2 - b, h / 2 - b, r), { depth: t - 2 * b, bevelThickness: b, bevelSize: b, bevelSegments: seg, curveSegments: 2 }).translate(0, 0, -t / 2 + b), panel = (w, h) => new THREE.ShapeGeometry(round(w / 2, h / 2, .06), 2);
++  const lump = (a, b, c, s = 7) => new THREE.SphereGeometry(1, s, Math.ceil(s * .6)).scale(a, b, c);
++  const { pole: [px, pz], back, depth, half, hang, top: edge } = CHAIR, mid = px, side = 2 * half - .04;
++
++  // ---- seggiolino curato: due cuscini, due schienali, telaio di tubo, palo centrale dietro che in alto gira intorno ai rulli, poggiapiedi alzato e ribaltato dietro
++  { const c = new Kit(), tilt = .12;
++    for (const x of [0, -2 * half]) {
++      c.add(pad(2 * half - .05, depth, .13).rotateX(Math.PI / 2), YELLOW, x, -.065, 0); c.add(panel(2 * half - .22, depth - .22).rotateX(-Math.PI / 2), '#ffdb63', x, .006, .02);
++      c.add(pad(2 * half - .05, .52, .10), YELLOW, x, .34, back + .062, tilt); c.add(panel(2 * half - .22, .32).rotateY(Math.PI), '#ffdb63', x, .34, back + .007, tilt);
++    }
++    c.add(new THREE.CylinderGeometry(.055, .055, 2 * side - .08, 10).rotateZ(Math.PI / 2), YELLOW, mid, edge - .055, back + .092);   // bordo alto tondo e continuo: ci appoggia il braccio
++    for (const x of [mid - side, mid + side]) {
++      c.add(tube([[x, .60, back + .19], [x, .10, back + .13], [x, -.12, back + .06], [x, -.165, -.05], [x, -.165, -.22]], .026, 8, 5), NAVY);
++      c.add(tube([[x, .26, back + .14], [x, .25, 0], [x, .20, -.17], [x, .04, -.20], [x, -.15, -.17]], .020, 7, 5), STEEL); c.add(box(.065, .035, .34), NAVY, x, .275, .04);
++    }
++    for (const [y, z, r] of [[.30, back + .15, .028], [-.17, -.12, .022], [-.17, .16, .022]]) c.add(new THREE.CylinderGeometry(r, r, 2 * side, 6).rotateZ(Math.PI / 2), NAVY, mid, y, z);
++    c.add(tube([[px, -.17, pz], [px, .6, pz], [px, 1.35, pz], [px, 1.95, pz - .06], [px, 2.28, pz - .26], [px + .05, hang - .30, .02], [px + .17, hang - .16, 0], [px + .17, hang + .02, 0], [px + .04, hang + .10, 0]], .038, 16, 6), PALE);
++    c.add(pad(.13, .16, .36, .03, .02, 1), NAVY, px, hang + .03, 0); c.add(new THREE.CylinderGeometry(.06, .06, .14, 8), NAVY, px, .30, pz);
++    for (const e of [-1, 1]) c.add(tube([[mid + e * side, .56, back + .20], [mid + e * (side - .02), .86, back + .36], [mid + e * (side - .16), 1.06, back + .47], [mid, 1.08, back + .48]], .018, 6, 4), STEEL);
++    for (const x of [0, -2 * half]) { c.add(tube([[x, 1.07, back + .48], [x, .84, back + .62], [x, .70, back + .64]], .016, 3, 4), STEEL); c.add(new THREE.CylinderGeometry(.018, .018, .44, 5).rotateZ(Math.PI / 2), NAVY, x, .70, back + .64); }
++    for (const [x, y, z, a, b, d] of [[-1.09, edge, back + .10, .12, .05, .07], [.12, edge + .005, back + .10, .22, .045, .065], [-1.02, .01, .10, .15, .045, .10]]) c.add(lump(a, b, d), WHITE, x, y, z);
++    const g = c.build(), m = new THREE.InstancedMesh(g, liftToon(), NEAR), o = new THREE.InstancedMesh(g, liftInk(1), NEAR); o.instanceMatrix = m.instanceMatrix; for (const q of [m, o]) { q.frustumCulled = false; scene.add(q); } lodChairs.near = [m, o]; }
++  // ---- quello lontano
++  { const c = new Kit(); c.add(box(side * 2, .13, depth), YELLOW, mid, -.065, 0).add(box(side * 2, .56, .10), YELLOW, mid, .36, back + .065, .12).add(rod(.04, hang - .1, 4), STEEL, px, hang / 2, pz * .6, .09).add(box(side * 2 - .3, .05, .05), STEEL, mid, 1.06, back + .47).add(box(.12, .16, .34), NAVY, px, hang, 0);
++    const m = new THREE.InstancedMesh(c.build(), liftToon(), CHAIRS); m.frustumCulled = false; scene.add(m); lodChairs.far = m; }
++
++  const k = new Kit(), shades = [], R = WHEEL.r, X = WHEEL.x;
++  // ---- sostegni: palo rastremato su un plinto, traversa, passerella e su ogni fune una trave con i rulli; quello sul ciglio ha una rulliera lunga che segue la curva
++  for (const z of PYLONS) {
++    const y = rope.at(z), g = heightAt(X, z), top = y + .10, long = z > 200, n = long ? 7 : 3, w = .52;
++    k.add(rod(.34, top - g + .2, 10, .20), PALE, X, (top + g) / 2, z); k.add(new THREE.CylinderGeometry(.62, .78, .7, 10), STEEL, X, g + .12, z); k.add(lump(1.25, .34, 1.1, 9), WHITE, X, g + .02, z);
++    k.add(box(.44, .5, .5), NAVY, X, y - .05, z); k.add(box(2 * R - .34, .24, .30), PALE, X, y - .06, z); k.add(lump(1.5, .10, .22), WHITE, X, y + .10, z); k.add(rod(.05, 1.1, 5), NAVY, X, top + .4, z);
++    for (const s of [-1, 1]) {
++      const at = (d) => { const q = z + d, a = Math.atan((rope.at(q - .2) - rope.at(q + .2)) / .4); return [rope.at(q), q, a]; };
++      k.add(box(.5, .05, 1.5), STEEL, X + s * (R - .72), y - .60, z); for (const e of [-1, 1]) k.add(rod(.02, .5, 4), STEEL, X + s * (R - .72), y - .34, z + e * .6);
++      for (let i = -n; i <= n; i++) { const [yy, zz, a] = at(i * w); k.add(new THREE.CylinderGeometry(.15, .15, .11, 9).rotateZ(Math.PI / 2), NAVY, X + s * R, yy - .20, zz); if (i < n) { const [y2, z2] = at((i + 1) * w); k.add(box(.07, .16, Math.hypot(z2 - zz, y2 - yy) + .05), YELLOW, X + s * (R - .13), (yy + y2) / 2 - .20, (zz + z2) / 2, Math.atan2(yy - y2, z2 - zz)); } }
++      if (long) for (const e of [-1, 1]) { const [y1, z1] = at(e * n * w * .8), dy = y1 - .25 - (y - 1.7), dz = z1 - z; k.add(box(.10, .10, Math.hypot(dy, dz)), PALE, X + s * (R - .22), (y1 - .25 + y - 1.7) / 2, (z1 + z) / 2, -Math.atan2(dy, dz)); }
++    }
++    if (long) k.add(box(2 * R - .34, .16, .16), PALE, X, y - 1.7, z);
++    shades.push([X + .5, z, .5, 1.5, -.2]);
++  }
++  // ---- stazioni: pilone, trave e una tettoia dagli angoli tondi con la neve sopra; sotto gira la ruota
++  for (const [z, e] of [[WHEEL.low, 1], [WHEEL.high, -1]]) {
++    const y = rope.at(z), g = heightAt(X, z), c = z + e * .7, L = 6.6, w = 2 * R + .9;
++    k.add(rod(.62, y - g - .1, 12, .44), PALE, X, (y + g) / 2 - .05, z); k.add(new THREE.CylinderGeometry(.95, 1.1, .5, 12), STEEL, X, g + .15, z); k.add(rod(.30, .8, 10), NAVY, X, y + .1, z);
++    k.add(box(1.1, .22, L - 1.2), NAVY, X, y + .36, c); k.add(box(w - .7, .16, .5), NAVY, X, y + .36, z);
++    const roof = (a, b, h, r) => pad(a, b, h, r, .16, 2).rotateX(Math.PI / 2);
++    k.add(roof(w, L, .62, .9), TEAL, X, y + .74, c); k.add(roof(w + .05, L + .05, .17, .92).scale(1, .6, 1), YELLOW, X, y + .56, c); k.add(roof(w - .8, L - .9, .36, .8), TEAL2, X, y + 1.05, c);
++    k.add(roof(w - .5, L - .6, .34, .9), WHITE, X - .05, y + 1.13, c); for (const [dx, dz, a, b] of [[-1.5, -1.9, 1.0, .9], [1.2, -.6, 1.2, 1.5], [-.7, 1.4, 1.5, 1.2], [1.3, 2.1, .9, .7]]) k.add(lump(a, .22, b, 9), WHITE, X + dx, y + 1.22, c + dz);
++    shades.push([X + .6, c, w / 2 + .3, L / 2 + .3, 0]);
++  }
++  // ---- casotto a valle, dietro la zona d'imbarco
++  { const x = LIFT.x + 4.6, z = WHEEL.low + 2.2, y = heightAt(x, z), at = (g, c, dx, dy, dz, rx = 0, rz = 0) => k.add(g, c, x + dx, y + dy, z + dz, rx, 0, rz);
++    at(pad(2.7, 2.3, 2.7, .08, .04, 1), WHITE, 0, 1.2, 0); at(box(2.76, .55, 2.76), TEAL, 0, .42, 0); at(box(1.5, .85, .06), '#aee3ff', -.15, 1.55, -1.36); at(box(.06, .85, 1.5), '#aee3ff', -1.36, 1.55, -.1); at(box(1.66, .09, .10), NAVY, -.15, 1.08, -1.38); at(box(.10, .09, 1.66), NAVY, -1.38, 1.08, -.1);
++    at(pad(3.3, 3.3, .22, .2, .05, 1).rotateX(Math.PI / 2), NAVY, 0, 2.46, 0); at(pad(3.35, 3.35, .30, .4, .11, 2).rotateX(Math.PI / 2), WHITE, 0, 2.68, 0); at(lump(1.2, .22, 1.0, 9), WHITE, .2, 2.80, .1); shades.push([x + .6, z + .1, 1.7, 1.6, 0]); }
++  // ---- fondo pista: una rete azzurra chiude la pista e accompagna la curva verso la seggiovia; paletti all'interno. La fascia fra 12 e 35 m da (26, 268) resta libera: lì scivola il rider
++  const bend = (r, a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = mix(a, b, i / n) * DEG; return [26 - r * Math.cos(t), 268 + r * Math.sin(t)]; });
++  buildNets(k, [Object.assign(bend(37, 2, 66, 14), { closed: true })], '#2f8df0', '#a9d2ff');
++  for (const [i, [x, z]] of bend(10.5, 8, 62, 4).entries()) { const y = heightAt(x, z); k.add(rod(.05, 1.7, 6), WHITE, x, y + .75, z); k.add(rod(.055, .55, 6), i % 2 ? YELLOW : '#2f8df0', x, y + 1.35, z); k.add(lump(.30, .12, .30), WHITE, x, y + .02, z); }
++  // ---- tappeto d'imbarco e riga di sbarco, a filo di neve
++  for (const [z, n] of [[LIFT.zLow, 1], [LIFT.zHigh + .4, 0]]) { const x = LIFT.x + .1, y = shelfTop(z); k.add(box(2.3, .04, n ? 1.1 : .3), n ? NAVY : YELLOW, x, y, z, slopeOf(z)); if (n) for (const d of [-.62, .62]) for (const e of [-1, 1]) k.add(box(.44, .05, .10), YELLOW, x + d + e * .15, y + .004, z - .05, slopeOf(z), -e * .75); }
++  function shelfTop(z) { return heightAt(LIFT.x, z) + .004; } function slopeOf(z) { return Math.atan((heightAt(LIFT.x, z - .5) - heightAt(LIFT.x, z + .5))); }
++  { const g = k.build(), m = new THREE.Mesh(g, liftToon()), o = new THREE.Mesh(g, liftInk(.85)); scene.add(m, o); }
++
++  // ---- ruote: cerchio, mozzo e raggi; una sola forma per le due stazioni
++  { const c = new Kit(); c.add(new THREE.TorusGeometry(R - .07, .10, 6, 30).rotateX(Math.PI / 2), YELLOW, 0, 0, 0); c.add(rod(.42, .34, 12), NAVY); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; c.add(box(.16, .12, R - .5), WHITE, Math.sin(a) * (R / 2 + .1), 0, Math.cos(a) * (R / 2 + .1), 0, a); }
++    const g = c.build(), m = new THREE.InstancedMesh(g, liftToon(), 2), o = new THREE.InstancedMesh(g, liftInk(.85), 2); o.instanceMatrix = m.instanceMatrix; for (const q of [m, o]) { q.frustumCulled = false; scene.add(q); } lodChairs.wheels = [m]; }
++
++  // ---- fune: un tubo sottile lungo tutto l'anello
++  { const p = [], n = [], idx = [], S = 5, q = {}, r = .034, step = 2.2, N = Math.round(loop / step), t = V(), u = V(), v = V(), a = {}, b = {};
++    for (let i = 0; i <= N; i++) { const d = i / N * loop; railAt(d, q); railAt(d - .1, a); railAt(d + .1, b); t.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize(); u.set(t.z, 0, -t.x).normalize(); v.crossVectors(t, u); for (let j = 0; j < S; j++) { const w = j / S * Math.PI * 2, c = Math.cos(w), e = Math.sin(w), nx = u.x * c + v.x * e, ny = u.y * c + v.y * e, nz = u.z * c + v.z * e; p.push(q.x + nx * r, q.y + ny * r, q.z + nz * r); n.push(nx, ny, nz); } if (i) for (let j = 0; j < S; j++) { const A = (i - 1) * S + j, B = (i - 1) * S + (j + 1) % S; idx.push(A, B, A + S, B, B + S, A + S); } }
++    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, hazy(new THREE.MeshBasicMaterial({ color: '#2b3a63', side: THREE.DoubleSide }), .62)); m.frustumCulled = false; scene.add(m); }
++
++  // ---- ombre a terra: ferme sotto sostegni e stazioni, mobili sotto i seggiolini vicini
++  { const p = [], idx = []; for (const [x, z, w, d, a] of shades) { const n = 20, b = p.length / 3, sq = (v) => Math.sign(v) * Math.pow(Math.abs(v), .55); for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, u = sq(Math.cos(t)) * w, v = sq(Math.sin(t)) * d, X2 = x + u * Math.cos(a) + v * Math.sin(a), Z = z - u * Math.sin(a) + v * Math.cos(a); p.push(X2, heightAt(X2, Z) + .05, Z); } for (let i = 1; i < n - 1; i++) idx.push(b, b + i + 1, b + i); }
++    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#a9c8f6', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); }
++  { const m = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2).scale(1.05, 1, .42), new THREE.MeshBasicMaterial({ color: '#a9c8f6', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), NEAR); m.frustumCulled = false; scene.add(m); lodChairs.blob = m; }
++  tickLift(0);
+ }
+ 
  /* ==================== STATO DI GIOCO ==================== */
- const assist = { slowmo: false, tolerance: false, indicators: true };
- try { Object.assign(assist, JSON.parse(localStorage.getItem('snowproto.assist') || '{}')); } catch (e) {}
+@@ -1945,18 +2294,18 @@ try { Object.assign(assist, JSON.parse(localStorage.getItem('snowproto.assist')
  function saveAssist() { try { localStorage.setItem('snowproto.assist', JSON.stringify(assist)); } catch (e) {} }
  
  const STEP = 1 / 120;
@@ -1272,7 +1456,7 @@ index d42cb1f..76d4c82 100644
  
  // Vista interpolata tra due passi della SIM: movimento fluido a qualunque frame rate, senza toccare lo stato.
  const FIELDS = ['x', 'laneV', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
-@@ -1995,7 +2199,7 @@ const puffs = (() => {
+@@ -1995,7 +2344,7 @@ const puffs = (() => {
          life[i] -= dt; const j = i * 3, u = 1 - life[i] / max[i], d = Math.exp(-drag[i] * dt);
          vel[j] *= d; vel[j + 1] = vel[j + 1] * d - grav[i] * dt; vel[j + 2] *= d;
          pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
@@ -1281,7 +1465,7 @@ index d42cb1f..76d4c82 100644
          sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u));
        }
        g.attributes.position.needsUpdate = g.attributes.sz.needsUpdate = true;
-@@ -2048,7 +2252,7 @@ const tracks = (() => {
+@@ -2048,7 +2397,7 @@ const tracks = (() => {
      add(x, z, yaw, active) {
        const d = Math.hypot(x - lx, z - lz); if (active === on && d < .22) return; if (!active && !on) return;
        const n = cur.n; if (n >= N) return; const hw = .20 * Math.abs(Math.cos(yaw)) + .88 * Math.abs(Math.sin(yaw));
@@ -1290,7 +1474,7 @@ index d42cb1f..76d4c82 100644
        cur.n++; on = active; lx = x; lz = z; cur.g.setDrawRange(0, Math.max(0, cur.n - 1) * 6); cur.g.attributes.position.needsUpdate = cur.g.attributes.uv.needsUpdate = true;
      },
      next() { [cur, old] = [old, cur]; cur.n = 0; cur.g.setDrawRange(0, 0); cur.m.material.uniforms.k.value = 1; old.m.material.uniforms.k.value = .4; on = false; lz = -1e9; },
-@@ -2078,8 +2282,8 @@ const ring = (() => {
+@@ -2078,8 +2427,8 @@ const ring = (() => {
    const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = ORDER.ring; fill.renderOrder = ORDER.ring + .1; G.add(ink, fill); G.visible = false; scene.add(G);
    const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = ORDER.ring; scene.add(wave); let wt = 9;
    return {
@@ -1301,7 +1485,7 @@ index d42cb1f..76d4c82 100644
      update(dt) { wt += dt; wave.visible = wt < .5; if (wave.visible) { const u = 1 - (1 - wt / .5) ** 3; wave.scale.setScalar(.6 + u * 4); wave.material.opacity = 1 - wt / .5; } },
    };
  })();
-@@ -2092,16 +2296,16 @@ const flakes = (() => {
+@@ -2092,16 +2441,16 @@ const flakes = (() => {
    const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); return m;
  })();
  let smokeT = 0;
@@ -1322,7 +1506,7 @@ index d42cb1f..76d4c82 100644
    for (let i = 0; i < puffs.n((14 + 26 * q) * (big ? 1 : .55)); i++) puffs.emit(x + (Math.random() - .5) * 1.3, y + .08, z - Math.random() * 1.2, (Math.random() - .5) * 3.4 * k, (.8 + Math.random() * 3.2) * k, view.s * (.25 + Math.random() * .35), (.14 + Math.random() * .30) * (big ? 1 : .55), .45 + Math.random() * .4 * k);
  };
  
-@@ -2112,7 +2316,7 @@ const FLAT = {}, FLIP = {}; for (const k in POSES) { FLAT[k] = flat(POSES[k]); F
+@@ -2112,7 +2461,7 @@ const FLAT = {}, FLIP = {}; for (const k in POSES) { FLAT[k] = flat(POSES[k]); F
  const DIM = FLAT.ride.length, HX = 0, HY = 1, HZ = 2, PYAW = 3, FWD = 4, LEAN = 5, TW = 6, LY = 7, LP = 8, H0 = 9, H1 = 12, POLE = 6;
  
  const anim = {
@@ -1331,7 +1515,7 @@ index d42cb1f..76d4c82 100644
    phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
    xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
  };
-@@ -2122,7 +2326,7 @@ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega *
+@@ -2122,7 +2471,7 @@ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega *
  
  function resetAnim() {
    Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined });
@@ -1340,7 +1524,7 @@ index d42cb1f..76d4c82 100644
  }
  
  // orientamento della tavola: stessa composizione della v8, con gli scatti assorbiti nel tempo
-@@ -2138,7 +2342,7 @@ function groundQuat(dt) {
+@@ -2138,7 +2487,7 @@ function groundQuat(dt) {
    const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
    const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
    const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
@@ -1349,7 +1533,7 @@ index d42cb1f..76d4c82 100644
    const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
    if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
    if (st.switch) q.multiply(quat(AY, Math.PI));
-@@ -2146,21 +2350,29 @@ function groundQuat(dt) {
+@@ -2146,21 +2495,29 @@ function groundQuat(dt) {
    return q;
  }
  const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), NO_TWEAK = V(), OUTSIDE = [.04, .54, .16];
@@ -1386,7 +1570,7 @@ index d42cb1f..76d4c82 100644
    return q.multiply(_qi.setFromEuler(_eu.set(tw.x * k, tw.y * k, tw.z * k, 'YXZ')));
  }
  
-@@ -2191,14 +2403,17 @@ function placeRider(dt, still) {
+@@ -2191,14 +2548,17 @@ function placeRider(dt, still) {
    if (skip) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
    z += a.lag; if (dt > 0) a.shownV = still || a.shownZ === undefined ? 0 : (z - a.shownZ) / dt; a.shownZ = z;
    let y = air ? view.y + a.lag * view.vy / Math.max(1, view.vz) : a.coast || a.lag ? groundY(z) : view.y;
@@ -1406,7 +1590,7 @@ index d42cb1f..76d4c82 100644
    let q = air ? airQuatVis() : groundQuat(dt);
    if (air) { const s = view.spin; a.spinV = s && s.mode === 'spin' ? s.dir * s.omega * (st.grabbing ? CFG.TUCK : CFG.OPEN) * DEG : 0; }   // rad/s attorno all'asse della tavola
    const off = a.off.set(0, 0, 0);
-@@ -2212,7 +2427,7 @@ function placeRider(dt, still) {
+@@ -2212,7 +2572,7 @@ function placeRider(dt, still) {
    const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(a.errD, a.errD + .15, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
    a.q.copy(q); a.pos.set(px, y, z);
    rider.root.position.copy(a.pos).add(off); rider.root.quaternion.copy(q); rider.root.updateMatrixWorld();
@@ -1415,7 +1599,7 @@ index d42cb1f..76d4c82 100644
    bodyPose(dt, t); groundFx(dt, z, px, y);
  }
  
-@@ -2229,7 +2444,7 @@ function tumble(off) {
+@@ -2229,7 +2589,7 @@ function tumble(off) {
  // quota del punto più basso del corpo sopra la neve, con la posa del fotogramma prima
  const LOWS = [['hip', .17], ['chest', .17], ['head', .20], ['knee', .10], ['el', .08], ['wr', .08], ['ha', .08]], _low = V(), _tip = V();
  function bodyLow(q, y, z, board) {
@@ -1424,7 +1608,7 @@ index d42cb1f..76d4c82 100644
    if (board) for (const s of [-1, 1]) test(_tip.set(0, boardRise(.78), s * .78), 0);
    for (const [k, r] of LOWS) if (Array.isArray(R[k])) { test(R[k][0], r); test(R[k][1], r); } else test(R[k], r);
    return low;
-@@ -2241,8 +2456,8 @@ function bodyPose(dt, t) {
+@@ -2241,8 +2601,8 @@ function bodyPose(dt, t) {
    const qi = _qi.copy(a.q).invert(), fwdL = V(0, 0, 1).applyQuaternion(qi); if (!crash && (!air || a.tGround < .5 && a.upL.y > .5)) a.sw += ((fwdL.z < 0 ? 1 : 0) - a.sw) * damp(8, dt);   // anche negli ultimi istanti di volo: chi atterra in switch guarda già a valle
    a.upL.set(0, 1, 0).applyQuaternion(qi);
    let w = 11, lookDir = null; toward('ride', 1);
@@ -1435,7 +1619,7 @@ index d42cb1f..76d4c82 100644
      toward('brake', a.brake);
      const off = input.barOff, m = Math.min(1, Math.abs(off)), s = Math.sign(off);
      if (held) { toward('charge', 1 - .4 * a.brake); if (Math.abs(off) >= CFG.DEAD) { const k = .25 + .75 * m; g[TW] = -s * .95 * k; g[PYAW] = -s * .30 * k; const lead = s > 0 ? H0 : H1, trail = s > 0 ? H1 : H0; g[lead] = .44; g[lead + 1] = .20; g[lead + 2] = -.12; g[trail] = -.20; g[trail + 1] = .46; g[trail + 2] = -.06; g[trail + POLE] = -.5; g[trail + POLE + 1] = .1; g[trail + POLE + 2] = -.8; } w = 12; }
-@@ -2289,7 +2504,6 @@ function bodyPose(dt, t) {
+@@ -2289,7 +2649,6 @@ function bodyPose(dt, t) {
    if (crash) { const k = smooth(.6, 1, a.t / 1.12); g[FWD] -= clamp(Math.asin(clamp(a.upL.x, -1, 1)) * .75, -.8, .8) * k; g[LEAN] += clamp(a.upL.z * .6, -.5, .5) * k; }
    else { const up = a.upL, k = air ? smooth(.45, .1, a.tGround) * smooth(.4, .8, up.y) : 1; g[LEAN] += clamp(Math.asin(clamp(up.z, -1, 1)) * .62, -.6, .6) * k; g[FWD] -= clamp(Math.asin(clamp(up.x, -1, 1)) * .55, -.5, .5) * k; g[HZ] += up.z * .10 * k; }
    // sguardo
@@ -1443,7 +1627,7 @@ index d42cb1f..76d4c82 100644
    if (lookDir) { const l = lookDir.normalize().applyQuaternion(qi).applyQuaternion(rider.rig.q[3].clone().invert()); let yw = Math.atan2(l.z, -l.x); const pt = Math.atan2(l.y, Math.hypot(l.x, l.z)), lim = 1.15; if (Math.abs(yw) > 2.1) yw = (sp && sp.dir && air ? sp.dir : Math.sign(a.x[LY]) || 1) * lim; g[LY] = clamp(yw, -lim, lim); g[LP] = clamp(pt, -.62, .78); } else g[LY] = g[LP] = 0;
    springs(w, dt);
    // presa: la mano raggiunge il punto esatto sulla tavola e ci resta; se il grab cambia in volo si apre, si stacca e scorre sul nuovo punto
-@@ -2324,20 +2538,218 @@ function groundFx(dt, z, x, y) {
+@@ -2324,20 +2683,200 @@ function groundFx(dt, z, x, y) {
    if (!started && !a.coast) return;
    const sp = st.phase === 'done' ? a.coastV : view.s, side = Math.abs(Math.sin(yaw)); if (!onSnow || sp < 1.5) return;
    a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 130 * smooth(1.5, 10, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
@@ -1616,24 +1800,6 @@ index d42cb1f..76d4c82 100644
 +})();
 +function stamp(x, z, yaw, i) { const n = prints.n++ % 10; _o.position.set(x, snowAt(x, z) + .012, z); _o.quaternion.setFromAxisAngle(AX, padTilt()).multiply(_qp.setFromAxisAngle(AY, yaw + BACK_Y + SIDE[i] * .16)); _o.scale.set(1, 1, 1); _o.updateMatrix(); stamps.setMatrixAt(n, _o.matrix); stamps.count = Math.max(stamps.count, n + 1); stamps.instanceMatrix.needsUpdate = true; }
 +
-+/* ---------- traccia della linea scelta ----------
-+   Frecce sulla neve, del colore della linea, lungo la curva vera della SIM: si accendono in fila alla scelta e spariscono al passaggio del rider. */
-+const route = (() => {
-+  const N = 8, w = .74, l = 1.25, b = 1.15, g = new THREE.ShapeGeometry(shape([-w, 0, 0, l, w, 0, w, -b, 0, l - b, -w, -b])).rotateX(Math.PI / 2), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), N);
-+  m.count = N; m.frustumCulled = false; m.visible = false; m.renderOrder = ORDER.snow; scene.add(m);
-+  const paths = {}, trace = (id) => { const S = LINES[id].SIM, s = S.create({}), out = [], idle = { barHeld: false, barOff: 0, stickX: 0, stickY: 0, axis: 0 }; s.laneX = LINES[id].x; let next = 87.2; while (out.length < N && s.phase === 'ground' && s.t < 9) { const x = s.x; S.step(s, idle, STEP); if (s.z >= next) { out.push([s.x, s.z, Math.atan2(s.x - x, Math.max(.001, s.s * STEP))]); next += 3.4; } } return out; };
-+  let id = null, age = 0; const dir = V(), up = V(), side = V(), M = new THREE.Matrix4();
-+  return { tick(dt) {
-+    const now = stage.id === 'title' ? null : stage.choice; if (now !== id) { id = now; age = 0; if (id) m.material.color.set(LINE_COL[id]); } m.visible = !!id && anim.pos.z < 112; if (!m.visible) return; age += dt;
-+    const P = paths[id] || (paths[id] = trace(id)); for (let i = 0; i < N; i++) {
-+      const [x, z, a] = P[i], u = calm() ? 1 : clamp((age - i * .035) / .26, 0, 1), k = (1 - (1 - u) ** 3) * (1 + .35 * Math.sin(Math.PI * u)) * smooth(.9, 2.2, z - anim.pos.z) + .001;
-+      dir.set(Math.sin(a), 0, Math.cos(a)); dir.y = snowAt(x + dir.x * .3, z + dir.z * .3) - snowAt(x - dir.x * .3, z - dir.z * .3); dir.y /= .6; dir.normalize(); side.set(dir.z, 0, -dir.x).normalize(); up.crossVectors(dir, side).normalize();
-+      M.makeBasis(side.multiplyScalar(k), up.multiplyScalar(k), dir.multiplyScalar(k)).setPosition(x, snowAt(x, z) + .03, z); m.setMatrixAt(i, M);
-+    }
-+    m.instanceMatrix.needsUpdate = true;
-+  } };
-+})();
-+
 +/* ---------- tempi ---------- */
 +const ROCK = 2.1;                                        // secondi per un dondolio ai cavalletti
 +function enterWait() { stage.id = 'wait'; stage.t = CUE.ready; stage.w = stage.u = 0; stage.fast = false; }
@@ -1669,7 +1835,7 @@ index d42cb1f..76d4c82 100644
  const titleFit = { dist: 8.7, lift: 0 };                 // nel titolo il rider sta nello spazio libero tra il logo e la scritta
  const aim = { fly: 0, run: 0, pick: 0, max: 11 };        // altezza del rider sullo schermo (-1..1) in volo, in rincorsa e durante la scelta; zoom massimo
  function fitTitle() {
-@@ -2348,17 +2760,17 @@ function fitTitle() {
+@@ -2348,17 +2887,17 @@ function fitTitle() {
    const a = $('logo').getBoundingClientRect().bottom, b = $('title').querySelector('p').getBoundingClientRect().top, free = Math.max(120, b - a - 14);
    titleFit.dist = Math.max(8.2, H * 2.7 / (free * .728)); titleFit.lift = .5 - (a + b) / 2 / H;
  }
@@ -1691,7 +1857,7 @@ index d42cb1f..76d4c82 100644
  function buildSight() {                                   // raggi tarati sulla sagoma vera del rider vestito, disegnata da 264 direzioni
    const behind = (p, d, [a, b, r]) => {                  // la capsula a-b passa davanti a p, guardando da d?
      const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, x = p.x - a.x, y = p.y - a.y, z = p.z - a.z, c = bx * bx + by * by + bz * bz + 1e-9, k = d.x * bx + d.y * by + d.z * bz, m = d.x * x + d.y * y + d.z * z, e = bx * x + by * y + bz * z;
-@@ -2373,7 +2785,7 @@ function buildSight() {                                   // raggi tarati sulla
+@@ -2373,7 +2912,7 @@ function buildSight() {                                   // raggi tarati sulla
    for (const name in POSES) {
      const P = POSES[name]; if (!P.edge) continue;
      const i = P.by, two = (a, b) => (i ? [b, a] : [a, b]), R = new Rig().solve({ ...P, grab: two(1, 0), wrist: [P.gripW, P.gripW], wristQ: [P.gripQ, P.gripQ], elbow: [P.elbow, P.elbow], arc: [P.arc, P.arc], curl: two(P.gripC, SPREAD) });
@@ -1700,7 +1866,7 @@ index d42cb1f..76d4c82 100644
      for (const z of [-.05, 0, .05]) for (const [k, x, y] of [[b.hand, -.045, 0], [b.hand, .05, 0], [b.hand, -.04, .055], [b.hand, .04, .055], [b.hand, -.035, .105], [b.hand, .04, .105], [b.fing, .034, .05], [b.tip, .03, .04]]) glove.push(V(x, y, z).applyQuaternion(R.q[k]).add(R.pos[k]));
      for (const j of [0, 1]) {
        const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .148], [V(.06, .13, A.z), V(.05, .27, A.z), .108], [V(.07, .10, A.z), V(-.10, .095, A.z), .091]);
-@@ -2391,7 +2803,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
+@@ -2391,7 +2930,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
    const e = clamp((Math.asin(clamp(d.y, -1, 1)) / DEG + 75) / 15, 0, 9.999), a = (Math.atan2(d.z, -d.x) / DEG + 360) % 360 / 15, i = Math.floor(e) * 24, j = Math.floor(a) % 24, k = (j + 1) % 24, u = e - Math.floor(e), v = a - Math.floor(a);
    return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
  };
@@ -1713,7 +1879,7 @@ index d42cb1f..76d4c82 100644
  const _eye = V(), _axis = V(), _turn = new THREE.Quaternion(), _board = new THREE.Quaternion();
  // la rotazione in aria è nota (asse fisso e velocità costante durante la presa): serve per sapere dove sarà la tavola fra poco
  function turning() {
-@@ -2403,54 +2819,56 @@ function turning() {
+@@ -2403,54 +2946,56 @@ function turning() {
  }
  // quanto spazio di tempo guardare: se gira forte un giro intero (la vista resta ferma), se gira piano solo i prossimi istanti (la vista segue)
  const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.abs(rate)); return Math.min(turn < .9 ? Math.max(.45, turn) : Math.max(.4, 1.8 - turn), Math.max(.1, anim.tGround - .1 - from)); };
@@ -1804,7 +1970,7 @@ index d42cb1f..76d4c82 100644
  }
  const _r = V(), _u = V();
  // dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati
-@@ -2465,23 +2883,30 @@ function aimCamera(pitch) {                              // mette la camera in m
+@@ -2465,23 +3010,30 @@ function aimCamera(pitch) {                              // mette la camera in m
  }
  function snowBetween() {                                 // c'è neve tra la camera e il rider, o la camera è troppo bassa?
    const f = cam.look, c = cam.pos, foot = anim.pos.y + .2;                 // due sguardi: al busto e alla tavola
@@ -1842,7 +2008,7 @@ index d42cb1f..76d4c82 100644
    } else if (air) {
      // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
      const left = a.tGround - .30, apex = still ? 0 : Math.exp(-((view.vy / 2.8) ** 2)), high = smooth(1.2, 2.2, view.airT + a.tGround), steepAt = a.land ? Math.atan(-slopeAt(a.land.z)) : .8;
-@@ -2497,18 +2922,20 @@ function placeCamera(dt) {
+@@ -2497,18 +3049,20 @@ function placeCamera(dt) {
    // l'inseguimento usa il tempo del rider: nel rallentatore, col tempo vero, lo raggiungeva e poi lo riperdeva con un sobbalzo
    cam.y = cam.snap ? a.pos.y : clamp(cam.y + (a.pos.y - cam.y) * damp(26, a.dt), a.pos.y - .7, a.pos.y + .7);
    cam.x = cam.snap ? a.pos.x : clamp(cam.x + (a.pos.x - cam.x) * damp(5, a.dt), a.pos.x - 1.6, a.pos.x + 1.6);
@@ -1867,47 +2033,45 @@ index d42cb1f..76d4c82 100644
    const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
    inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
  }
-@@ -2523,38 +2950,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
+@@ -2523,38 +3077,38 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
  const BAR_HALF = PX_FULL + 22;
  bar.style.width = (BAR_HALF * 2) + 'px';
  let L = null;
 -// scelta della linea: cartello nella neve, pulsante a forma di cartello o frecce sinistra/destra. Vale subito, il rider si allinea da solo.
 -const chosen = { run: null, t: 0 };                      // quando il giocatore ha scelto di persona in questa discesa
-+// scelta della linea ai cavalletti: cartello tondo nella neve, pulsante con la freccia o tasti freccia
++// scelta della linea ai cavalletti: pulsante con la freccia o tasti freccia
  function choose(id) {
 -  const same = id === picked && chosen.run === st; if (!pickLine(id)) return false;
 -  if (!same) { chosen.run = st; chosen.t = st.t; vibrate(12); }
 +  const same = id === stage.choice; if (!pickLine(id)) return false;
-+  if (!same) { vibrate(12); bounce($('line' + id)); lightSign(id); }
++  if (!same) { vibrate(12); bounce($('line' + id)); }
    return true;
  }
+-function signAt(px, py) {                                // cartello sotto il dito: il bersaglio non è mai più piccolo di 64x64 px
+-  if (typeof signs === 'undefined' || !signs || !canPick()) return null;
+-  let best = null, dist = 1e9; const k = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)), p = V();
+-  for (const id in signs) {
+-    const s = signs[id]; if (!s.center || s.view < .5) continue; const depth = -p.copy(s.center).applyMatrix4(camera.matrixWorldInverse).z; if (depth < .5) continue;
+-    p.copy(s.center).project(camera); const dx = Math.abs(px - (p.x + 1) / 2 * innerWidth), dy = Math.abs(py - (1 - p.y) / 2 * innerHeight);
+-    if (dx <= Math.max(32, s.w * k / depth / 2 + 8) && dy <= Math.max(32, s.h * k / depth / 2 + 8) && dx + dy < dist) { dist = dx + dy; best = id; }
+-  }
+-  return best;
 +const bounce = (el) => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
-+// un tocco fuori dai cartelli porta avanti in fretta la scena; ai cavalletti ricorda che manca la scelta
++// un tocco fuori dai pulsanti porta avanti in fretta la scena; ai cavalletti ricorda che manca la scelta
 +function hurry() {
 +  if (stage.id === 'scene' && stage.clock - stage.from > .45) stage.fast = true;   // il secondo colpo di un doppio tocco su Gioca non conta
 +  else if (stage.id === 'wait' && !stage.choice && stage.w > .3) for (const id of ['L', 'M']) bounce($('line' + id));
-+}
- function signAt(px, py) {                                // cartello sotto il dito: il bersaglio non è mai più piccolo di 64x64 px
--  if (typeof signs === 'undefined' || !signs || !canPick()) return null;
-+  if (!canPick()) return null;
-   let best = null, dist = 1e9; const k = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)), p = V();
-   for (const id in signs) {
--    const s = signs[id]; if (!s.center || s.view < .5) continue; const depth = -p.copy(s.center).applyMatrix4(camera.matrixWorldInverse).z; if (depth < .5) continue;
-+    const s = signs[id]; if (!s.center || s.sunk > .5) continue; const depth = -p.copy(s.center).applyMatrix4(camera.matrixWorldInverse).z; if (depth < .5) continue;
-     p.copy(s.center).project(camera); const dx = Math.abs(px - (p.x + 1) / 2 * innerWidth), dy = Math.abs(py - (1 - p.y) / 2 * innerHeight);
-     if (dx <= Math.max(32, s.w * k / depth / 2 + 8) && dy <= Math.max(32, s.h * k / depth / 2 + 8) && dx + dy < dist) { dist = dx + dy; best = id; }
-   }
-   return best;
  }
- const tapSign = (e) => { const id = signAt(e.clientX, e.clientY); return !!id && choose(id); };
+-const tapSign = (e) => { const id = signAt(e.clientX, e.clientY); return !!id && choose(id); };
 -canvas.addEventListener('pointerdown', tapSign);
 -for (const id of ['L', 'M']) { const b = $('line' + id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); choose(id); }); b.addEventListener('click', () => choose(id)); }
-+canvas.addEventListener('pointerdown', (e) => { if (!tapSign(e)) hurry(); });
+-window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') document.body.style.cursor = signAt(e.clientX, e.clientY) ? 'pointer' : ''; });
++canvas.addEventListener('pointerdown', hurry);
 +for (const id of ['L', 'M']) { const b = $('line' + id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); choose(id); }); b.addEventListener('click', (e) => { if (!e.detail) choose(id); }); }   // il clic senza puntatore è quello da tastiera o lettore di schermo
- window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') document.body.style.cursor = signAt(e.clientX, e.clientY) ? 'pointer' : ''; });
  
  zoneL.addEventListener('pointerdown', (e) => {
-   e.preventDefault(); if (tapSign(e) || L) return;       // il tocco su un cartello sceglie la linea e non carica
+-  e.preventDefault(); if (tapSign(e) || L) return;       // il tocco su un cartello sceglie la linea e non carica
++  e.preventDefault(); if (L) return;
    try { zoneL.setPointerCapture(e.pointerId); } catch (err) {}
 -  L = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, buzz: 0 };
 +  if (stage.id === 'run' || stage.id === 'push') startThumb(e.pointerId, e.clientX, e.clientY); else { early = { id: e.pointerId, x: e.clientX, y: e.clientY }; hurry(); }
@@ -1930,7 +2094,7 @@ index d42cb1f..76d4c82 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,7 +3001,7 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,7 +3116,7 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -1939,7 +2103,7 @@ index d42cb1f..76d4c82 100644
  zoneL.addEventListener('pointerup', upL); zoneL.addEventListener('pointercancel', upL);
  
  // Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
-@@ -2583,7 +3022,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
+@@ -2583,7 +3137,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
  const simInput = {};
@@ -1949,7 +2113,7 @@ index d42cb1f..76d4c82 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2593,6 +3033,18 @@ function applyGrab() {
+@@ -2593,6 +3148,18 @@ function applyGrab() {
    if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
    else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
  }
@@ -1968,7 +2132,7 @@ index d42cb1f..76d4c82 100644
  function holdBtn(el, on, off) {
    el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
    const up = () => { el.classList.remove('on'); off(); };
-@@ -2601,11 +3053,24 @@ function holdBtn(el, on, off) {
+@@ -2601,11 +3168,24 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -1996,7 +2160,7 @@ index d42cb1f..76d4c82 100644
  });
  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
  let kbBar = 0, kbUsed = false, kbCentre = 0;
-@@ -2615,7 +3080,8 @@ function keyboard(dt) {
+@@ -2615,7 +3195,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -2006,7 +2170,7 @@ index d42cb1f..76d4c82 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2683,33 +3149,60 @@ function showResult(r) {
+@@ -2683,33 +3264,60 @@ function showResult(r) {
    ];
    $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
    $('result').hidden = false; document.body.classList.add('done'); $('result').querySelector('.scroll').scrollTop = 0;
@@ -2086,7 +2250,7 @@ index d42cb1f..76d4c82 100644
  }
  
  let shownAir = null, toastT = 0, buzzed = null;
-@@ -2739,7 +3232,7 @@ function hud(dt) {
+@@ -2739,7 +3347,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -2095,7 +2259,7 @@ index d42cb1f..76d4c82 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2752,7 +3245,7 @@ function hud(dt) {
+@@ -2752,7 +3360,7 @@ function hud(dt) {
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto; il pallino rosso è la mano sulla tavola
@@ -2104,7 +2268,7 @@ index d42cb1f..76d4c82 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3260,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3375,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -2113,7 +2277,7 @@ index d42cb1f..76d4c82 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2776,26 +3269,27 @@ function resize() {
+@@ -2776,25 +3384,26 @@ function resize() {
    const w = window.innerWidth, h = window.innerHeight;
    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
    puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
@@ -2139,29 +2303,27 @@ index d42cb1f..76d4c82 100644
    if (st.phase === 'done' && !shown) { shown = true; showResult(st.result); }
 -  const dt = Math.max(1e-4, real * scale); clock += dt;
 -  placeRider(dt, !started);
-+  clock += dt; if (started) placeRider(dt, false); else placeStart(sdt);
++  tickLift(paused ? 0 : dt); clock += dt; if (started) placeRider(dt, false); else placeStart(sdt);
    ring.predict(assist.indicators && st.phase === 'air' ? anim.land : null); ring.update(dt);
--  puffs.update(dt); chimney(dt); tickWorld(clock);
 +  $('grabsPad').classList.toggle('giu', st.phase === 'air' && !st.grabbing && anim.tGround < 1);
-+  puffs.update(dt); chimney(dt); tickWorld(clock); route.tick(real);
+   puffs.update(dt); chimney(dt); tickWorld(clock);
    placeCamera(real);
    streaks.update(anim.pos, anim.vel, dt);
-   hud(real);
-@@ -2807,7 +3301,7 @@ function frame(now) {
+@@ -2807,7 +3416,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
 -  await step(.05); buildSky(); buildMountains(); buildFar(); await step(.15); buildSnow(); await step(.25); buildForest(); await step(.32); buildProps(); await step(.4); buildSight();
-+  await step(.05); buildSky(); buildMountains(); buildFar(); await step(.15); buildSnow(); await step(.25); buildForest(); await step(.32); buildProps(); buildStart(); await step(.4); buildSight();
++  await step(.05); buildSky(); buildMountains(); buildFar(); await step(.15); buildSnow(); await step(.25); buildForest(); await step(.32); buildProps(); buildLift(); buildStart(); await step(.4); buildSight();
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3309,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3424,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;
 -window.__lab = { line: () => line.id, pickLine, renderer, scene, camera, cam, anim, rider, quality, input, applyTier, heightAt, signs, lightSign };  // solo lettura per le verifiche
-+window.__lab = { line: () => line.id, stage, CUE, cam, pickLine: choose, renderer, scene, camera, cam, anim, rider, quality, input, applyTier, heightAt, snowAt, signs, lightSign };  // solo lettura per le verifiche
++window.__lab = { line: () => line.id, stage, CUE, cam, pickLine: choose, renderer, scene, camera, cam, anim, rider, quality, input, applyTier, heightAt, snowAt, LIFT, CHAIR, lift, liftLen, chairAt, nextChair, tickLift, rope };  // solo lettura per le verifiche
  </script>
  </body>
  </html>

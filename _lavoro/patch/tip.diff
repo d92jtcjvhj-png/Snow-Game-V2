@@ -1,0 +1,10 @@
+--- u2.html	2026-12-24 20:23:18.951523466 +0000
++++ u2_tip.html	2026-12-24 20:41:39.941478949 +0000
+@@ -1051,6 +1051,7 @@
+       else if (!st.everGrabbed) tip = short ? `Non hai chiuso la rotazione: ${more} o prendi un grab, chiuso giri più veloce.` : `Hai girato troppo: ${less}${flip ? '' : ' o controruota in aria'}.`;
+       else tip = short ? `Non hai chiuso la rotazione: tieni il grab un po’ di più (o ${more}).` : `Hai girato troppo: lascia il grab un po’ prima (o ${less}).`;
+     }
++    else if (absent && quality === 'clean') tip = 'Per il perfetto serve la curva: inizia a caricare molto prima del kicker.';
+     else if (H > 1.5 * tol) tip = dK < 0 ? 'Sei arrivato corto: vai più veloce (frena meno) o fai un pop migliore.' : 'Sei arrivato lungo: tieni Freno in discesa per rallentare.';
+     const tn = trickName(st);
+     st.result = {

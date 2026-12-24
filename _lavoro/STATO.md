@@ -65,3 +65,4 @@ Curva 31e7002 A POSTO (abc48f2e7f30e774b). Per il pop preferire pop_mia.diff (to
 Curva 96755f1 completa (pop, max Pulito senza S). Manca: fine seggiovia, poi unione dei due rami e verifica finale.
 UNIONE FATTA: ramo lavoro/f4-finale 3a91733, copia _lavoro/unito2.html. In corso: a4863cfef6eac7eee ritocca la seggiovia su PC (in wt/f4-finale), a6104af27b71f490e verifica il telefono, abc48f2e7f30e774b i 655 trick nel browser. Poi: index.html, push, artifact, pulizia.
 655 trick nel browser: A POSTO (abc48f2e7f30e774b, su unito2). Da applicare tip.diff (consiglio sbagliato sulla L senza S) su f4-finale quando a4863cfef6eac7eee ha finito. Mano coperta in qualche grab: accettato (scelta utente).
+f4-finale: seggiovia su PC corretta (f1ebe12) + consiglio L; copia _lavoro/unito4.html. Resta la verifica a6104af27b71f490e (telefono su unito3, PC su unito4). Se A POSTO: copiare in index.html, commit, push, artifact, pulizia, avviso.

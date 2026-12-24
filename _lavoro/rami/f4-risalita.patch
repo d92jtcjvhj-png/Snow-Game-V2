@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..dcca02c 100644
+index d42cb1f..e9963b6 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -1580,7 +1580,7 @@ index d42cb1f..dcca02c 100644
  bindLine(picked);
  const newRun = () => { const s = SIM.create(assist); s.laneX = line.x; return s; };
 -const canPick = () => started && (st.phase === 'ground' || st.phase === 'air') && st.z < CFG.LANE_LOCK;   // anche durante un piccolo ollie
-+const canPick = () => !paused && (stage.id === 'wait' && stage.w > .3 || stage.id === 'scene' && stage.t >= CUE.drop || stage.id === 'back' && back.free);   // l'attimo di attesa evita che un doppio tocco su Riprova scelga da solo
++const canPick = () => !paused && (stage.id === 'wait' && stage.clock - stage.from > .3 || stage.id === 'scene' && stage.t >= CUE.drop || stage.id === 'back' && back.free);   // l'attimo di attesa evita che un doppio tocco su Riparti scelga da solo
  function pickLine(id) {
    if (!LINES[id] || !canPick()) return false;
 -  picked = id; bindLine(id); st.laneX = line.x; try { localStorage.setItem('snowproto.line', id); } catch (e) {}
@@ -1889,7 +1889,7 @@ index d42cb1f..dcca02c 100644
 +
 +/* ==================== PARTENZA: IL RIDER ====================
 +   Titolo: in piedi di fronte, tavola in mano. Gioca: si gira, corre alla postazione, butta la tavola, ci sale, allaccia, impugna i cavalletti (scene).
-+   Poi aspetta la scelta (wait), si tira indietro e si dà lo slancio (push): da lì la SIM. "Riprova" comincia da wait.
++   Poi aspetta la scelta (wait), si tira indietro e si dà lo slancio (push): da lì la SIM. Dalla seggiovia, o con "Riparti" nella guida, si comincia da wait.
 +   Tutto è funzione di stage.t: i piedi seguono un piano di passi in metri del mondo, quindi non scivolano; le mani hanno prese esatte su tavola, attacchi e sbarre. */
 +const CUE = { turn: .10, lift: .16, carry: .74, wind: 1.60, drop: 1.98, land: 2.22, up: 2.20, front: 2.86, rear: 3.31, rise: 3.62, grip: 3.98, ready: 4.06 };
 +const START = { x: 1.12, z: 68.9 }, NOBACK = 1e9;
@@ -1901,7 +1901,7 @@ index d42cb1f..dcca02c 100644
 +  [0, 2.18, 2.50, 'nose'], [1, 2.44, 2.76, 'tail'],
 +];
 +const HOMES = [[START.x - .21, START.z - .02, -BACK_Y - .10], [START.x + .19, START.z + .06, -BACK_Y + .16]];
-+const stage = { id: 'title', t: 0, clock: 0, rate: 1, fast: false, choice: null, w: 0, u: 0, r: 0, rv: 0, r0: 0, v0: 0 };
++const stage = { id: 'title', t: 0, clock: 0, from: 0, rate: 1, fast: false, choice: null, w: 0, u: 0, r: 0, rv: 0, r0: 0, v0: 0 };
 +const pushPlan = () => (calm() ? { back: -.12, T1: .22, T2: .33, let: .16 } : { back: -.36, T1: .40, T2: .50, let: .20 });   // indietro, poi spinta: alla fine il rider è a START_Z alla velocità della SIM
 +const PUSH_V = CFG.START_SPEED * Math.cos(Math.atan(slopeAt(CFG.START_Z)));
 +
@@ -2409,7 +2409,7 @@ index d42cb1f..dcca02c 100644
 +// strada della camera nel ritorno, una spazzata sola: dal fianco del volo a dietro al rider, fuori dalla seggiovia di tre quarti per tutta la salita, poi di nuovo dietro ai cavalletti
 +const along = (t, K) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; return mix(K[i][1], K[i + 1][1], smooth(K[i][0], Math.max(K[i][0] + .01, K[i + 1][0]), t)); };
 +function backView(g, wide) {
-+  const b = back, T = b.T, t = b.t, C = T.skid - .55, up1 = T.top - 1.2, home = T.end - .4, slow = wide ? 5.8 : 7.8, near = wide ? 2.7 : 3.25, high = 1 - 2 * (54 + (cardTop - 54) * .55) / innerHeight, sat = wide ? -.42 : -.30;   // seduto sta sopra la scheda, o di fianco sugli schermi larghi
++  const b = back, T = b.T, t = b.t, C = T.skid - .55, up1 = T.top - 1.2, home = T.end - .4, slow = wide ? 5.8 : 7.8, near = wide ? 2.7 : 3.25, high = 1 - 2 * (54 + (cardTop - 54) * .52) / innerHeight, sat = wide ? -.42 : -.30;   // seduto sta sopra la scheda, o di fianco sugli schermi larghi
 +  if (calm()) {                                          // meno animazioni: quattro inquadrature ferme sul rider e tre stacchi, senza spazzate
 +    if (t < T.stop - .2) { Object.assign(g, { yaw: .28, pitch: .36, view: wide ? 7.1 : 9, fov: wide ? 48 : 64, nx: wide ? -.20 : -.10, ny: wide ? 0 : aim.fly, follow: 1 }); return 4; }
 +    if (t < T.top) Object.assign(g, { yaw: 2.4, pitch: .22, view: near, fov: wide ? 46 : 56, nx: sat, ny: wide ? -.05 : high }); else if (t < T.top + 1.36) Object.assign(g, { yaw: 2, pitch: .17, view: wide ? 2.2 : 2.6, fov: wide ? 52 : 62, nx: 0, ny: -.10 });
@@ -2570,7 +2570,7 @@ index d42cb1f..dcca02c 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,7 +3436,7 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,10 +3436,10 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -2578,7 +2578,11 @@ index d42cb1f..dcca02c 100644
 +const upL = (e) => { if (early && e.pointerId === early.id) early = null; if (!L || e.pointerId !== L.id) return; L = null; input.barHeld = false; bar.hidden = true; };
  zoneL.addEventListener('pointerup', upL); zoneL.addEventListener('pointercancel', upL);
  
- // Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
+-// Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
++// Levetta fuori asse: resta dove la lasci, anche da una discesa all'altra. Torna a zero solo riportandola al centro.
+ const stick = $('stick'), sKnob = $('stickKnob');
+ let stickPointer = null;
+ function setAxis(v) {
 @@ -2583,7 +3457,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
@@ -2733,7 +2737,7 @@ index d42cb1f..dcca02c 100644
 +function wipe() { const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 +// subito ai cavalletti, già allacciato: dalla guida, o se chi gioca vuole meno animazioni
 +function toGate() {
-+  started = paused = false; Object.assign(stage, { choice: null, r: 0, rv: 0, u: 0 }); enterWait();
++  started = paused = false; Object.assign(stage, { choice: null, r: 0, rv: 0, u: 0, from: stage.clock }); enterWait();
 +  st = newRun(); acc = slowT = 0; lift.mine = null; early = L && { id: L.id, x: L.x0 + L.dx, y: L.y0 + L.dy }; if (L) { L = null; input.barHeld = false; bar.hidden = true; } snapshot(); interpolate(1);
 +  $('result').hidden = true; resetAnim(); anim.x.set(FLAT.gate); puffs.clear(); ribbons.clear(); tracks.next(); cam.snap = true; cam.shake = 0;
 +}

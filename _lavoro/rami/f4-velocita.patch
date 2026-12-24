@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..a831a61 100644
+index d42cb1f..3e15be3 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -456,7 +456,7 @@ index d42cb1f..a831a61 100644
    scene.add(root);
  }
  
-@@ -1521,72 +1554,83 @@ function applyRig(rig) {
+@@ -1521,72 +1554,86 @@ function applyRig(rig) {
  }
  
  /* ==================== MONDO ====================
@@ -515,20 +515,23 @@ index d42cb1f..a831a61 100644
  
 -const Z0 = -40, Z1 = Math.max(TM.zOut, TL.zOut) + 190;
 +const Z0 = -40, Z1 = TM.zOut + 190;
-+// Segni di traverso alla corsa: le righe del battipista scorrono nel verso della discesa, quindi da sole non fanno vedere quanto si va forte. Sono creste basse lasciate dalle lamine, una per casella,
-+// a mezzaluna e mai in fila. Ogni segno copre il pixel per la parte che gli spetta (filtro esatto a scatola: da lontano sfuma, non sfarfalla) e con la velocità si allunga un po' lungo la corsa
++// Segni nella neve battuta: le righe del battipista scorrono nel verso della discesa, quindi da sole non fanno vedere quanto si va forte. Sono scaglie di neve smossa, piccole e mai in fila, una per casella:
++// un lembo chiaro e sotto un filo d'ombra dal bordo netto, dello stesso azzurro delle righe. Ogni segno copre il pixel per la parte che gli spetta (filtro esatto: da lontano sfuma, non sfarfalla) e con la velocità si allunga nel verso della corsa
 +const flow = { value: 0 };                               // metri percorsi in 1/30 s: lo aggiorna frame()
 +const MARKS = `
 +      uniform float uFlow;
-+      float marks(vec2 p, vec2 cell, float seed, float keep){
-+        float c = floor(p.x / cell.x), q = p.y / cell.y + h2(vec2(c, seed)), i = floor(q), r = h2(vec2(c + seed, i)), u = (fract(p.x / cell.x) - .5) * cell.x - (h2(vec2(i, c + seed)) - .5) * cell.x * .3;
-+        float hw = cell.x * (.16 + .20 * r), e = 1. - u * u / (hw * hw), px = fwidth(p.y), w = max(px, uFlow * .2);
-+        float d = (vn(p * vec2(5., 3.)) - .5) * .16 + (fract(q) - mix(.3, .7, h2(vec2(i, c + 9.)))) * cell.y + (h2(vec2(i + 4., c)) - .5) * u * .5 - u * u * .22 / hw, L = (cell.y * (.035 + .045 * r) + uFlow * .30) * e;
-+        return step(0., e) * step(h2(vec2(i + 2., c + seed)), keep) * max(0., min(d + w * .5, L) - max(d - w * .5, -L)) / w * (1. - smoothstep(cell.y * .25, cell.y * .5, px));
++      float cover(float d, float w, float L){ return max(0., min(d + w * .5, L) - max(d - w * .5, -L)) / w; }
++      vec2 marks(vec2 p, vec2 cell, float seed, float keep){               // x = lembo chiaro, y = ombra che ne esce verso chi guarda
++        float c = floor(p.x / cell.x), q = p.y / cell.y + h2(vec2(c, seed)), i = floor(q), r = h2(vec2(c + seed, i)), k = h2(vec2(i, c + seed)), u = (fract(p.x / cell.x) - .5) * cell.x - (k - .5) * cell.x * .4;
++        float hw = cell.x * (.13 + .14 * r * r + .03 * k), L = cell.y * (.05 + .05 * k) + uFlow * .72, w = fwidth(p.y), v = (fract(q) - mix(.38, .62, h2(vec2(i, c + 9.)))) * cell.y + (k - .5) * u;
++        float n = (vn(p * vec2(9., 3.5) + seed) - .5) * .7, s = u - .02 - .02 * r, a = u / hw, b = s / hw, th = .05 + uFlow * .16; a = 1. - a * a + n; b = 1. - b * b + n;
++        vec2 m = vec2(step(0., a) * cover(v, w, L * a), step(0., b) * cover(v + th, w, L * b));
++        return vec2(m.x, m.y * (1. - m.x)) * step(h2(vec2(i + 2., c + seed)), keep) * (1. - smoothstep(cell.y * .25, cell.y * .5, w));
 +      }
-+      float seams(vec2 p){                               // giunte di traverso, dove il battipista ha alzato la fresa: ogni 5-6 metri, storte e interrotte
-+        float q = p.y / 5.6, i = floor(q), d = (fract(q) - mix(.25, .75, h2(vec2(i, 41.)))) * 5.6 + (vn(vec2(p.x * .35, i * 7.)) - .5) * .5 + p.x * (h2(vec2(i, 43.)) - .5) * .05, px = fwidth(p.y), w = max(px, uFlow * .2), L = .05 + .08 * h2(vec2(i, 45.)) + uFlow * .12;
-+        return smoothstep(.38, .46, vn(vec2(p.x * .22 + i * 5., i * 3.))) * max(0., min(d + w * .5, L) - max(d - w * .5, -L)) / w * (1. - smoothstep(1.4, 2.8, px));
++      vec3 relief(vec3 col, vec2 m, float k, float dark){ return mix(mix(col, mix(tint, shade, dark), m.y * k), vec3(1.), m.x * k); }
++      vec2 seams(vec2 p){                                // giunte di traverso, dove il battipista ha alzato la fresa: ogni 5-6 metri, storte e interrotte
++        float q = p.y / 5.6, i = floor(q), d = (fract(q) - mix(.25, .75, h2(vec2(i, 41.)))) * 5.6 + (vn(vec2(p.x * .35, i * 7.)) - .5) * .5 + (vn(vec2(p.x * 3., i)) - .5) * .10 + p.x * (h2(vec2(i, 43.)) - .5) * .05, w = fwidth(p.y), L = .035 + .05 * h2(vec2(i, 45.)) + uFlow * .085;
++        return smoothstep(.38, .46, vn(vec2(p.x * .22 + i * 5., i * 3.))) * vec2(cover(d - L * 1.6, w, L * .6), cover(d, w, L)) * (1. - smoothstep(1.4, 2.8, w));
 +      }`;
  function buildSnow() {
 -  const zs = [], stepAt = (T, z) => (z < T.z0 - 6 ? (z > SPLIT - 4 ? 1.5 : 3) : z < T.z1 - .3 ? .8 : z < T.zLip - .3 ? .25 : z < T.zKnuckle - 3.5 ? 1.2 : z < T.zKnuckle + 5 ? .35 : z < T.zOut + 6 ? 1 : 4);
@@ -585,7 +588,7 @@ index d42cb1f..a831a61 100644
        #include <common>
        #include <shadowmap_pars_vertex>
        void main(){
-@@ -1596,11 +1640,15 @@ function buildSnow() {
+@@ -1596,11 +1643,15 @@ function buildSnow() {
          #include <project_vertex>
          #include <worldpos_vertex>
          #include <shadowmap_vertex>
@@ -604,7 +607,7 @@ index d42cb1f..a831a61 100644
        #include <common>
        #include <bsdfs>
        #include <lights_pars_begin>
-@@ -1608,71 +1656,114 @@ function buildSnow() {
+@@ -1608,71 +1659,116 @@ function buildSnow() {
        #include <shadowmask_pars_fragment>
        float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
@@ -676,9 +679,11 @@ index d42cb1f..a831a61 100644
 +          // quello che scorre incontro: chiazze larghe di neve smossa, creste fitte nei primi metri e più rade dove si va forte
 +          float pt = vn(vW.xz * vec2(.30, .66) + 3.) * .7 + vn(vW.xz * vec2(1.1, 1.7) + 11.) * .3, pw2 = fwidth(pt) + .01, seen = on * (1. - smoothstep(70., 130., dist));
 +          col = mix(col, soft, seen * smoothstep(.56 - pw2, .56 + pw2, pt) * .85); col = mix(col, tint, seen * smoothstep(.68 - pw2, .68 + pw2, pt) * .5);
-+          float slow = 1. - smoothstep(98., 116., vW.z);
-+          col = mix(col, shade, on * seams(vW.xz) * mix(.55, .75, step(0., d)) * smoothstep(.6, 1.6, abs(d)));
-+          col = mix(col, shade, on * marks(vW.xz, vec2(2.3, 2.7), 3., .8) * mix(.62, .46, step(0., d))); col = mix(col, shade, on * slow * marks(vW.xz, vec2(1.25, 1.15), 17., .6) * .55);
++          float slow = 1. - smoothstep(98., 116., vW.z), calmer = mix(1., .35, smoothstep(${(TM.z0 - 18).toFixed(1)}, ${(TM.z0 - 4).toFixed(1)}, vW.z) * step(d, 0.)), under = mix(.7, 1., smoothstep(2., 6., dist)) * (1. - .75 * smoothstep(16., 40., dist) * step(d, 0.));   // meno segni davanti ai kicker, più tenui sotto la camera e lontano
++          col = relief(col, seams(vW.xz), on * .8 * smoothstep(.6, 1.6, abs(d)), .45);
++          float dark = mix(.45, .85, smoothstep(1., 3., d));
++          col = relief(col, marks(vW.xz, vec2(1.0, 1.7), 3., .9 * calmer), on * under, dark); col = relief(col, marks(vW.xz, vec2(.7, .9), 17., .6), on * slow * under, .45);
++          col = relief(col, marks(vW.xz, vec2(1.4, 2.3), 29., .95), on * smoothstep(1., 3., d), dark);                   // sull'atterraggio la camera è lontana: qui servono anche più grandi
 +          // bordo comune: riga rossa larga quanto la pista, orlata di bianco
 +          col = mix(col, snow, on * stripe(vW.z, ZK, .50)); col = mix(col, red, on * stripe(vW.z, ZK, .32) * step(ax, EDGE - 1.2));
 +          // atterraggio, uno solo per le due linee: zona buona tinta di azzurro, una tacca ogni 3 m e lati tratteggiati
@@ -773,7 +778,7 @@ index d42cb1f..a831a61 100644
  /* ---------- abeti innevati (istanze) ---------- */
  function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const p = [], n = [], c = [], add = (a, b, d, col) => { for (const v of [a, b, d]) { p.push(...v.p); n.push(...v.n); c.push(col.r, col.g, col.b); } };
-@@ -1692,22 +1783,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+@@ -1692,22 +1788,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
  }
  // niente alberi dentro gatto delle nevi, rifugio e seggiovia
@@ -804,7 +809,7 @@ index d42cb1f..a831a61 100644
    const m = toon({ vertexColors: true, side: THREE.DoubleSide }), o = new THREE.Object3D(), col = new THREE.Color();
    spots.forEach((list, k) => {
      const im = new THREE.InstancedMesh(kinds[k], m, list.length); im.frustumCulled = false;
-@@ -1734,59 +1821,69 @@ function buildSky() {
+@@ -1734,59 +1826,69 @@ function buildSky() {
    });
    const s = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 16), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s);
  }
@@ -907,7 +912,7 @@ index d42cb1f..a831a61 100644
    }
    // nuvole: gruppi di dischi con pancia azzurra
    const wh = lin('#ffffff'), sh = lin('#cfe6ff'), puff = (a, R, y, s) => {
-@@ -1794,114 +1891,92 @@ function buildFar() {
+@@ -1794,114 +1896,94 @@ function buildFar() {
      for (const [c, dy, dr, r] of [[sh, -s * .10, 0, 1], [wh, 0, -2, .94]]) for (const [x, yy, rr] of parts) { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14 * Math.PI; pts.push([x + Math.cos(t) * rr * r, Math.max(-s * .1, yy * .7 + Math.sin(t) * rr * .8 * r) + dy]); } pts.push([x - rr * r, -s * .14 + dy], [x + rr * r, -s * .14 + dy]); tri(R + dr, a, y, pts, c); }
    };
    for (let i = 0; i < 15; i++) puff(i / 15 * Math.PI * 2 + rnd() * .3, 900, 150 + rnd() * 190, 26 + rnd() * 30);
@@ -1080,6 +1085,8 @@ index d42cb1f..a831a61 100644
 +  const pennants = [], stake = (x, z, h, s, c, e = Math.sign(x) || (pennants.length % 2 ? 1 : -1)) => { const y = snowAt(x, z); k.add(rod(.040, h + .2, 5), c, x, y + h / 2 - .1, z); pennants.push([x, y + h, z, s * e, c]); };
 +  for (let z = 78.4, i = 0; z < TM.z0 - 4; z += z < 96 ? 3 : 4.5, i++) { const o = laneOut(z) + 2.7, c = i % 2 ? SUNY : '#3f8ff0'; stake(o, z, 1.0, .62, c); if (z < STAKES.M) stake(-o - mix(.5, 1.4, smooth(82, 104, z)) - 3 * smooth(104, 130, z), z, 1.0, .62, c); if (z > 99 && z < STAKES.mid) stake(0, z + 2, .85, .55, c); }
 +  for (let z = KNUCKLE + 6, i = 0; z < TM.zOut + 26; z += 5, i++) for (const [x, h] of [[EDGE - 1.6, 1.7], [1.6 - EDGE, 1.0]]) if (clear(x, baseY(z), baseY(z) + h, z, .6)) stake(x, z, h, h * .6, i % 2 ? SUNY : '#3f8ff0');   // solo dove il rider in volo non se li trova dietro
++  // primi metri d'atterraggio della M: bandierine basse dal lato della camera. Posti misurati su atterraggi corti, lunghi e cadute: passano sempre sotto al rider, mai davanti
++  for (let z = KNUCKLE + 1, i = 0; z < KNUCKLE + 20; z += 2.4, i++) stake(-13.2, z, .36, .34, i % 2 ? SUNY : '#3f8ff0');
 +  buildNets(k, [[EDGE + 1.1, 116, 167], [-20.6, 128, 152]]);
 +  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(10.1, TL.y0 + .12, TL.z1 + 5).addScaledVector(ax, t).toArray();
      k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }
@@ -1091,7 +1098,7 @@ index d42cb1f..a831a61 100644
      for (const s of [-1, 1]) { at(box(1.0, .85, 4.4), '#2a3552', s * 1.35, .5, 0); for (let i = -1; i <= 1; i++) at(rod(.27, 1.06, 10), GREY, s * 1.35, .5, i * 1.3, 0, 0, Math.PI / 2); }
      at(box(2.3, .9, 3.8), RED, 0, 1.25, -.1); at(box(2.1, 1.35, 1.9), RED, 0, 2.2, .55); at(box(2.14, .75, 1.94), '#aee3ff', 0, 2.38, .58); at(box(2.3, .16, 2.1), WHITE, 0, 2.95, .55); at(box(.5, .18, .3), SUNY, 0, 3.1, .5);
      at(box(4.4, .95, .18), SUNY, 0, .55, 3.1, -.2); for (const s of [-1, 1]) at(box(.16, .16, 1.2), NAVY, s * .8, .65, 2.6); at(box(3.8, .4, .7), NAVY, 0, .4, -2.7); }
-@@ -1915,21 +1990,33 @@ function buildProps() {
+@@ -1915,21 +1997,33 @@ function buildProps() {
      k.add(box(1.8, .2, 7), WOOD, x - 3.7, y + .72, z); k.add(box(1.7, 2.4, 6.8), WOOD2, x - 3.7, y - .55, z); }
    // seggiovia
    for (const z of LIFT.zs) { const y = heightAt(LIFT.x, z); k.add(rod(.26, 10, 8, .2), GREY, LIFT.x, y + 4.4, z); k.add(box(5.2, .3, .3), GREY, LIFT.x, y + 9.3, z); for (const s of [-1, 1]) k.add(box(.3, .3, 1.7), NAVY, LIFT.x + s * 2.4, y + 9.1, z); }
@@ -1135,7 +1142,7 @@ index d42cb1f..a831a61 100644
  const _o = new THREE.Object3D();
  function tickWorld(t) {
    flagTime.value = t; tickSigns(t);
-@@ -1939,24 +2026,175 @@ function tickWorld(t) {
+@@ -1939,24 +2033,175 @@ function tickWorld(t) {
    chairs.instanceMatrix.needsUpdate = true;
  }
  
@@ -1206,7 +1213,7 @@ index d42cb1f..a831a61 100644
 +        vec2 q2 = vW.xz * vec2(2.1, 1.5); float w = vn(q2 + 2.5 * vn(q2 * .45)) * .55 + vn(q2 * 2.7 + 5.) * .45, fw = fwidth(w) + .004;
 +        col = mix(col, soft, flatTop * (groom * line * .75 + (1. - groom) * .25)); col = mix(col, snow, flatTop * smoothstep(.40 - fw, .40 + fw, w)); col = mix(col, soft, flatTop * smoothstep(.60 - fw, .60 + fw, w) * .9); col = mix(col, tint, flatTop * smoothstep(.70 - fw, .70 + fw, w) * .55);
 +        float ramp = (1. - flatTop) * step(vK.x, 0.);          // sullo scivolo le stesse creste della pista: è lì che si parte
-+        col = mix(col, shade, ramp * marks(vW.xz, vec2(2.3, 2.7), 3., .8) * .62); col = mix(col, shade, ramp * marks(vW.xz, vec2(1.25, 1.15), 17., .6) * .55);
++        col = relief(col, marks(vW.xz, vec2(1.0, 1.7), 3., .9), ramp, .45); col = relief(col, marks(vW.xz, vec2(.7, .9), 17., .6), ramp, .45);
 +        // scarpata tagliata con la pala: blocchi, ciglio bianco, neve ammucchiata al piede
 +        float bank = smoothstep(0., fwidth(vK.x) + 1e-4, vK.x);
 +        float hh = vK.x * vK.y, sl = fract(hh * 1.55), bl = fract(vW.z * .7 + floor(hh * 1.55) * .5);
@@ -1316,7 +1323,7 @@ index d42cb1f..a831a61 100644
  
  // Vista interpolata tra due passi della SIM: movimento fluido a qualunque frame rate, senza toccare lo stato.
  const FIELDS = ['x', 'laneV', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
-@@ -1977,17 +2215,17 @@ const BEHIND = { transparent: false, depthWrite: false, blending: THREE.CustomBl
+@@ -1977,17 +2222,17 @@ const BEHIND = { transparent: false, depthWrite: false, blending: THREE.CustomBl
  const ORDER = { snow: 1, ring: 2, trail: 3, puffs: 4, rider: 5 };
  // sbuffi di neve pieni, a due toni, con bordo azzurro. Stanno dietro al rider e non lo nascondono mai
  const puffs = (() => {
@@ -1337,7 +1344,7 @@ index d42cb1f..a831a61 100644
      n(k) { return Math.round(k * fxScale.value); },
      update(dt) {
        for (let i = 0; i < N; i++) {
-@@ -1995,7 +2233,7 @@ const puffs = (() => {
+@@ -1995,7 +2240,7 @@ const puffs = (() => {
          life[i] -= dt; const j = i * 3, u = 1 - life[i] / max[i], d = Math.exp(-drag[i] * dt);
          vel[j] *= d; vel[j + 1] = vel[j + 1] * d - grav[i] * dt; vel[j + 2] *= d;
          pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
@@ -1346,7 +1353,7 @@ index d42cb1f..a831a61 100644
          sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u));
        }
        g.attributes.position.needsUpdate = g.attributes.sz.needsUpdate = true;
-@@ -2048,29 +2286,63 @@ const tracks = (() => {
+@@ -2048,29 +2293,63 @@ const tracks = (() => {
      add(x, z, yaw, active) {
        const d = Math.hypot(x - lx, z - lz); if (active === on && d < .22) return; if (!active && !on) return;
        const n = cur.n; if (n >= N) return; const hw = .20 * Math.abs(Math.cos(yaw)) + .88 * Math.abs(Math.sin(yaw));
@@ -1419,7 +1426,7 @@ index d42cb1f..a831a61 100644
  // cerchio dell'atterraggio previsto (indicatore) e onda d'urto all'impatto
  const ring = (() => {
    const geo = (a, b) => { const g = new THREE.RingGeometry(a, b, 40); g.rotateX(-Math.PI / 2); return g; };
-@@ -2078,8 +2350,8 @@ const ring = (() => {
+@@ -2078,8 +2357,8 @@ const ring = (() => {
    const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = ORDER.ring; fill.renderOrder = ORDER.ring + .1; G.add(ink, fill); G.visible = false; scene.add(G);
    const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = ORDER.ring; scene.add(wave); let wt = 9;
    return {
@@ -1430,7 +1437,7 @@ index d42cb1f..a831a61 100644
      update(dt) { wt += dt; wave.visible = wt < .5; if (wave.visible) { const u = 1 - (1 - wt / .5) ** 3; wave.scale.setScalar(.6 + u * 4); wave.material.opacity = 1 - wt / .5; } },
    };
  })();
-@@ -2092,16 +2364,16 @@ const flakes = (() => {
+@@ -2092,16 +2371,16 @@ const flakes = (() => {
    const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); return m;
  })();
  let smokeT = 0;
@@ -1451,7 +1458,7 @@ index d42cb1f..a831a61 100644
    for (let i = 0; i < puffs.n((14 + 26 * q) * (big ? 1 : .55)); i++) puffs.emit(x + (Math.random() - .5) * 1.3, y + .08, z - Math.random() * 1.2, (Math.random() - .5) * 3.4 * k, (.8 + Math.random() * 3.2) * k, view.s * (.25 + Math.random() * .35), (.14 + Math.random() * .30) * (big ? 1 : .55), .45 + Math.random() * .4 * k);
  };
  
-@@ -2112,7 +2384,7 @@ const FLAT = {}, FLIP = {}; for (const k in POSES) { FLAT[k] = flat(POSES[k]); F
+@@ -2112,7 +2391,7 @@ const FLAT = {}, FLIP = {}; for (const k in POSES) { FLAT[k] = flat(POSES[k]); F
  const DIM = FLAT.ride.length, HX = 0, HY = 1, HZ = 2, PYAW = 3, FWD = 4, LEAN = 5, TW = 6, LY = 7, LP = 8, H0 = 9, H1 = 12, POLE = 6;
  
  const anim = {
@@ -1460,7 +1467,7 @@ index d42cb1f..a831a61 100644
    phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
    xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
  };
-@@ -2122,7 +2394,7 @@ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega *
+@@ -2122,7 +2401,7 @@ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega *
  
  function resetAnim() {
    Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined });
@@ -1469,7 +1476,7 @@ index d42cb1f..a831a61 100644
  }
  
  // orientamento della tavola: stessa composizione della v8, con gli scatti assorbiti nel tempo
-@@ -2138,7 +2410,7 @@ function groundQuat(dt) {
+@@ -2138,7 +2417,7 @@ function groundQuat(dt) {
    const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
    const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
    const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
@@ -1478,7 +1485,7 @@ index d42cb1f..a831a61 100644
    const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
    if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
    if (st.switch) q.multiply(quat(AY, Math.PI));
-@@ -2146,21 +2418,29 @@ function groundQuat(dt) {
+@@ -2146,21 +2425,29 @@ function groundQuat(dt) {
    return q;
  }
  const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), NO_TWEAK = V(), OUTSIDE = [.04, .54, .16];
@@ -1515,7 +1522,7 @@ index d42cb1f..a831a61 100644
    return q.multiply(_qi.setFromEuler(_eu.set(tw.x * k, tw.y * k, tw.z * k, 'YXZ')));
  }
  
-@@ -2191,14 +2471,17 @@ function placeRider(dt, still) {
+@@ -2191,14 +2478,17 @@ function placeRider(dt, still) {
    if (skip) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
    z += a.lag; if (dt > 0) a.shownV = still || a.shownZ === undefined ? 0 : (z - a.shownZ) / dt; a.shownZ = z;
    let y = air ? view.y + a.lag * view.vy / Math.max(1, view.vz) : a.coast || a.lag ? groundY(z) : view.y;
@@ -1535,7 +1542,7 @@ index d42cb1f..a831a61 100644
    let q = air ? airQuatVis() : groundQuat(dt);
    if (air) { const s = view.spin; a.spinV = s && s.mode === 'spin' ? s.dir * s.omega * (st.grabbing ? CFG.TUCK : CFG.OPEN) * DEG : 0; }   // rad/s attorno all'asse della tavola
    const off = a.off.set(0, 0, 0);
-@@ -2212,7 +2495,7 @@ function placeRider(dt, still) {
+@@ -2212,7 +2502,7 @@ function placeRider(dt, still) {
    const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(a.errD, a.errD + .15, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
    a.q.copy(q); a.pos.set(px, y, z);
    rider.root.position.copy(a.pos).add(off); rider.root.quaternion.copy(q); rider.root.updateMatrixWorld();
@@ -1544,7 +1551,7 @@ index d42cb1f..a831a61 100644
    bodyPose(dt, t); groundFx(dt, z, px, y);
  }
  
-@@ -2229,7 +2512,7 @@ function tumble(off) {
+@@ -2229,7 +2519,7 @@ function tumble(off) {
  // quota del punto più basso del corpo sopra la neve, con la posa del fotogramma prima
  const LOWS = [['hip', .17], ['chest', .17], ['head', .20], ['knee', .10], ['el', .08], ['wr', .08], ['ha', .08]], _low = V(), _tip = V();
  function bodyLow(q, y, z, board) {
@@ -1553,7 +1560,7 @@ index d42cb1f..a831a61 100644
    if (board) for (const s of [-1, 1]) test(_tip.set(0, boardRise(.78), s * .78), 0);
    for (const [k, r] of LOWS) if (Array.isArray(R[k])) { test(R[k][0], r); test(R[k][1], r); } else test(R[k], r);
    return low;
-@@ -2241,8 +2524,14 @@ function bodyPose(dt, t) {
+@@ -2241,8 +2531,14 @@ function bodyPose(dt, t) {
    const qi = _qi.copy(a.q).invert(), fwdL = V(0, 0, 1).applyQuaternion(qi); if (!crash && (!air || a.tGround < .5 && a.upL.y > .5)) a.sw += ((fwdL.z < 0 ? 1 : 0) - a.sw) * damp(8, dt);   // anche negli ultimi istanti di volo: chi atterra in switch guarda già a valle
    a.upL.set(0, 1, 0).applyQuaternion(qi);
    let w = 11, lookDir = null; toward('ride', 1);
@@ -1570,7 +1577,7 @@ index d42cb1f..a831a61 100644
      toward('brake', a.brake);
      const off = input.barOff, m = Math.min(1, Math.abs(off)), s = Math.sign(off);
      if (held) { toward('charge', 1 - .4 * a.brake); if (Math.abs(off) >= CFG.DEAD) { const k = .25 + .75 * m; g[TW] = -s * .95 * k; g[PYAW] = -s * .30 * k; const lead = s > 0 ? H0 : H1, trail = s > 0 ? H1 : H0; g[lead] = .44; g[lead + 1] = .20; g[lead + 2] = -.12; g[trail] = -.20; g[trail + 1] = .46; g[trail + 2] = -.06; g[trail + POLE] = -.5; g[trail + POLE + 1] = .1; g[trail + POLE + 2] = -.8; } w = 12; }
-@@ -2289,7 +2578,6 @@ function bodyPose(dt, t) {
+@@ -2289,7 +2585,6 @@ function bodyPose(dt, t) {
    if (crash) { const k = smooth(.6, 1, a.t / 1.12); g[FWD] -= clamp(Math.asin(clamp(a.upL.x, -1, 1)) * .75, -.8, .8) * k; g[LEAN] += clamp(a.upL.z * .6, -.5, .5) * k; }
    else { const up = a.upL, k = air ? smooth(.45, .1, a.tGround) * smooth(.4, .8, up.y) : 1; g[LEAN] += clamp(Math.asin(clamp(up.z, -1, 1)) * .62, -.6, .6) * k; g[FWD] -= clamp(Math.asin(clamp(up.x, -1, 1)) * .55, -.5, .5) * k; g[HZ] += up.z * .10 * k; }
    // sguardo
@@ -1578,7 +1585,7 @@ index d42cb1f..a831a61 100644
    if (lookDir) { const l = lookDir.normalize().applyQuaternion(qi).applyQuaternion(rider.rig.q[3].clone().invert()); let yw = Math.atan2(l.z, -l.x); const pt = Math.atan2(l.y, Math.hypot(l.x, l.z)), lim = 1.15; if (Math.abs(yw) > 2.1) yw = (sp && sp.dir && air ? sp.dir : Math.sign(a.x[LY]) || 1) * lim; g[LY] = clamp(yw, -lim, lim); g[LP] = clamp(pt, -.62, .78); } else g[LY] = g[LP] = 0;
    springs(w, dt);
    // presa: la mano raggiunge il punto esatto sulla tavola e ci resta; se il grab cambia in volo si apre, si stacca e scorre sul nuovo punto
-@@ -2323,21 +2611,222 @@ function groundFx(dt, z, x, y) {
+@@ -2323,21 +2618,222 @@ function groundFx(dt, z, x, y) {
    ribbons.update(a.phase === 'air' && view.airT > .06 && st.phase === 'air', rider.root.matrixWorld, dt);
    if (!started && !a.coast) return;
    const sp = st.phase === 'done' ? a.coastV : view.s, side = Math.abs(Math.sin(yaw)); if (!onSnow || sp < 1.5) return;
@@ -1809,7 +1816,7 @@ index d42cb1f..a831a61 100644
  const titleFit = { dist: 8.7, lift: 0 };                 // nel titolo il rider sta nello spazio libero tra il logo e la scritta
  const aim = { fly: 0, run: 0, pick: 0, max: 11 };        // altezza del rider sullo schermo (-1..1) in volo, in rincorsa e durante la scelta; zoom massimo
  function fitTitle() {
-@@ -2348,17 +2837,17 @@ function fitTitle() {
+@@ -2348,17 +2844,17 @@ function fitTitle() {
    const a = $('logo').getBoundingClientRect().bottom, b = $('title').querySelector('p').getBoundingClientRect().top, free = Math.max(120, b - a - 14);
    titleFit.dist = Math.max(8.2, H * 2.7 / (free * .728)); titleFit.lift = .5 - (a + b) / 2 / H;
  }
@@ -1831,7 +1838,7 @@ index d42cb1f..a831a61 100644
  function buildSight() {                                   // raggi tarati sulla sagoma vera del rider vestito, disegnata da 264 direzioni
    const behind = (p, d, [a, b, r]) => {                  // la capsula a-b passa davanti a p, guardando da d?
      const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, x = p.x - a.x, y = p.y - a.y, z = p.z - a.z, c = bx * bx + by * by + bz * bz + 1e-9, k = d.x * bx + d.y * by + d.z * bz, m = d.x * x + d.y * y + d.z * z, e = bx * x + by * y + bz * z;
-@@ -2373,7 +2862,7 @@ function buildSight() {                                   // raggi tarati sulla
+@@ -2373,7 +2869,7 @@ function buildSight() {                                   // raggi tarati sulla
    for (const name in POSES) {
      const P = POSES[name]; if (!P.edge) continue;
      const i = P.by, two = (a, b) => (i ? [b, a] : [a, b]), R = new Rig().solve({ ...P, grab: two(1, 0), wrist: [P.gripW, P.gripW], wristQ: [P.gripQ, P.gripQ], elbow: [P.elbow, P.elbow], arc: [P.arc, P.arc], curl: two(P.gripC, SPREAD) });
@@ -1840,7 +1847,7 @@ index d42cb1f..a831a61 100644
      for (const z of [-.05, 0, .05]) for (const [k, x, y] of [[b.hand, -.045, 0], [b.hand, .05, 0], [b.hand, -.04, .055], [b.hand, .04, .055], [b.hand, -.035, .105], [b.hand, .04, .105], [b.fing, .034, .05], [b.tip, .03, .04]]) glove.push(V(x, y, z).applyQuaternion(R.q[k]).add(R.pos[k]));
      for (const j of [0, 1]) {
        const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .148], [V(.06, .13, A.z), V(.05, .27, A.z), .108], [V(.07, .10, A.z), V(-.10, .095, A.z), .091]);
-@@ -2391,7 +2880,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
+@@ -2391,7 +2887,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
    const e = clamp((Math.asin(clamp(d.y, -1, 1)) / DEG + 75) / 15, 0, 9.999), a = (Math.atan2(d.z, -d.x) / DEG + 360) % 360 / 15, i = Math.floor(e) * 24, j = Math.floor(a) % 24, k = (j + 1) % 24, u = e - Math.floor(e), v = a - Math.floor(a);
    return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
  };
@@ -1853,7 +1860,7 @@ index d42cb1f..a831a61 100644
  const _eye = V(), _axis = V(), _turn = new THREE.Quaternion(), _board = new THREE.Quaternion();
  // la rotazione in aria è nota (asse fisso e velocità costante durante la presa): serve per sapere dove sarà la tavola fra poco
  function turning() {
-@@ -2403,54 +2896,56 @@ function turning() {
+@@ -2403,54 +2903,56 @@ function turning() {
  }
  // quanto spazio di tempo guardare: se gira forte un giro intero (la vista resta ferma), se gira piano solo i prossimi istanti (la vista segue)
  const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.abs(rate)); return Math.min(turn < .9 ? Math.max(.45, turn) : Math.max(.4, 1.8 - turn), Math.max(.1, anim.tGround - .1 - from)); };
@@ -1944,7 +1951,7 @@ index d42cb1f..a831a61 100644
  }
  const _r = V(), _u = V();
  // dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati
-@@ -2463,52 +2958,75 @@ function aimCamera(pitch) {                              // mette la camera in m
+@@ -2463,52 +2965,75 @@ function aimCamera(pitch) {                              // mette la camera in m
    cam.dir.set(cy * cp, -sp, sy * cp); _r.set(-sy, 0, cy); _u.set(cy * sp, cp, sy * sp);
    cam.pos.copy(cam.look).addScaledVector(cam.dir, -d).addScaledVector(_r, -cam.nx * cam.view * camera.aspect).addScaledVector(_u, -cam.ny * cam.view);
  }
@@ -2037,7 +2044,7 @@ index d42cb1f..a831a61 100644
    const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
    inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
  }
-@@ -2523,38 +3041,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
+@@ -2523,38 +3048,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
  const BAR_HALF = PX_FULL + 22;
  bar.style.width = (BAR_HALF * 2) + 'px';
  let L = null;
@@ -2100,7 +2107,7 @@ index d42cb1f..a831a61 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,7 +3092,7 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,7 +3099,7 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -2109,7 +2116,7 @@ index d42cb1f..a831a61 100644
  zoneL.addEventListener('pointerup', upL); zoneL.addEventListener('pointercancel', upL);
  
  // Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
-@@ -2583,7 +3113,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
+@@ -2583,7 +3120,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
  const simInput = {};
@@ -2119,7 +2126,7 @@ index d42cb1f..a831a61 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2593,6 +3124,18 @@ function applyGrab() {
+@@ -2593,6 +3131,18 @@ function applyGrab() {
    if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
    else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
  }
@@ -2138,7 +2145,7 @@ index d42cb1f..a831a61 100644
  function holdBtn(el, on, off) {
    el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
    const up = () => { el.classList.remove('on'); off(); };
-@@ -2601,11 +3144,24 @@ function holdBtn(el, on, off) {
+@@ -2601,11 +3151,24 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -2166,7 +2173,7 @@ index d42cb1f..a831a61 100644
  });
  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
  let kbBar = 0, kbUsed = false, kbCentre = 0;
-@@ -2615,7 +3171,8 @@ function keyboard(dt) {
+@@ -2615,7 +3178,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -2176,7 +2183,7 @@ index d42cb1f..a831a61 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2683,39 +3240,67 @@ function showResult(r) {
+@@ -2683,39 +3247,67 @@ function showResult(r) {
    ];
    $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
    $('result').hidden = false; document.body.classList.add('done'); $('result').querySelector('.scroll').scrollTop = 0;
@@ -2265,7 +2272,7 @@ index d42cb1f..a831a61 100644
    if (L) { const kx = Math.max(-BAR_HALF + 22, Math.min(BAR_HALF - 22, L.dx)); knob.style.left = (BAR_HALF + kx) + 'px'; knob.style.top = '22px'; const f = $('barFill'); f.style.width = Math.abs(kx) + 'px'; f.style.marginLeft = Math.min(0, kx) + 'px'; }
    const pct = Math.round(Math.abs(input.barOff) * 100), ax = input.axis || 0, axPct = Math.round(Math.abs(ax) * 100);
    const axName = Math.abs(ax) < 0.2 ? '' : ax > 0 ? 'Cork' : (input.barOff > 0 ? 'Misty' : 'Rodeo');
-@@ -2739,7 +3324,7 @@ function hud(dt) {
+@@ -2739,7 +3331,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -2274,7 +2281,7 @@ index d42cb1f..a831a61 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2752,7 +3337,7 @@ function hud(dt) {
+@@ -2752,7 +3344,7 @@ function hud(dt) {
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto; il pallino rosso è la mano sulla tavola
@@ -2283,7 +2290,7 @@ index d42cb1f..a831a61 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3352,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3359,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -2292,7 +2299,7 @@ index d42cb1f..a831a61 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2776,28 +3361,30 @@ function resize() {
+@@ -2776,28 +3368,30 @@ function resize() {
    const w = window.innerWidth, h = window.innerHeight;
    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
    puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
@@ -2330,7 +2337,7 @@ index d42cb1f..a831a61 100644
    hud(real);
    renderer.render(scene, camera);
    requestAnimationFrame(frame);
-@@ -2807,7 +3394,7 @@ function frame(now) {
+@@ -2807,7 +3401,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -2339,7 +2346,7 @@ index d42cb1f..a831a61 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3402,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3409,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;

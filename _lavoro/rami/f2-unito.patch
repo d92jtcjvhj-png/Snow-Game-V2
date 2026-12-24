@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..47a135f 100644
+index d42cb1f..068c173 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -650,7 +650,19 @@ index d42cb1f..47a135f 100644
 +            float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - smoothstep(.28, .30, nl)) * .8 * mix(1., .55 * smoothstep(.47 - fg, .47 + fg, g), close));
 +            float berm = ax - EDGE - .2 + edge; col = mix(col, tint, close * stripe(berm, .10, .09) * .9); col = mix(col, snow, close * stripe(berm, .42, .20) * .9);   // il cordolo lasciato dal battipista
 +          }
-+        }
+         }
+-        // linee colorate nelle posizioni della v8
+-        col = mix(col, blue, stripe(vW.z, uK.y - .20, .20) * step(ax, uK.w));
+-        float inP = step(wx, 22.5) * (1. - mid);
+-        col = mix(col, snow, inP * stripe(vW.z, uK.z, .46)); col = mix(col, red, inP * stripe(vW.z, uK.z, .30));
+-        float d = vW.z - uK.z;
+-        // atterraggio: zona buona (impatto morbido) tinta di azzurro con tacche fitte, poi una tacca ogni 6 m
+-        float fd = fwidth(d) + 1e-3, fa = fwidth(ax) + 1e-3, zone = smoothstep(-fd, fd, d - 3.) * smoothstep(-fd, fd, 15. - d) * smoothstep(-fa, fa, 6. - ax);
+-        col = mix(col, tint, zone * .55); for (int i = 0; i <= 4; i++) col = mix(col, blue, stripe(d, 3. + float(i) * 3., .17) * step(ax, 4.));
+-        for (int i = 4; i <= 5; i++) col = mix(col, blue, stripe(d, float(i) * 6., .11) * step(ax, 2.5));
+-        col = mix(col, blue, stripe(ax, 6.0, .13) * step(3., d) * step(d, 33.) * step(.36, fract(d / 3.)));                        // bordi della corsia di atterraggio
+-        // pendenza: la neve in ombra vira all'azzurro
+-        float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - face) * (1. - smoothstep(.28, .30, nl)) * .8);
 +        if (ramp > .5) {
 +          // rampa: più azzurra dove si impenna, righe del battipista e qualche traccia; lati bianchi con la riga blu che nascono a punta dalla neve, labbro blu
 +          vec3 flat0 = col; float x = vP.y, r = vP.w, w = K.w, e = w - abs(x), up = K.z - vP.z, f = fwidth(r) + .004, grow = smoothstep(.10, 1.1, r);
@@ -670,19 +682,7 @@ index d42cb1f..47a135f 100644
 +          col = mix(col, dk, near * step(.45, h2(bi + 9.)) * stripe(bl.x, bx, .022 * smoothstep(0., .25, .5 - abs(bl.y - by - .28) * 2.)) * step(by, bl.y) * step(bl.y, by + .5) * .75);
 +          float heap = .10 + .22 * vn(vec2(u * 1.3, 2.)) + .10 * vn(vec2(u * 4.1, 7.)); col = mix(col, mix(tint, snow, lit), smoothstep(-fy, fy, heap - y) * step(.5, r));
 +          col = mix(col, snow, band(t, .16, 1.6)); col = mix(col, dk, band(t - .16, .05, .9) * .8);
-         }
--        // linee colorate nelle posizioni della v8
--        col = mix(col, blue, stripe(vW.z, uK.y - .20, .20) * step(ax, uK.w));
--        float inP = step(wx, 22.5) * (1. - mid);
--        col = mix(col, snow, inP * stripe(vW.z, uK.z, .46)); col = mix(col, red, inP * stripe(vW.z, uK.z, .30));
--        float d = vW.z - uK.z;
--        // atterraggio: zona buona (impatto morbido) tinta di azzurro con tacche fitte, poi una tacca ogni 6 m
--        float fd = fwidth(d) + 1e-3, fa = fwidth(ax) + 1e-3, zone = smoothstep(-fd, fd, d - 3.) * smoothstep(-fd, fd, 15. - d) * smoothstep(-fa, fa, 6. - ax);
--        col = mix(col, tint, zone * .55); for (int i = 0; i <= 4; i++) col = mix(col, blue, stripe(d, 3. + float(i) * 3., .17) * step(ax, 4.));
--        for (int i = 4; i <= 5; i++) col = mix(col, blue, stripe(d, float(i) * 6., .11) * step(ax, 2.5));
--        col = mix(col, blue, stripe(ax, 6.0, .13) * step(3., d) * step(d, 33.) * step(.36, fract(d / 3.)));                        // bordi della corsia di atterraggio
--        // pendenza: la neve in ombra vira all'azzurro
--        float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - face) * (1. - smoothstep(.28, .30, nl)) * .8);
++        }
 +        // ombre dei kicker sulla neve, sul solco e sul kicker vicino
 +        float sha = max(shadeOf(kM, kM2) * (isM && kind > .5 ? 0. : 1.), shadeOf(kL, kL2) * (!isM && kind > .5 ? 0. : 1.));
 +        col = mix(col, mix(col * vec3(.66, .80, .98), shade, .35), sha * mix(1., .55, wall));
@@ -1598,7 +1598,93 @@ index d42cb1f..47a135f 100644
    return hi;
  }
  /* ---------- la mano in vista ----------
-@@ -2465,7 +2865,7 @@ function aimCamera(pitch) {                              // mette la camera in m
+@@ -2391,7 +2791,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
+   const e = clamp((Math.asin(clamp(d.y, -1, 1)) / DEG + 75) / 15, 0, 9.999), a = (Math.atan2(d.z, -d.x) / DEG + 360) % 360 / 15, i = Math.floor(e) * 24, j = Math.floor(a) % 24, k = (j + 1) % 24, u = e - Math.floor(e), v = a - Math.floor(a);
+   return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
+ };
+-const VIEWS = []; for (const y of [-.3, -.1, .1, .3, .5, .7, .9, 1.1, 1.3, 1.5]) for (const p of [.16, .26, .36]) VIEWS.push([y, p, 0]);
++// viste possibili della presa (0 = di lato, 1,57 = da dietro). Più di lato di .3 la camera girerebbe insieme al rider e il giro non si vedrebbe più: per questo .3 vale solo nei giri veloci, dove il rider gira molto più di lei.
++// SWING = velocità massima in rad/s, TRAVEL = quanto pesa la strada da fare, CLEAR = al rientro non più di lato di così: l'atterraggio finirebbe sotto i pulsanti
++const YAWS = [.3, .5, .7, .9, 1.1, 1.3, 1.5], SWING = 1.05, TRAVEL = .05, CLEAR = .62;
++// longAir = volo lungo (kicker L): lì chi parte da .3 tornerebbe indietro prima di atterrare, quindi si resta da .5 in su
++const longAir = () => view.airT + anim.tGround > 3, viewsFor = (rate) => longAir() || Math.abs(rate) < 3.5 ? YAWS.slice(1) : YAWS;
+ const _eye = V(), _axis = V(), _turn = new THREE.Quaternion(), _board = new THREE.Quaternion();
+ // la rotazione in aria è nota (asse fisso e velocità costante durante la presa): serve per sapere dove sarà la tavola fra poco
+ function turning() {
+@@ -2408,11 +2812,11 @@ const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.a
+ function pickStyle(name, now) {
+   const sp = view.spin, base = POSES[name].tweak[sp && sp.mode === 'spin' ? sp.tiltType : 'flip'] || NO_TWEAK, rate = turning(); anim.styleYaw = null; if (!rate || sp.mode === 'flip') return base;
+   const from = .12, span = horizon(rate, from), dist = cam.view / Math.tan(cam.fov * DEG / 2), tip = V(), w = new THREE.Quaternion(), b0 = anim.q.clone(); let best = -9, out = base;
+-  const yaws = [-.3, -.1, .1, .3, .5, .7, .9, 1.1, 1.3, 1.5], eyes = yaws.map((y) => {
++  const yaws = now && cam.goal ? [cam.goal[0]] : viewsFor(rate), eyes = yaws.map((y) => {
+     // il viaggio vero della camera verso quella vista, con la stessa molla e la stessa velocità massima di seekHand
+     let aim = (cam.seek || [cam.yaw])[0], yaw = cam.yaw, v = cam.vel.yaw || 0, t = 0; const list = [], h = 1 / 30;
+     for (let k = 0; k < 6; k++) {
+-      for (const end = from + span * (k + .5) / 6; t < end; t += h) { aim += clamp((y - aim) * .37, -1.8 * h, 1.8 * h); v += (30 * (aim - yaw) - 11 * v) * h; yaw += v * h; }
++      for (const end = from + span * (k + .5) / 6; t < end; t += h) { aim += clamp((y - aim) * .37, -SWING * h, SWING * h); v += (30 * (aim - yaw) - 11 * v) * h; yaw += v * h; }
+       list.push(eyeFrom(yaw, .24, dist, V()).applyQuaternion(_turn.setFromAxisAngle(_axis, rate * t).multiply(b0).invert()));
+     }
+     return list;
+@@ -2421,36 +2825,34 @@ function pickStyle(name, now) {
+   for (const dx of steps) for (const dy of steps) for (const dz of steps) {
+     tip.set(around.x + dx, around.y + dy, around.z + dz); if (tip.length() > .85) continue;
+     const real = tweakGain(sp, tip); w.setFromEuler(_eu.set(tip.x * real, tip.y * real, tip.z * real, 'YXZ')).invert(); let top = -9, at = 0;
+-    for (const list of eyes) { let v = 0; for (const e of list) v += sightAt(SIGHT[name], _low.copy(e).applyQuaternion(w).addScaledVector(POSES[name].edge, -RIDER_SCALE).normalize()) / 6; if (v > top) { top = v; at = list; } }
++    for (const list of eyes) { let v = 0; for (const e of list) v += sightAt(SIGHT[name], _low.copy(e).applyQuaternion(w).addScaledVector(POSES[name].edge, -RIDER_SCALE).normalize()) / 6; v -= now ? 0 : TRAVEL * Math.abs(yaws[eyes.indexOf(list)] - cam.yaw); if (v > top) { top = v; at = list; } }
+     top -= .3 * _low.copy(tip).sub(base).lengthSq() + (now ? .4 * (dx * dx + dy * dy + dz * dz) : 0); if (top > best) { best = top; out = tip.clone(); anim.styleYaw = yaws[eyes.indexOf(at)]; }
+   }
+   return out;
+ }
+ const STYLE = [0, -.25, .25, -.5, .5], NUDGE = [0, -.2, .2];
+-// sposta la vista g (yaw, pitch) verso il lato migliore: prova ogni vista sui prossimi istanti di presa e fa una media pesata, così la camera non salta mai da una all'altra
++// una presa, una vista. Si decide allo stacco, da verso e asse, quale lato va bene in media per i quattro grab, così la camera è già lì quando la mano arriva;
++// si precisa una volta sola quando la presa parte, insieme all'inclinazione della tavola (pickStyle), e poi si tiene fino al rilascio: a ogni fotogramma inseguirebbe la mano avanti e indietro
++function pickView(grab) {
++  const names = grab ? [grab] : Object.keys(SIGHT), flat = view.spin.mode === 'spin' ? view.spin.tiltType : 'flip', fixed = grab ? anim.styleYaw : null, rate = turning(), N = 7;
++  const from = grab ? .2 : Math.max(.08, .42 - view.airT), span = horizon(rate, from), dist = cam.view / Math.tan(cam.fov * DEG / 2), a = anim.tweak, k = tweakGain(view.spin, a); let best = -9;
++  _board.copy(anim.q).multiply(_qi.setFromEuler(_eu.set(a.x * k, a.y * k, a.z * k, 'YXZ')).invert());
++  for (const y of fixed === null ? viewsFor(rate) : [fixed]) for (const p of [.16, .26, .36]) {
++    let v = -.03 * ((y - .75) / .5) ** 2 - .25 * ((p - .24) / .3) ** 2 - TRAVEL * Math.abs(y - cam.yaw);       // a parità di mano vince il tre quarti laterale, e chi è più vicino
++    for (const n of names) {
++      const b = grab && anim.style || POSES[n].tweak[flat] || NO_TWEAK, j = tweakGain(view.spin, b); _qi.setFromEuler(_eu.set(b.x * j, b.y * j, b.z * j, 'YXZ')).premultiply(_board);       // dove starà la tavola a inclinazione finita
++      for (let i = 0; i < N; i++) v += sightAt(SIGHT[n], eyeFrom(y, p, dist, _eye).applyQuaternion(_turn.setFromAxisAngle(_axis, rate * (from + span * (i + .5) / N)).multiply(_qi).invert()).addScaledVector(POSES[n].edge, -RIDER_SCALE).normalize()) / N / names.length;
++    }
++    if (v > best) { best = v; cam.goal = [y, p]; }
++  }
++}
++// porta la vista g (yaw, pitch) verso quella scelta, a velocità limitata. Dopo il rilascio, o se la presa non arriva, scende piano verso la vista larga senza mai tornare indietro
+ function seekHand(g, dt) {
+-  const now = st.grabbing && SIGHT[st.curGrab], rate = turning(); if (!view.spin || view.spin.mode === 'none' || !now && (st.opened || view.airT > .8)) {
+-    // lasciata la presa, o se la presa non arriva, si torna alla vista larga a velocità limitata, senza scatti
+-    const S = cam.seek; if (!S) return; const dy = g.yaw - S[0], dp = g.pitch - S[1], m = Math.max(Math.abs(dy) / 1.0, Math.abs(dp) / .6, .001); if (m <= dt) { cam.seek = null; return; }
+-    S[0] += dy * Math.min(1, dt / m); S[1] += dp * Math.min(1, dt / m); g.yaw = S[0]; g.pitch = S[1]; return true;
+-  }
+-  const names = now ? [st.curGrab] : Object.keys(SIGHT);   // prima della presa va bene il lato buono in media per i quattro grab
+-  const from = Math.max(.08, now ? .2 - anim.hold[POSES[st.curGrab].by].age : .42 - view.airT), span = horizon(rate, from), N = 7, dist = cam.view / Math.tan(cam.fov * DEG / 2); let best = -9;
+-  _board.copy(anim.q); if (anim.style) {                  // dove starà la tavola a inclinazione finita
+-    const a = anim.tweak, b = anim.style, k = tweakGain(view.spin, a), j = tweakGain(view.spin, b);
+-    _board.multiply(_qi.setFromEuler(_eu.set(a.x * k, a.y * k, a.z * k, 'YXZ')).invert()).multiply(_qi.setFromEuler(_eu.set(b.x * j, b.y * j, b.z * j, 'YXZ')));
+-  }
+-  const aim = now && anim.styleYaw !== null ? .4 * (1 - smooth(.3, .8, anim.hold[POSES[st.curGrab].by].age)) : 0;
+-  for (const v of VIEWS) v[2] = -.03 * ((v[0] - .75) / .5) ** 2 - .25 * ((v[1] - .24) / .3) ** 2 - (aim ? aim * Math.min(1, ((v[0] - anim.styleYaw) / .5) ** 2) : 0);       // a parità di mano vince il tre quarti laterale; appena presa, la vista per cui la tavola si sta inclinando
+-  for (let k = 0; k < N; k++) {
+-    _turn.setFromAxisAngle(_axis, rate * (from + span * (k + .5) / N)).multiply(_board).invert();
+-    for (const v of VIEWS) { eyeFrom(v[0], v[1], dist, _eye).applyQuaternion(_turn); for (const n of names) v[2] += sightAt(SIGHT[n], _low.copy(_eye).addScaledVector(POSES[n].edge, -RIDER_SCALE).normalize()) / N / names.length; }
+-  }
+-  for (const v of VIEWS) best = Math.max(best, v[2]);
+-  let sum = 0, y = 0, p = 0; for (const v of VIEWS) { const e = Math.exp((v[2] - best) / .03); sum += e; y += e * v[0]; p += e * v[1]; }
+-  // la meta cambia piano anche quando la presa parte di colpo; prima di atterrare torna la vista larga che scopre l'atterraggio
+-  const k = damp(14, dt), t = anim.tGround, S = cam.seek || (cam.seek = [cam.yaw, cam.pitch]); S[0] += clamp((y / sum - S[0]) * k, -1.8 * dt, 1.8 * dt); S[1] += clamp((p / sum - S[1]) * k, -.8 * dt, .8 * dt);
+-  g.yaw = S[0] = mix(S[0], g.yaw, smooth(1.35, .7, t)); g.pitch = S[1] = mix(S[1], g.pitch, smooth(1.8, 1.15, t)); return true;
++  const sp = view.spin, grab = st.grabbing && SIGHT[st.curGrab] ? st.curGrab : '', key = !sp || sp.mode === 'none' || !turning() ? '' : grab || (st.opened || view.airT > .8 ? '' : 'stacco');
++  if (key && key !== cam.pick) pickView(grab); cam.pick = key; if (!cam.goal) return false;
++  const home = Math.min(Math.max(cam.goal[0], longAir() ? CLEAR : 0), g.yaw); if (!key) { cam.goal[0] = home; cam.goal[1] = g.pitch; }
++  const k = damp(14, dt), t = anim.tGround, S = cam.seek || (cam.seek = [cam.yaw, cam.pitch]), down = smooth(1.9, 1.2, t), top = mix(key ? SWING : .6, SWING, down) * dt; S[0] += clamp((mix(cam.goal[0], home, down) - S[0]) * k, -top, top); S[1] += clamp((cam.goal[1] - S[1]) * k, -.6 * dt, .6 * dt);
++  g.yaw = S[0]; g.pitch = S[1] = mix(S[1], g.pitch, smooth(1.8, 1.15, t)); return true;    // prima di atterrare torna la vista che scopre l'atterraggio
+ }
+ const _r = V(), _u = V();
+ // dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati
+@@ -2465,23 +2867,28 @@ function aimCamera(pitch) {                              // mette la camera in m
  }
  function snowBetween() {                                 // c'è neve tra la camera e il rider, o la camera è troppo bassa?
    const f = cam.look, c = cam.pos, foot = anim.pos.y + .2;                 // due sguardi: al busto e alla tavola
@@ -1607,8 +1693,9 @@ index d42cb1f..47a135f 100644
    return false;
  }
  function placeCamera(dt) {
-@@ -2473,15 +2873,20 @@ function placeCamera(dt) {
-   if (!air) cam.seek = null;
+   const a = anim, wide = camera.aspect > 1, still = calm(), done = st.phase === 'done', T40 = Math.tan(20 * DEG), air = a.phase === 'air', big = air && st.takeoff && st.takeoff.onKicker;
+-  if (!air) cam.seek = null;
++  if (!air) cam.seek = cam.goal = null;
    const g = { yaw: 1, pitch: .27, view: wide ? 7.4 : 10.3, fov: wide ? 48 : 64, nx: wide ? -.34 : Math.max(-.25, 292 / innerWidth - 1), ny: wide ? .04 : aim.fly, lift: 0, side: 0, follow: .5 }; let w = 4.4;
    if (cam.snap) cam.swung = false;
 -  if (!started && !done) { Object.assign(g, { yaw: wide ? -.50 : -.36, pitch: .10, view: (wide ? 7.2 : titleFit.dist) * T40, fov: 40, nx: wide ? .33 : 0, ny: 0, lift: wide ? 0 : titleFit.lift }); w = 60; }
@@ -1633,7 +1720,7 @@ index d42cb1f..47a135f 100644
    } else if (air) {
      // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
      const left = a.tGround - .30, apex = still ? 0 : Math.exp(-((view.vy / 2.8) ** 2)), high = smooth(1.2, 2.2, view.airT + a.tGround), steepAt = a.land ? Math.atan(-slopeAt(a.land.z)) : .8;
-@@ -2497,18 +2902,20 @@ function placeCamera(dt) {
+@@ -2497,18 +2904,20 @@ function placeCamera(dt) {
    // l'inseguimento usa il tempo del rider: nel rallentatore, col tempo vero, lo raggiungeva e poi lo riperdeva con un sobbalzo
    cam.y = cam.snap ? a.pos.y : clamp(cam.y + (a.pos.y - cam.y) * damp(26, a.dt), a.pos.y - .7, a.pos.y + .7);
    cam.x = cam.snap ? a.pos.x : clamp(cam.x + (a.pos.x - cam.x) * damp(5, a.dt), a.pos.x - 1.6, a.pos.x + 1.6);
@@ -1658,7 +1745,7 @@ index d42cb1f..47a135f 100644
    const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
    inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
  }
-@@ -2523,38 +2930,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
+@@ -2523,38 +2932,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
  const BAR_HALF = PX_FULL + 22;
  bar.style.width = (BAR_HALF * 2) + 'px';
  let L = null;
@@ -1721,7 +1808,7 @@ index d42cb1f..47a135f 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,7 +2981,7 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,7 +2983,7 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -1730,7 +1817,7 @@ index d42cb1f..47a135f 100644
  zoneL.addEventListener('pointerup', upL); zoneL.addEventListener('pointercancel', upL);
  
  // Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
-@@ -2583,7 +3002,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
+@@ -2583,7 +3004,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
  const simInput = {};
@@ -1740,7 +1827,7 @@ index d42cb1f..47a135f 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2593,6 +3013,18 @@ function applyGrab() {
+@@ -2593,6 +3015,18 @@ function applyGrab() {
    if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
    else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
  }
@@ -1759,7 +1846,7 @@ index d42cb1f..47a135f 100644
  function holdBtn(el, on, off) {
    el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
    const up = () => { el.classList.remove('on'); off(); };
-@@ -2601,11 +3033,23 @@ function holdBtn(el, on, off) {
+@@ -2601,11 +3035,23 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -1786,7 +1873,7 @@ index d42cb1f..47a135f 100644
  });
  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
  let kbBar = 0, kbUsed = false, kbCentre = 0;
-@@ -2615,7 +3059,8 @@ function keyboard(dt) {
+@@ -2615,7 +3061,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -1796,7 +1883,7 @@ index d42cb1f..47a135f 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2687,29 +3132,52 @@ function showResult(r) {
+@@ -2687,29 +3134,52 @@ function showResult(r) {
    const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
    $('retry').focus({ preventScroll: true });
  }
@@ -1866,7 +1953,7 @@ index d42cb1f..47a135f 100644
  }
  
  let shownAir = null, toastT = 0, buzzed = null;
-@@ -2739,7 +3207,7 @@ function hud(dt) {
+@@ -2739,7 +3209,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -1875,7 +1962,7 @@ index d42cb1f..47a135f 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2752,7 +3220,7 @@ function hud(dt) {
+@@ -2752,7 +3222,7 @@ function hud(dt) {
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto; il pallino rosso è la mano sulla tavola
@@ -1884,7 +1971,7 @@ index d42cb1f..47a135f 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3235,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3237,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -1893,7 +1980,7 @@ index d42cb1f..47a135f 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2782,20 +3250,20 @@ function resize() {
+@@ -2782,20 +3252,20 @@ function resize() {
  window.addEventListener('resize', resize); document.fonts?.ready.then(fitTitle);
  
  function frame(now) {
@@ -1919,7 +2006,7 @@ index d42cb1f..47a135f 100644
    placeCamera(real);
    streaks.update(anim.pos, anim.vel, dt);
    hud(real);
-@@ -2807,7 +3275,7 @@ function frame(now) {
+@@ -2807,7 +3277,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -1928,7 +2015,7 @@ index d42cb1f..47a135f 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3283,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3285,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;

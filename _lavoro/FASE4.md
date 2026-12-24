@@ -13,3 +13,6 @@ FISICA identica byte per byte (la partenza e' scena, la SIM parte dopo). Scelta 
 8. Barra del fuori asse (cork): si azzera a ogni salto.
 9. Via le percentuali (carica e fuori asse), cosi' non si imparano i valori a memoria. Chiede un parere.
 Ha dato l'ok a riprendere la ricerca. Colore seggiovia: ancora da scegliere.
+Colore seggiovia: SCELTO scuro (antracite), perche' poi ci sara' un sistema per cambiare outfit.
+10. Outfit tutto modificabile: tavola, attacchi, pantaloni, giacca, guanti, testa. (Da chiedere: adesso o col sito. Punta e coda della tavola devono restare sempre di due colori diversi.)
+S: l'utente conferma che cosi' e' inutile: sbagliarla deve costare tanto (anche la caduta), deve richiedere abilita'. Proposta in out/f5-curva/schema_guidata.png: S guidata con il pollice sinistro (apri dal lato opposto, cambi, stacchi).

@@ -6,3 +6,10 @@
 - Da decidere allora: punteggio, tentativi al giorno, salvataggio dei comandi del salto per ricontrollare i punteggi, dove mettere il sito.
 - L'artifact non basta: i punteggi li salva solo chi ha accesso su Claude.
 - trick_curva.json: i 655 trick con i gesti giusti (da = metri dal labbro in cui parte la carica), per ricontrollare la fisica.
+
+# Ordine deciso dall'utente (24/12 sera)
+1. Finire la pista di pratica (M e L) in ogni dettaglio.
+2. Basi per generare da sole le mappe di gara: classifica giornaliera e settimanale, POCHI tentativi, quindi il salto deve essere difficile e premiare chi si allena.
+3. Sistema dei punti: come si calcolano.
+4. Outfit, negozio, casse misteriose. Oggetti di varia rarita', premi per chi vince la classifica del giorno e della settimana, alcune cose da acquistare. Tutto modificabile, forme comprese: felpe con e senza cappuccio, giacche, pantaloni larghi, stretti e cargo, tavole di vario tipo, attacchi, guanti, casco, cappello o niente.
+Note: seggiovia scura e neutra perche' stia bene con ogni outfit. Punta e coda della tavola sempre di due colori diversi (servono a leggere la rotazione). Se le casse si pagano con soldi veri servono regole per eta' e paese: parlarne prima di farle.

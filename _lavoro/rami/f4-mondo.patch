@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..d5b1b98 100644
+index d42cb1f..69536cb 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -1313,7 +1313,7 @@ index d42cb1f..d5b1b98 100644
 +const _rail = {}, _hang = new THREE.Euler(0, 0, 0, 'YXZ');
 +// seggiolino a d metri da zLow: seat = dove appoggia il bacino, yaw e swing = rotazioni su y e su x (ordine YXZ) del suo riferimento. Vale su tutto il giro, anche per d < 0 (in arrivo)
 +function chairAt(d, out = { seat: V() }) {
-+  const p = railAt(d, _rail), w = calm() ? 0 : sway.a + .014 * Math.sin(sway.t * 1.7 + Math.floor((d - lift.s) / LIFT.gap + .5) * 2.4);
++  const p = railAt(d, _rail), w = calm() ? 0 : sway.a + .014 * Math.sin(sway.t * 1.7 + (((Math.floor((d - lift.s) / LIFT.gap + .5) % CHAIRS) + CHAIRS) % CHAIRS) * 2.4);
 +  out.yaw = p.yaw; out.swing = w; out.seat.set(CHAIR.half, -CHAIR.hang, 0).applyEuler(_hang.set(w, p.yaw, 0)); out.seat.x += p.x; out.seat.y += p.y; out.seat.z += p.z; return out;
 +}
 +const nextChair = () => { const r = ((lift.s % LIFT.gap) + LIFT.gap) % LIFT.gap; return r < 1e-6 ? 0 : r - LIFT.gap; };   // d (da -gap a 0) del primo seggiolino che sta per arrivare a zLow: ci arriva quando lift.s è cresciuto di -d
@@ -1427,7 +1427,7 @@ index d42cb1f..d5b1b98 100644
 +  // ---- ombre a terra: ferme sotto sostegni e stazioni, mobili sotto i seggiolini vicini
 +  { const p = [], idx = []; for (const [x, z, w, d, a] of shades) { const n = 20, b = p.length / 3, sq = (v) => Math.sign(v) * Math.pow(Math.abs(v), .55); for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, u = sq(Math.cos(t)) * w, v = sq(Math.sin(t)) * d, X2 = x + u * Math.cos(a) + v * Math.sin(a), Z = z - u * Math.sin(a) + v * Math.cos(a); p.push(X2, heightAt(X2, Z) + .05, Z); } for (let i = 1; i < n - 1; i++) idx.push(b, b + i + 1, b + i); }
 +    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#a9c8f6', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); }
-+  { const m = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2).scale(1.05, 1, .42), new THREE.MeshBasicMaterial({ color: '#a9c8f6', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), NEAR); m.frustumCulled = false; scene.add(m); lodChairs.blob = m; }
++  { const m = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2).scale(1.05, 1, .42), new THREE.MeshBasicMaterial({ color: '#a9c8f6', transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), NEAR); m.frustumCulled = false; scene.add(m); lodChairs.blob = m; }
 +  tickLift(0);
  }
  

@@ -32,7 +32,7 @@ Strumenti miei: ve.cjs (salto guidato, stesso seme casuale prima e dopo), mis.cj
 - Console pulita. Massimo 36 draw call e 231.040 triangoli in 8 salti di fila cambiando linea. Visti: 375x667, 390x844, 1280x800, qualita' bassa, movimento ridotto.
 
 ## Da correggere
-1. VECCHIO, molto visibile. Linea L, dopo un atterraggio riuscito: nell'immagine finale dietro la scheda meta' tavola e lo scarpone a valle sono sotto la neve (0,44 m). Visto in tutti e 4 gli atterraggi riusciti sulla L che ho guardato. Immagine sepolta.jpg (sinistra ora, destra corretto).
+1. VECCHIO, molto visibile. Linea L, dopo un atterraggio riuscito: nell'immagine finale dietro la scheda meta' tavola e lo scarpone a valle sono sotto la neve (0,44 m). Visto in tutti e 3 gli atterraggi riusciti sulla L che ho guardato a fondo. Immagine sepolta.jpg (sinistra ora, destra corretto).
    Causa: riga 2134, `anim.slope` usa `view.z`, fermo a fine corsa, mentre il rider scivola ancora di `anim.coast` nel raccordo.
    Cura provata sulla mia copia (fix.html): `: view.z + anim.coast * Math.cos(anim.slope)` al posto di `: view.z`. Punta e coda passano da -0,44 a -0,03 m; M e caduta su L invariate (s11.jpg).
    A posto quando: `node interro.cjs fix` da' punta e coda oltre -0,05 m fino a fine corsa.

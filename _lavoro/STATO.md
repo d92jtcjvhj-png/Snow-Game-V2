@@ -61,3 +61,4 @@ Curva: scritta e provata dal correttore (f4-curva, 42c410e + soglia Sporco 8 gra
 Curva verificata (abc48f2e7f30e774b): DA RIFARE per lo stacco nell'ultimo passo (ipotesi.diff), rimandata a ad894203248ae6d06; poi ritorna allo stesso verificatore. Da dire all'utente: caricare all'ultimo senza S nei trick medi rende un po' meglio (sua scelta: solo meno rotazione); alternativa max Pulito.
 Curva corretta: 31e7002 (copia out/capo/curva2.html), di nuovo ad abc48f2e7f30e774b. IN ATTESA DELL'UTENTE: (a) senza S massimo Pulito? (b) buco del pop nel passo esatto del labbro, gia' nella v8, 3% degli stacchi: correggere con ipotesi_pop.diff? (regola: errori di fisica si segnalano, non si correggono senza ok)
 RISPOSTE UTENTE: pop del labbro SI' correggere; senza S massimo Pulito. Al correttore ad894203248ae6d06 su f4-curva.
+Curva 31e7002 A POSTO (abc48f2e7f30e774b). Per il pop preferire pop_mia.diff (toglie anche il lampo di un fotogramma).

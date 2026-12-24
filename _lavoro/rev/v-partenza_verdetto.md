@@ -1,3 +1,12 @@
+# Quinto giro, fase 3, out/capo/giro1.html (7218e17): DA RIFARE per tre difetti medi, cura provata in risalita.html / risalita.diff
+1. MEDIO, scheda: testi che escono o si coprono (v5_scheda.cjs su 608 esiti, sch.jpg). "Nessuno: barra oltre il labbro" esce di 8 px a 390, 22 a 360, 16 a 320, 1 a 412. "x m prima del knuckle" copre "Come cadere da" fino a 19 px a 360 e 18 a 320. L'etichetta della qualita' tocca la cima del nome in 250 esiti su 614 a 390.
+2. MEDIO, inquadratura: atterraggio perfetto, il pugno alzato esce a sinistra. 390 M da 8,2 a 9,9 s dopo l'atterraggio, 81 px, 12,8 % della figura; L 7,1-8,3 s, 77 px; 375 M 8,5-9,4 s, 41 px. Altri esiti a 390: al massimo 9 px. 768 e 1280 mai.
+3. MEDIO, in cima a ogni giro e a ogni misura: il seggiolino vuoto passa fra camera e rider da 1,2 a 1,45 s dopo la discesa, lo copre per il 12-30 % (f1.jpg, f2.jpg).
+4. LIEVI: seggiolino in discesa che copre il rider fino al 50 % per 0,2-0,3 s, 1,4 s prima dello stop; bandierina gialla davanti alla camera sulla M circa 1,5 s dopo l'atterraggio (fl.jpg); tavola 12-15 cm nella neve per 0,2 s prima di scendere; scheda visibile solo 6,4 s (2,1 tenendo premuto); pulsante 46 px sugli schermi bassi.
+5. A POSTO: passaggio SIM-scivolata, seduta, tieni premuto, scelta anticipata, attesa, 8 giri, camera, meno animazioni, fisica identica, 20 salti uguali, 47 chiamate e 283.034 triangoli al massimo.
+Non coperto: solo Chromium con schermo e dita simulati, nessun telefono vero, fluidita' non misurata.
+
+---
 # Quarto giro, out/capo/fase2d.html: DA RIFARE per la sola guida aperta dalla scheda
 1. Ciglio: RISOLTO. "mai" su M e L a 375x667, 390x664, 360x640, 412x700; camera identica a fase2b a 390x844, 768x1024, 1280x800 (vp4_cam.cjs).
 2. Icone sulla scheda: RISOLTO, nessuna sovrapposizione in 18 casi (vp4_scheda.cjs). A 360x640 con caduta le icone si nascondono.

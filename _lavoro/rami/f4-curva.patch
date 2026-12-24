@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..76ada33 100644
+index d42cb1f..81ee938 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -140,7 +140,7 @@ index d42cb1f..76ada33 100644
 +#rDiagTxt{font-size:14px;line-height:1.32}
 +#rRows{margin:0;display:grid;grid-template-columns:repeat(4,1fr);column-gap:10px}
 +#rRows div{padding:3px 0 2px;border-top:2px solid #dde8f6;white-space:nowrap}
-+#rRows .long{grid-column:span 2}
++#rRows .long{grid-column:span 2}#rRows .all{grid-column:1/-1}
 +#rRows dt{font-size:12.5px;line-height:1.2;color:var(--mute)}
  #rRows dd{margin:0;font:700 18px/1.12 var(--disp);font-variant-numeric:tabular-nums}
  
@@ -215,7 +215,8 @@ index d42cb1f..76ada33 100644
 -      <li><b>Linea</b>: nei primi metri tocca un cartello, <b>M</b> classica o <b>L</b> più grande. Il rider si allinea da solo.</li>
 +      <li><b>Partenza</b>: quando il rider butta la tavola scegli il salto, <b>L</b> a sinistra (più grande) o <b>M</b> a destra (più piccolo): tocca la freccia. Finisce di allacciarsi, si dà lo slancio e si allinea da solo; da lì non si cambia più. Un tocco altrove accelera la scena.</li>
        <li><b>Discesa</b>: il rider scende da solo. Tieni <b>Freno</b> (a destra) per rallentare: più veloce = salto più lungo.</li>
-       <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. La curva prima del salto la fa il rider da solo.</li>
+-      <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. La curva prima del salto la fa il rider da solo.</li>
++      <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. Da quel momento il rider fa una <b>curva a S</b> che dura quasi 3 secondi: inizia in modo che finisca sul labbro. Troppo presto o troppo tardi esci storto e voli di lato.</li>
        <li><b>Levetta destra</b>: impostala quando vuoi, resta dove la lasci. Con la carica: su = cork, giù = misty o rodeo. Senza: su = frontflip, giù = backflip. Al centro = salto in asse.</li>
        <li><b>Stacca il pollice sinistro sul labbro</b> (linea blu): è l'ollie. Senza carica = salto dritto.</li>
        <li><b>In aria</b> compaiono 4 grab (Nose, Mute, Indy, Tail). Tienine uno: ti chiudi e giri più veloce. Lascialo: ti apri, rallenti e ti raddrizzi.</li>
@@ -386,7 +387,7 @@ index d42cb1f..76ada33 100644
  };
  
  // Snow prototype: rider simulation (deterministic, fixed step, no rendering).
-@@ -481,7 +527,8 @@ const makeSIM = (PHYS, tune) => {
+@@ -481,8 +527,21 @@ const makeSIM = (PHYS, tune) => {
      START_SPEED: 3,
      START_Z: 75,            // run-in start: natural lip speed ~50 km/h (sweet spot), brake to fine-tune
      LANE_LOCK: 114,         // m: oltre questo punto la linea non si cambia più
@@ -394,9 +395,22 @@ index d42cb1f..76ada33 100644
 +    LANE_W: 2.6,            // rad/s, prontezza dello spostamento laterale
 +    LANE_TURN: 0.42,        // quanto la curva verso la corsia taglia la discesa: metri di lato per metro percorso
      REACT: 0.18,            // s: tempo di reazione contato da openHint()
++    EDGE: 16,               // m, mezza larghezza della pista battuta: chi atterra oltre cade
++    S_TIME: 2.8,            // s: quanto dura la S prima del salto, dall'inizio della carica al labbro
++    S_WIN: 0.3,             // s: anticipo o ritardo che la S assorbe allungandosi o accorciandosi, e si esce dritti lo stesso
++    S_BIG: 1.25, S_MORE: 0.25,   // m: quanto è larga la curva grande, e quanto si aggiunge a carica piena
++    S_OUT: 1.3,             // m: di quanto si esce spostati dal centro a carica piena
++    S_ROOM: 38,             // m: una S più corta di così (si va piano) è anche più stretta
++    S_BEND: 12,             // gradi: il più storto che si può uscire
++    S_OVER: 0.7,            // s oltre la finestra: chi è in anticipo di tanto esce storto di S_BEND
++    S_CUT: 0.82,            // quota di S oltre cui il ritardo non la taglia più: da lì la S diventa più piccola
++    S_NONE: 1,              // s: con meno tempo di così prima del labbro la S non c'è
++    S_LESS: 0.25,           // quota di rotazione che si perde caricando proprio sul labbro
++    S_BENT: 1.5, S_SKEW: 6, // gradi: uscendo più storti di così il salto è al massimo Pulito, al massimo Sporco
      BIGGER: '',             // nome della linea con più aria, per i consigli
      ...tune,
-@@ -490,7 +537,7 @@ const makeSIM = (PHYS, tune) => {
+   };
+@@ -490,7 +549,7 @@ const makeSIM = (PHYS, tune) => {
    function create(assist) {
      return {
        phase: 'ground', t: 0,
@@ -405,7 +419,39 @@ index d42cb1f..76ada33 100644
        vx: 0, vy: 0, vz: 0,
        barWasHeld: false, barOff: 0, crouch: 0,
        launchedHeld: false, airT: 0, apex: false, maxY: -1e9, takeoffZ: 0,
-@@ -625,7 +672,7 @@ const makeSIM = (PHYS, tune) => {
+@@ -499,6 +558,7 @@ const makeSIM = (PHYS, tune) => {
+       grabbing: false, everGrabbed: false, opened: false, grabTimes: {}, curGrab: null, switch: false,
+       takeoff: null, result: null, endT: 0, assist: assist || {},
+       lastRelease: null,
++      curve: null, sx: 0, sv: 0, sr: 0, srV: 0,          // S prima del salto: quella in corso, metri e m/s di lato che aggiunge, e il resto di una S interrotta
+     };
+   }
+ 
+@@ -539,7 +599,7 @@ const makeSIM = (PHYS, tune) => {
+     } else {
+       sp.mode = 'spin';
+       sp.dir = off < 0 ? -1 : 1;                         // bar left = spin to the left as the player sees it from behind
+-      sp.omega = ad * CFG.SPIN_MAX * qf;
++      sp.omega = ad * CFG.SPIN_MAX * qf * st.takeoff.turn;
+       if (ay >= CFG.AXIS_DEAD) {
+         const fs = sp.dir > 0, up = sy > 0, a = Math.min(1, (ay - CFG.AXIS_DEAD) / (1 - CFG.AXIS_DEAD));
+         sp.tiltSgn = up ? 1 : -1;
+@@ -594,8 +654,13 @@ const makeSIM = (PHYS, tune) => {
+     st.vy = st.vz * sl;
+     st.vz += (-sl / n) * pop; st.vy += (1 / n) * pop;
+     // takeoff off the heading: you fly on that angle and the pop suffers
++    const onKicker = PHYS.onKicker(st.z) || st.z >= T.zLip - 0.01, c = onKicker ? st.curve : null;
++    if (onKicker) {                                      // si vola nella direzione in cui la S lascia il rider: dritto, se è finita proprio sul labbro
++      if (Math.abs(st.sv) > 1e-6) { const top = Math.tan(CFG.S_BEND * DEG) * st.vz; st.vx = clamp(st.vx + st.sv, -top, top); st.psi = Math.atan2(st.vx, st.vz); }
++      st.curve = null; st.sx = st.sv = st.sr = st.srV = 0;
++    }
+     st.phase = 'air'; st.airT = 0; st.apex = false; st.aim = st.tLeft = 0; st.aimTo = null; st.maxY = st.y; st.takeoffZ = st.z;
+-    st.takeoff = { sw: !!st.switch, speed: st.s, popQ: q, psi: st.psi, pop, onKicker: PHYS.onKicker(st.z) || st.z >= T.zLip - 0.01 };
++    st.takeoff = { sw: !!st.switch, speed: st.s, popQ: q, psi: st.psi, pop, onKicker, curve: c && { dir: c.dir, early: c.early, time: c.time }, turn: onKicker ? 1 - CFG.S_LESS * (1 - ease(CFG.S_NONE / 4, CFG.S_NONE * 1.1, c ? c.time : 0)) : 1 };
+     st.flight = flightTimes(st);
+     st.launchedHeld = !!keepHeld;
+     if (!keepHeld) initSpin(st, st.barOff, inp.axis !== undefined ? inp.axis : inp.stickY, q);
+@@ -625,7 +690,7 @@ const makeSIM = (PHYS, tune) => {
      // carve memory (signed: + = turning left = heel edge for a regular rider)
      st.carve = clamp(st.carve * Math.exp(-dt / 0.9) + (st.psiDot / CFG.TURN) * dt * 1.5, -1, 1);
      const pose = st.crouch > 0.5 ? 'tuck' : 'normal';
@@ -414,7 +460,7 @@ index d42cb1f..76ada33 100644
        - CFG.CARVE_DRAG * Math.abs(st.psiDot) * st.s - (inp.brake && st.phase === 'ground' ? CFG.BRAKE : 0);
      st.s = Math.max(st.phase === 'crash' ? 0 : 0.5, st.s + a * dt);
      st.x += st.s * Math.sin(st.psi) * dt;
-@@ -633,11 +680,13 @@ const makeSIM = (PHYS, tune) => {
+@@ -633,14 +698,62 @@ const makeSIM = (PHYS, tune) => {
      st.y = groundY(st.z);
    }
  
@@ -426,13 +472,127 @@ index d42cb1f..76ada33 100644
 -    if (st.z >= T.z1 || (Math.abs(e) < 0.004 && Math.abs(st.laneV) < 0.02)) { st.x = st.laneX; st.laneV = 0; return; }
 -    st.laneV = clamp(st.laneV + (CFG.LANE_W * CFG.LANE_W * e - 2 * CFG.LANE_W * st.laneV) * dt, -top, top);
 +    const far = st.laneX - st.laneTo, go = CFG.LANE_TURN * st.s * dt; st.laneTo += clamp(far, -go, go);
-+    const e = st.laneTo - st.x;
-+    if (st.z >= T.z1 || (Math.abs(far) < 0.004 && Math.abs(e) < 0.004 && Math.abs(st.laneV) < 0.02)) { st.x = st.laneTo = st.laneX; st.laneV = 0; return; }
++    const e = st.laneTo - (st.x - st.sx);                // la S si somma: qui conta solo la corsia
++    if (st.z >= T.z1 || (Math.abs(far) < 0.004 && Math.abs(e) < 0.004 && Math.abs(st.laneV) < 0.02)) { st.x = (st.laneTo = st.laneX) + st.sx; st.laneV = 0; return; }
 +    st.laneV += (CFG.LANE_W * CFG.LANE_W * e - 2 * CFG.LANE_W * st.laneV) * dt;
      st.x += st.laneV * dt;
    }
  
-@@ -959,12 +1008,12 @@ const makeSIM = (PHYS, tune) => {
++  // ---- la S prima del salto ----
++  // Parte quando il pollice carica di lato e la sua strada si decide lì, in metri di pista: se poi si frena va più piano ma finisce nello stesso punto.
++  // Vista dall'alto: apre dal lato opposto al giro, curva grande dal lato del giro, rientra e si raddrizza sul labbro spostata verso la lamina di stacco
++  // (chi gira a sinistra esce a destra, e viceversa). Cambia solo la x: velocità, pop e volo restano quelli di sempre.
++  // In anticipo la S finisce prima e il rider continua a curvare; in ritardo il labbro la taglia a metà; all'ultimo momento quasi non parte.
++  const sway = (u) => { const m = 1 - u, a = Math.sin(Math.PI * u), b = Math.sin(2 * Math.PI * u); return a * a - 1.5 * m * m * b * b; };
++  const swayV = (u) => { const m = 1 - u, b = Math.sin(2 * Math.PI * u); return Math.PI * b + 3 * m * b * b - 6 * Math.PI * m * m * b * Math.cos(2 * Math.PI * u); };
++  const ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
++  const COAST = { stickX: 0 };
++  function startCurve(st, dir, dt) {
++    // la discesa da qui al labbro senza toccare il freno: quanto manca, e dove si sarà fra t secondi
++    const p = { phase: 'ground', x: 0, y: 0, z: st.z, s: st.s, psi: 0, psiDot: 0, carve: 0, crouch: st.crouch }, path = [p.z];
++    while (p.z < T.zLip && path.length < 2400) { p.crouch = Math.min(1, p.crouch + dt * 6); stepGround(p, COAST, dt); path.push(p.z); }
++    const n = path.length - 1, go = path[n] - path[n - 1], time = (n - (path[n] - T.zLip) / go) * dt, early = time - CFG.S_TIME, D = T.zLip - st.z;
++    const at = (t) => { const i = Math.min(n - 1, Math.floor(t / dt)); return i < n - 1 ? path[i] + (path[i + 1] - path[i]) * (t / dt - i) : path[n] + go * (t / dt - n); };
++    const c = { dir, z0: st.z, len: D, size: 1, wide: 1, bend: 0, bendLen: 1, time, early, load: CFG.DEAD, loadV: 0, lost: 0 };
++    if (early > CFG.S_WIN) {                             // finita la S va dritto, poi negli ultimi istanti ricomincia a curvare dal lato del giro
++      const over = Math.min(CFG.S_OVER, early - CFG.S_WIN);
++      c.len = at(CFG.S_TIME + CFG.S_WIN) - st.z; c.bend = Math.tan(CFG.S_BEND * DEG) * over / CFG.S_OVER; c.bendLen = T.zLip - at(time - over);
++    } else if (early < -CFG.S_WIN) {
++      const cut = D / (at(CFG.S_TIME - CFG.S_WIN) - st.z);
++      c.len = D / Math.max(CFG.S_CUT, cut); c.size = Math.min(1, cut / CFG.S_CUT) ** 3;
++    }
++    c.wide = Math.min(1, c.len / CFG.S_ROOM);
++    return c;
++  }
++  function stepCurve(st, held, dt) {
++    const off = st.pending ? st.pending.off : held ? st.barOff : 0, dir = sgn(off), on = st.phase === 'ground' && st.z < T.zLip + 1 && Math.abs(off) >= CFG.DEAD;
++    let c = st.curve, x = 0, v = 0;
++    if (c) {
++      const u = clamp((Math.min(st.z, T.zLip) - c.z0) / c.len, 0, 1), vz = st.s * Math.cos(st.psi) / Math.hypot(1, slopeAt(Math.min(st.z, T.zLip - 0.06))), left = (T.zLip - st.z) / Math.max(1, vz);
++      // la carica può cambiare a S iniziata: lo spostamento la segue con calma e sul labbro è fermo
++      if (on && dir === c.dir) c.want = Math.abs(off);
++      c.loadV += (25 * (c.want - c.load) - 10 * c.loadV) * dt; const dl = c.loadV * ease(0, 0.4, left) * Math.min(1, st.s / 9); c.load += dl * dt;
++      const g = clamp(2 * u - 1, 0, 1), out = g * g * (3 - 2 * g), outV = 12 * g * (1 - g), big = (CFG.S_BIG + CFG.S_MORE * c.load) * c.wide, side = CFG.S_OUT * c.load, w = clamp(1 - (T.zLip - st.z) / c.bendLen, 0, 1);
++      x = c.dir * (c.size * (big * sway(u) - side * out) + c.bend * c.bendLen * w * w / 2);
++      v = c.dir * ((c.size * (big * swayV(u) - side * outV) / c.len + c.bend * w) * vz + c.size * (CFG.S_MORE * c.wide * sway(u) - CFG.S_OUT * out) * dl);
++      c.lost = on ? 0 : c.lost + dt;                     // il pollice che ripassa un attimo dal centro non la interrompe
++      if ((on && dir !== c.dir) || st.phase !== 'ground' || !(held || st.pending) || c.lost > 0.25) { st.sr += x; st.srV += v; x = v = 0; c = st.curve = null; }
++    }
++    if (on && !c && st.z < T.zLip) { st.curve = startCurve(st, dir, dt); st.curve.want = Math.abs(off); }
++    // quello che resta di una S interrotta rientra morbido, e una nuova ci si somma: mai uno scatto
++    if (st.sr || st.srV) { const w = CFG.LANE_W * Math.min(1, st.s / 9); st.srV -= (w * w * st.sr + 2 * w * st.srV) * dt; st.sr += st.srV * dt; if (Math.abs(st.sr) < 1e-4 && Math.abs(st.srV) < 1e-4) st.sr = st.srV = 0; }
++    st.x += x + st.sr - st.sx; st.sx = x + st.sr; st.sv = v + st.srV;
++  }
++
+   function step(st, inp, dt) {
+     st.t += dt;
+     if (st.z < T.zLip && (st.phase === 'ground' || st.phase === 'air')) steerLane(st, dt);
+@@ -650,7 +763,7 @@ const makeSIM = (PHYS, tune) => {
+ 
+     if (st.phase === 'ground') {
+       st.crouch = held ? Math.min(1, st.crouch + dt * 6) : Math.max(0, st.crouch - dt * 6);
+-      stepGround(st, inp, dt);
++      stepGround(st, inp, dt); stepCurve(st, held || st.barWasHeld, dt);   // nel passo in cui il pollice si stacca non si sa ancora se è uno stacco sul kicker
+       if (released && !st.pending) {
+         if (PHYS.onKicker(st.z)) {
+           const vz = st.s * Math.cos(st.psi) / Math.hypot(1, slopeAt(st.z));
+@@ -673,6 +786,7 @@ const makeSIM = (PHYS, tune) => {
+         launch(st, 0, 0, inp, held);
+       }
+     } else if (st.phase === 'air') {
++      if (!st.takeoff.onKicker) stepCurve(st, held, dt);   // un ollie in rincorsa la interrompe: rientra anche in volo
+       stepAir(st, inp, dt, held, released);
+     } else if (st.phase === 'ride' || st.phase === 'crash') {
+       st.crouch = Math.max(0, st.crouch - dt * 3);
+@@ -848,9 +962,9 @@ const makeSIM = (PHYS, tune) => {
+       if (deg === 0) { parts.push(((st.takeoff && st.takeoff.sw) ? 'Switch ' : '') + 'Straight air'); if (grab) parts.push(grab); return { name: parts.join(' '), grab, grabTime: best, deg }; }
+       if (sp.stalled) parts.push('Stalled');
+       const sw = st.takeoff && st.takeoff.sw;
+-      parts.push(sw ? (sp.dir > 0 ? 'Cab' : 'Switch Backside') : (sp.dir > 0 ? 'Frontside' : 'Backside'));
++      parts.push(sw ? (sp.dir > 0 ? 'Switch Backside' : 'Cab') : (sp.dir > 0 ? 'Frontside' : 'Backside'));   // in switch lo stesso giro ha il nome opposto
+       if (sp.tiltType !== 'flat') {
+-        const nm = { cork: 'Cork', rodeo: 'Rodeo', misty: 'Misty', underflip: 'Underflip' }[sp.tiltType];
++        const nm = sp.tiltType === 'cork' ? 'Cork' : (sp.tiltType === 'misty') !== !!sw ? 'Misty' : 'Rodeo';
+         parts.push(mult(inversions(st, deg)) + nm);
+       }
+       parts.push(String(deg || 0));
+@@ -892,7 +1006,13 @@ const makeSIM = (PHYS, tune) => {
+     else if (errYaw <= 8 * tol && errTilt <= 10 * tol && H <= 1.5 * tol) quality = 'perfect';
+     else if (errYaw <= 16 * tol && errTilt <= 18 * tol && H <= 2.5 * tol) quality = 'clean';
+     else quality = 'sketchy';
+-    if (quality === 'crash') {
++    // uscire storti dal labbro toglie qualità, e chi atterra fuori dalla pista battuta cade
++    const cv = st.takeoff.curve, bent = st.takeoff.onKicker ? Math.abs(st.takeoff.psi) / DEG : 0, out = Math.abs(st.x) > CFG.EDGE && quality !== 'crash';
++    const cap = out ? 'crash' : bent > CFG.S_SKEW * tol && (quality === 'perfect' || quality === 'clean') ? 'sketchy' : bent > CFG.S_BENT * tol && quality === 'perfect' ? 'clean' : '';
++    if (cap) quality = cap;
++    if (out) note = 'Atterri fuori pista';
++    else if (cap) note = cap === 'clean' ? 'Pulito, ma esci un po’ storto dal kicker' : 'Esci storto dal kicker e voli di lato';
++    else if (quality === 'crash') {
+       if (flip && errTilt > 38 * tol) note = under === 'corto' ? 'Flip non chiuso' : 'Flip troppo lungo';
+       else if (errTilt > 60) note = 'Atterri capovolto o ancora inclinato';
+       else if (errYaw > yawTol) note = !under ? 'Tavola di traverso' : under === 'corto' ? 'Rotazione troppo corta' : 'Rotazione troppo lunga';
+@@ -905,7 +1025,11 @@ const makeSIM = (PHYS, tune) => {
+     } else if (quality === 'clean') note = 'Atterraggio pulito';
+     else note = 'Nello sweet spot, dritto e livellato';
+     let tip = '';
+-    if (errYaw > 8 * tol || errTilt > 10 * tol) {
++    const sec = cv ? `${(Math.max(1, Math.round(Math.abs(cv.early) * 10)) / 10).toFixed(1).replace('.', ',')} s` : '', none = !!sp && sp.mode === 'spin' && st.takeoff.turn < 0.93;
++    if (cap && !cv) tip = 'Hai lasciato la curva a metà: tieni la carica di lato fino al labbro.';
++    else if (cap) tip = cv.early > 0 ? `Curva iniziata ${sec} troppo presto: carica più vicino al kicker, così esci dritto.` : cv.time < CFG.S_NONE ? 'Hai caricato all’ultimo e la curva non c’è stata: inizia molto prima del kicker.' : `Curva iniziata ${sec} tardi: carica prima, così finisce giusta sul labbro.`;
++    else if (none && under === 'corto' && (quality === 'crash' || quality === 'sketchy')) tip = 'Hai caricato all’ultimo: senza la curva si gira meno. Inizia a caricare molto prima del kicker.';
++    else if (errYaw > 8 * tol || errTilt > 10 * tol) {
+       const bad = quality === 'crash' || quality === 'sketchy', short = under === 'corto', turn = flip || (errYaw > 8 * tol && errTilt <= 38 * tol);
+       const more = flip ? 'dai più levetta' : 'carica di più', less = flip ? 'dai meno levetta' : 'carica meno', lower = nearest - lap(sp);
+       const big = nearest >= (flip ? 1080 : 1260) && (flip ? sp.axisPct : sp.power) > 0.85;   // trick grande tentato quasi a fondo scala
+@@ -926,6 +1050,7 @@ const makeSIM = (PHYS, tune) => {
+       takeoffKmh: st.takeoff ? st.takeoff.speed * 3.6 : 0, popQ: st.takeoff ? st.takeoff.popQ : 0,
+       power: sp ? sp.power : 0, axisPct: sp ? sp.axisPct : 0, tiltType: sp ? sp.tiltType : 'flat', reqDeg: sp ? sp.reqDeg : 0, effDeg: sp ? sp.effDeg : 0, carveUsed: sp ? sp.carveUsed : 0,
+       realDeg: sp && sp.mode === 'spin' ? turned(sp) : 0, release: st.lastRelease,
++      curve: sp && sp.mode === 'spin' && st.takeoff.onKicker ? { early: cv ? cv.early : 0, kind: !cv || cv.time < CFG.S_NONE ? 'none' : Math.abs(cv.early) <= CFG.S_WIN + 1e-9 ? 'ok' : cv.early > 0 ? 'early' : 'late' } : null, bent,
+     };
+     // continue on the ground
+     const along = st.vx * tW[0] + st.vy * tW[1] + st.vz * tW[2];
+@@ -959,12 +1084,12 @@ const makeSIM = (PHYS, tune) => {
    return { CFG, barDegrees, create, step, worldQuat, airQuat, predict, openHint, qAxis, qMul, qRot };
  };
  
@@ -449,7 +609,7 @@ index d42cb1f..76ada33 100644
  if (typeof module !== 'undefined') module.exports = LINES;
  </script>
  <script>
-@@ -1047,9 +1096,15 @@ function inkMaterial(width = 1, color = INK) {
+@@ -1047,9 +1172,15 @@ function inkMaterial(width = 1, color = INK) {
    m.onBeforeCompile = (s) => {
      s.uniforms.inkScale = inkScale; s.uniforms.inkWidth = { value: width };
      s.vertexShader = 'uniform float inkScale,inkWidth;\n#ifdef INK_SN\nattribute vec3 sn;\n#endif\n#ifdef INK_BACK\nattribute float back;\n#endif\n' + s.vertexShader.replace('#include <project_vertex>', `
@@ -466,7 +626,7 @@ index d42cb1f..76ada33 100644
        #elif defined(INK_SN)
          vec3 nn = normalize(normalMatrix * sn);
        #else
-@@ -1106,7 +1161,7 @@ const SIDE = [1, -1];
+@@ -1106,7 +1237,7 @@ const SIDE = [1, -1];
  
  const BONE = { board: 0, pelvis: 1, spine: 2, chest: 3, neck: 4, head: 5 };
  const LIMB = (i) => ({ hipM: 6 + i * 9, thigh: 7 + i * 9, kneeM: 8 + i * 9, shin: 9 + i * 9, shM: 10 + i * 9, uarm: 11 + i * 9, elbM: 12 + i * 9, farm: 13 + i * 9, hand: 14 + i * 9, fing: 24 + i * 3, tip: 25 + i * 3, thumb: 26 + i * 3 });
@@ -475,7 +635,7 @@ index d42cb1f..76ada33 100644
  
  const basis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (dir, hinge, out) => { Y.copy(dir).normalize(); Z.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize(); X.crossVectors(Y, Z); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
  const lookBasis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (f, up, out) => { X.copy(f).normalize().negate(); Z.crossVectors(X, up).normalize(); Y.crossVectors(Z, X); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
-@@ -1149,7 +1204,7 @@ class Rig {
+@@ -1149,7 +1280,7 @@ class Rig {
      for (let k = 0; k < 9; k++) {
        this.torso(p); let far = 0;
        for (const i of [0, 1]) {
@@ -484,7 +644,7 @@ index d42cb1f..76ada33 100644
          if (!(pull[i] > 0)) continue;
          const d = p.wrist[i].clone().sub(this.sh[i]), ex = (d.length() - arm * 1.04) * pull[i]; if (ex <= .002) continue;
          d.normalize(); far = ex; p.hx += d.x * ex * .35; p.hy = Math.max(.44, p.hy + d.y * ex * .45); p.hz += d.z * ex * .5; p.side = clamp(p.side + d.z * ex * 1.1, -1.25, 1.25); p.fwd = clamp(p.fwd - d.x * ex * 1.1 + ex * .25, -.4, 1.45);
-@@ -1166,11 +1221,12 @@ class Rig {
+@@ -1166,11 +1297,12 @@ class Rig {
      this.head.set(-.035, .175, 0).applyQuaternion(q[4]).add(this.neck);
      pos[1].copy(this.hip); pos[2].copy(this.hip).lerp(this.chest, .5); pos[3].copy(this.chest); pos[4].copy(this.neck); pos[5].copy(this.head);
      for (const i of [0, 1]) {
@@ -501,7 +661,7 @@ index d42cb1f..76ada33 100644
        // mano: bersaglio nel riferimento del petto (avanti, fuori, su) oppure polso già calcolato sulla tavola
        const h = p.hand[i], e = p.pole[i], g = p.grab[i], c = p.curl[i];
        const target = V(-h[0], h[2], s * h[1]).applyQuaternion(q[3]).add(this.sh[i]);
-@@ -1215,6 +1271,24 @@ const POSES = {
+@@ -1215,6 +1347,24 @@ const POSES = {
    stoked: pose({ hx: .10, hy: .92, pYaw: .2, fwd: .24, tw: .2, hand: [[.12, .20, .50], [.04, .36, -.30]], pole: [[-.3, .9, .2], [-.4, .5, -.6]] }),
    ball: pose({ hx: .24, hy: .60, fwd: 1.02, hand: [[.36, .30, .10], [.30, .34, -.12]], pole: [[0, 1, 0], [0, 1, 0]], knee: [.7, .3] }),
    sit: pose({ hx: .62, hy: .33, fwd: .10, hand: [[-.38, .22, -.34], [-.38, .22, -.26]], pole: [[-.9, .4, .1], [-.9, .4, .1]], knee: [.55, .40] }),
@@ -526,7 +686,7 @@ index d42cb1f..76ada33 100644
    // grab: la mano "by" stringe la lamina nel punto edge (dita verso dir, poi sotto la tavola verso into; along = asse delle nocche), l'altra fa stile
    Indy: pose({ hx: .35, hy: .5, hz: -.19, pYaw: .15, fwd: 1.37, side: -.44, tw: .4, knee: [.85, .75], hand: [[-.18, .52, .22], [.22, .22, -.42]], pole: [[-.8, .3, -.3], [0, .9, -.2]],
      by: 1, edge: V(-.1415, .016, -.05), dir: V(.22, -.97, .05), into: V(1, 0, 0), along: V(0, 0, 1), elbow: V(-.1, .2, -.9), arc: V(-.4, .2, -.05), tweak: { flat: V(0, .26, .23), cork: V(.34, -.12, .07), misty: V(-.37, .13, .18), rodeo: V(-.35, .10, .17), flip: V(0, 0, 0) } }),
-@@ -1373,7 +1447,7 @@ function skinWeights(P) {
+@@ -1373,7 +1523,7 @@ function skinWeights(P) {
        for (const i of [0, 1]) {
          const lw = i ? 1 - l0 : l0, b = LIMB(i); if (lw < .002) continue;
          const [pe, hm, th] = split(p.clone().sub(P.hipJ[i]).dot(hipT[i]), .14), [t, m, s] = split(p.clone().sub(P.knee[i]).dot(kneeT[i]), .13), cuff = smooth(.32, .17, p.y) * .6;
@@ -535,7 +695,7 @@ index d42cb1f..76ada33 100644
        }
      },
      jacket(p, w) {
-@@ -1395,7 +1469,7 @@ function skinWeights(P) {
+@@ -1395,7 +1545,7 @@ function skinWeights(P) {
        const t = smooth(-.006, .010, dF - dT) * smooth(-.012, .024, p.clone().sub(T0).dot(along(b.thumb))), [h, a, c] = [1 - smooth(-.016, .016, p.clone().sub(K).dot(along(b.hand).add(along(b.fing)).normalize())), 0, smooth(-.015, .015, p.clone().sub(J).dot(along(b.fing).add(along(b.tip)).normalize()))];
        w(b.farm, 1 - s); w(b.thumb, s * t); w(b.hand, s * (1 - t) * h); w(b.fing, s * (1 - t) * (1 - h) * (1 - c)); w(b.tip, s * (1 - t) * (1 - h) * c);
      },
@@ -544,7 +704,7 @@ index d42cb1f..76ada33 100644
      helmet(p, w) { w(BONE.head, 1); },
      scarf(p, w) { const s = p.clone().sub(P.neck).dot(P.up), h = smooth(.02, .10, s), c = 1 - smooth(-.08, .03, s); w(BONE.head, h); w(BONE.neck, 1 - h - c); w(BONE.chest, c); },
    };
-@@ -1486,7 +1560,7 @@ function bindingsGeo() {
+@@ -1486,7 +1636,7 @@ function bindingsGeo() {
  }
  
  /* ---------- montaggio ---------- */
@@ -553,7 +713,7 @@ index d42cb1f..76ada33 100644
  async function buildRider(onProgress) {
    const [g, outline] = await buildBody(onProgress), root = rider.root; root.scale.setScalar(RIDER_SCALE);
    const m = toon();
-@@ -1503,11 +1577,11 @@ async function buildRider(onProgress) {
+@@ -1503,11 +1653,11 @@ async function buildRider(onProgress) {
    const [top, edge, hull] = boardGeo(), deckInk = inkMaterial(1.15), deck = new THREE.Mesh(top, rich(toon({ map: boardTexture() }))), rim = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), bg = bindingsGeo(), bind = new THREE.Mesh(bg, rich(toon({ vertexColors: true })));
    deck.castShadow = true; deck.material.defines.SHADE = 'max(pow(diffuseColor.rgb, vec3(1.9)) * .90, diffuseColor.rgb * .46)';   // il giallo in ombra diventa arancio, non oliva
    deckInk.defines = { INK_SN: 1 };
@@ -567,7 +727,7 @@ index d42cb1f..76ada33 100644
    scene.add(root);
  }
  
-@@ -1521,72 +1595,95 @@ function applyRig(rig) {
+@@ -1521,72 +1671,96 @@ function applyRig(rig) {
  }
  
  /* ==================== MONDO ====================
@@ -579,7 +739,8 @@ index d42cb1f..76ada33 100644
 -const lineAt = (x) => (x < (MID[0] + MID[1]) / 2 ? LINES.M : LINES.L);
 +   La neve su cui si scia coincide con groundY() della fisica; fianchi, bosco e montagne sono solo scena.
 +   C'è una sola gobba: pista larga uguale per tutti (baseY) e sopra, vicini, i due kicker di neve, ognuno con la sua geometria a spigoli netti. */
-+const EDGE = 16;                                         // mezza larghezza della pista battuta: oltre comincia il fuori pista
++const POLES = [];                                        // bandierine e paletti [x, z, altezza], per le verifiche
++const EDGE = CFG.EDGE;                                   // mezza larghezza della pista battuta: oltre comincia il fuori pista
 +const KICK_W = { M: 3.8, L: 4.2 };                       // mezza larghezza dei kicker: fra l'uno e l'altro resta un solco stretto
 +const baseY = LINES.M.PHYS.baseY, KNUCKLE = TM.zKnuckle;
 +const GAP = -.3;                                          // mezzeria del solco fra i due kicker
@@ -710,7 +871,7 @@ index d42cb1f..76ada33 100644
        #include <common>
        #include <shadowmap_pars_vertex>
        void main(){
-@@ -1596,11 +1693,15 @@ function buildSnow() {
+@@ -1596,11 +1770,15 @@ function buildSnow() {
          #include <project_vertex>
          #include <worldpos_vertex>
          #include <shadowmap_vertex>
@@ -729,7 +890,7 @@ index d42cb1f..76ada33 100644
        #include <common>
        #include <bsdfs>
        #include <lights_pars_begin>
-@@ -1608,71 +1709,124 @@ function buildSnow() {
+@@ -1608,71 +1786,124 @@ function buildSnow() {
        #include <shadowmask_pars_fragment>
        float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
@@ -908,7 +1069,7 @@ index d42cb1f..76ada33 100644
  /* ---------- abeti innevati (istanze) ---------- */
  function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const p = [], n = [], c = [], add = (a, b, d, col) => { for (const v of [a, b, d]) { p.push(...v.p); n.push(...v.n); c.push(col.r, col.g, col.b); } };
-@@ -1691,23 +1845,19 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+@@ -1691,23 +1922,19 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
    }
    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
  }
@@ -941,7 +1102,7 @@ index d42cb1f..76ada33 100644
    const m = toon({ vertexColors: true, side: THREE.DoubleSide }), o = new THREE.Object3D(), col = new THREE.Color();
    spots.forEach((list, k) => {
      const im = new THREE.InstancedMesh(kinds[k], m, list.length); im.frustumCulled = false;
-@@ -1734,59 +1884,69 @@ function buildSky() {
+@@ -1734,59 +1961,69 @@ function buildSky() {
    });
    const s = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 16), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s);
  }
@@ -1044,7 +1205,7 @@ index d42cb1f..76ada33 100644
    }
    // nuvole: gruppi di dischi con pancia azzurra
    const wh = lin('#ffffff'), sh = lin('#cfe6ff'), puff = (a, R, y, s) => {
-@@ -1794,114 +1954,73 @@ function buildFar() {
+@@ -1794,114 +2031,73 @@ function buildFar() {
      for (const [c, dy, dr, r] of [[sh, -s * .10, 0, 1], [wh, 0, -2, .94]]) for (const [x, yy, rr] of parts) { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14 * Math.PI; pts.push([x + Math.cos(t) * rr * r, Math.max(-s * .1, yy * .7 + Math.sin(t) * rr * .8 * r) + dy]); } pts.push([x - rr * r, -s * .14 + dy], [x + rr * r, -s * .14 + dy]); tri(R + dr, a, y, pts, c); }
    };
    for (let i = 0; i < 15; i++) puff(i / 15 * Math.PI * 2 + rnd() * .3, 900, 150 + rnd() * 190, 26 + rnd() * 30);
@@ -1197,11 +1358,11 @@ index d42cb1f..76ada33 100644
 +    for (const [i, [x, z, h]] of BESIDE[id].entries()) { const y = heightAt(x, z), a = i ? WHITE : LINE_COL[id], b = i ? LINE_COL[id] : WHITE; k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
 +  }
 +  // bandierine basse lungo i bordi della rincorsa, reti arancioni, pala piantata nella neve
-+  const flags = [], flag = (x, z, h, s, c, y = heightAt(x, z)) => { k.add(rod(.045, h, 6), WHITE, x, y + h / 2 - .1, z); flags.push([x, y + h - .1 - .22 * s, z, c, s]); };
++  const flags = [], flag = (x, z, h, s, c, y = heightAt(x, z)) => { POLES.push([x, z, h]); k.add(rod(.045, h, 6), WHITE, x, y + h / 2 - .1, z); flags.push([x, y + h - .1 - .22 * s, z, c, s]); };
 +  for (let z = 98, i = 0; z < TM.z0 + 8; z += 12, i++) for (const x of [z < 105 ? -EDGE - .5 : -20, EDGE + .5]) flag(x, z, 2.2, 1.2, i % 2 ? SUNY : '#3f8ff0');   // a sinistra passa la camera: più in fuori
 +  // paletti bassi con la bandierina, gialli e azzurri: aprono la via dallo scivolo ai kicker e poi accompagnano l'atterraggio. Sono la cosa più vicina che passa accanto al rider, a tre o quattro metri:
 +  // seguono da fuori le due curve, in mezzo cominciano quando le corsie si sono già divise. Dal lato della M stanno più larghi e si fermano prima: la camera corre da quella parte
-+  const pennants = [], stake = (x, z, h, s, c, e = Math.sign(x) || (pennants.length % 2 ? 1 : -1)) => { const y = snowAt(x, z); k.add(rod(.040, h + .2, 5), c, x, y + h / 2 - .1, z); pennants.push([x, y + h, z, s * e, c]); };
++  const pennants = [], stake = (x, z, h, s, c, e = Math.sign(x) || (pennants.length % 2 ? 1 : -1)) => { const y = snowAt(x, z); POLES.push([x, z, h]); k.add(rod(.040, h + .2, 5), c, x, y + h / 2 - .1, z); pennants.push([x, y + h, z, s * e, c]); };
 +  // primi metri d'atterraggio della M: bandierine basse dal lato della camera. Posti misurati su atterraggi corti, lunghi e cadute: passano sempre sotto al rider, mai davanti
 +  for (let z = KNUCKLE + 1, i = 0; z < KNUCKLE + 20; z += 2.4, i++) stake(-13.2, z, .36, .34, i % 2 ? SUNY : '#3f8ff0');
 +  for (let z = 78.4, i = 0; z < TM.z0 - 4; z += z < 96 ? 3 : 4.5, i++) { const o = laneOut(z) + 2.7, c = i % 2 ? SUNY : '#3f8ff0'; stake(o, z, 1.0, .62, c); if (z < STAKES.M) stake(-o - mix(.5, 1.4, smooth(82, 104, z)) - 3 * smooth(104, 130, z), z, 1.0, .62, c); if (z > 99 && z < STAKES.mid) stake(0, z + 2, .85, .55, c); }
@@ -1217,7 +1378,7 @@ index d42cb1f..76ada33 100644
      for (const s of [-1, 1]) { at(box(1.0, .85, 4.4), '#2a3552', s * 1.35, .5, 0); for (let i = -1; i <= 1; i++) at(rod(.27, 1.06, 10), GREY, s * 1.35, .5, i * 1.3, 0, 0, Math.PI / 2); }
      at(box(2.3, .9, 3.8), RED, 0, 1.25, -.1); at(box(2.1, 1.35, 1.9), RED, 0, 2.2, .55); at(box(2.14, .75, 1.94), '#aee3ff', 0, 2.38, .58); at(box(2.3, .16, 2.1), WHITE, 0, 2.95, .55); at(box(.5, .18, .3), SUNY, 0, 3.1, .5);
      at(box(4.4, .95, .18), SUNY, 0, .55, 3.1, -.2); for (const s of [-1, 1]) at(box(.16, .16, 1.2), NAVY, s * .8, .65, 2.6); at(box(3.8, .4, .7), NAVY, 0, .4, -2.7); }
-@@ -1913,30 +2032,336 @@ function buildProps() {
+@@ -1913,30 +2109,337 @@ function buildProps() {
      for (const dz of [-2.1, 2.1]) { k.add(box(.1, 1.15, 1.25), '#fff3b8', x - 2.74, y + 2.05, z + dz); k.add(box(.14, .12, 1.5), WHITE, x - 2.80, y + 1.42, z + dz); for (const q of [-.86, .86]) k.add(box(.12, 1.2, .36), RED, x - 2.75, y + 2.05, z + dz + q); }
      k.add(box(.12, 1.95, 1.05), WOOD2, x - 2.74, y + 1.65, z); k.add(box(.8, 1.9, .8), GREY, x + 1.1, y + 6.0, z + 2.1); k.add(box(1.0, .3, 1.0), WHITE, x + 1.1, y + 7.0, z + 2.1);
      k.add(box(1.8, .2, 7), WOOD, x - 3.7, y + .72, z); k.add(box(1.7, 2.4, 6.8), WOOD2, x - 3.7, y - .55, z); }
@@ -1287,6 +1448,7 @@ index d42cb1f..76ada33 100644
 +  const h = padTop(z), d = Math.abs(x) - padHalf(z); return d <= 0 ? h : Math.max(0, h - (x > 0 && x <= EDGE ? Math.min(d, Math.max(0, z - PAD.wing)) : d) / PAD_BANK);
 +}
 +const snowAt = (x, z) => heightAt(x, z) + padAt(x, z);
++const sideAt = (x, z) => (Math.abs(x) > EDGE ? sideY(x, z) : 0), under = (x, z) => groundY(z) + padAt(x, z) + sideAt(x, z);   // neve sotto il rider: quella della SIM più lo scivolo di partenza e, per chi finisce fuori pista, le ondulazioni
 +const padSlope = (z) => (z > PAD.z0 && z < PAD.end ? (padTop(z + .05) - padTop(z - .05)) / .1 : 0);   // da sommare a slopeAt()
 +let tentName = null;                                     // la scritta sul gazebo verde: nel titolo largo starebbe sotto il logo, quindi si spegne
 +const startSet = new THREE.Group();                      // tutta la scena della partenza: si spegne quando la camera è già lontana
@@ -1576,7 +1738,7 @@ index d42cb1f..76ada33 100644
  }
  
  /* ==================== STATO DI GIOCO ==================== */
-@@ -1945,18 +2370,18 @@ try { Object.assign(assist, JSON.parse(localStorage.getItem('snowproto.assist')
+@@ -1945,21 +2448,21 @@ try { Object.assign(assist, JSON.parse(localStorage.getItem('snowproto.assist')
  function saveAssist() { try { localStorage.setItem('snowproto.assist', JSON.stringify(assist)); } catch (e) {} }
  
  const STEP = 1 / 120;
@@ -1599,8 +1761,12 @@ index d42cb1f..76ada33 100644
 +let started = false, paused = false, acc = 0, last = performance.now(), clock = 0;   // started = la SIM corre
  
  // Vista interpolata tra due passi della SIM: movimento fluido a qualunque frame rate, senza toccare lo stato.
- const FIELDS = ['x', 'laneV', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
-@@ -1977,17 +2402,17 @@ const BEHIND = { transparent: false, depthWrite: false, blending: THREE.CustomBl
+-const FIELDS = ['x', 'laneV', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
++const FIELDS = ['x', 'laneV', 'sv', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
+ const prev = { spin: {} }, view = { spin: null };
+ function snapshot() { prev.phase = st.phase; prev.src = st.spin; for (const k of FIELDS) prev[k] = st[k]; if (st.spin) for (const k of SPIN_FIELDS) prev.spin[k] = st.spin[k]; }
+ function interpolate(a) {
+@@ -1977,17 +2480,17 @@ const BEHIND = { transparent: false, depthWrite: false, blending: THREE.CustomBl
  const ORDER = { snow: 1, ring: 2, trail: 3, puffs: 4, rider: 5 };
  // sbuffi di neve pieni, a due toni, con bordo azzurro. Stanno dietro al rider e non lo nascondono mai
  const puffs = (() => {
@@ -1621,7 +1787,7 @@ index d42cb1f..76ada33 100644
      n(k) { return Math.round(k * fxScale.value); },
      update(dt) {
        for (let i = 0; i < N; i++) {
-@@ -1995,7 +2420,7 @@ const puffs = (() => {
+@@ -1995,7 +2498,7 @@ const puffs = (() => {
          life[i] -= dt; const j = i * 3, u = 1 - life[i] / max[i], d = Math.exp(-drag[i] * dt);
          vel[j] *= d; vel[j + 1] = vel[j + 1] * d - grav[i] * dt; vel[j + 2] *= d;
          pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
@@ -1630,7 +1796,7 @@ index d42cb1f..76ada33 100644
          sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u));
        }
        g.attributes.position.needsUpdate = g.attributes.sz.needsUpdate = true;
-@@ -2034,7 +2459,7 @@ const ribbons = (() => {
+@@ -2034,7 +2537,7 @@ const ribbons = (() => {
  
  // solco della tavola nella neve; quello del salto precedente resta più chiaro
  const tracks = (() => {
@@ -1639,7 +1805,7 @@ index d42cb1f..76ada33 100644
      const pos = new Float32Array(N * 6), uv = new Float32Array(N * 4), idx = []; for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.setDrawRange(0, 0);
      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-@@ -2045,32 +2470,66 @@ const tracks = (() => {
+@@ -2045,32 +2548,66 @@ const tracks = (() => {
    };
    let cur = make(), old = make(), lx = 0, lz = -1e9, on = false;
    return {
@@ -1716,18 +1882,18 @@ index d42cb1f..76ada33 100644
  // cerchio dell'atterraggio previsto (indicatore) e onda d'urto all'impatto
  const ring = (() => {
    const geo = (a, b) => { const g = new THREE.RingGeometry(a, b, 40); g.rotateX(-Math.PI / 2); return g; };
-@@ -2078,8 +2537,8 @@ const ring = (() => {
+@@ -2078,8 +2615,8 @@ const ring = (() => {
    const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = ORDER.ring; fill.renderOrder = ORDER.ring + .1; G.add(ink, fill); G.visible = false; scene.add(G);
    const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = ORDER.ring; scene.add(wave); let wt = 9;
    return {
 -    predict(p) { G.visible = !!p; if (!p) return; G.position.set(p.x, p.y + .03, p.z); G.rotation.set(-Math.atan(slopeAt(p.z)), 0, 0); G.scale.setScalar(clamp(camera.position.distanceTo(G.position) / 20, 1, 1.6)); fill.material.color.set(p.efh < 1.5 ? '#22c487' : p.efh < 2.5 ? '#ffa726' : '#e8452c'); },
 -    hit(z, x) { wt = 0; wave.position.set(x, groundY(z) + .04, z); wave.rotation.set(-Math.atan(slopeAt(z)), 0, 0); },
-+    predict(p) { G.visible = !!p; if (!p) return; G.position.set(p.x, p.y + padAt(p.x, p.z) + .03, p.z); G.rotation.set(-Math.atan(slopeAt(p.z) + padSlope(p.z)), 0, 0); G.scale.setScalar(clamp(camera.position.distanceTo(G.position) / 20, 1, 1.6)); fill.material.color.set(p.efh < 1.5 ? '#22c487' : p.efh < 2.5 ? '#ffa726' : '#e8452c'); },
-+    hit(z, x) { wt = 0; wave.position.set(x, groundY(z) + padAt(x, z) + .04, z); wave.rotation.set(-Math.atan(slopeAt(z) + padSlope(z)), 0, 0); },
++    predict(p) { G.visible = !!p; if (!p) return; G.position.set(p.x, under(p.x, p.z) + .03, p.z); G.rotation.set(-Math.atan(slopeAt(p.z) + padSlope(p.z)), 0, 0); G.scale.setScalar(clamp(camera.position.distanceTo(G.position) / 20, 1, 1.6)); fill.material.color.set(p.efh < 1.5 ? '#22c487' : p.efh < 2.5 ? '#ffa726' : '#e8452c'); },
++    hit(z, x) { wt = 0; wave.position.set(x, under(x, z) + .04, z); wave.rotation.set(-Math.atan(slopeAt(z) + padSlope(z)), 0, 0); },
      update(dt) { wt += dt; wave.visible = wt < .5; if (wave.visible) { const u = 1 - (1 - wt / .5) ** 3; wave.scale.setScalar(.6 + u * 4); wave.material.opacity = 1 - wt / .5; } },
    };
  })();
-@@ -2092,16 +2551,16 @@ const flakes = (() => {
+@@ -2092,16 +2629,16 @@ const flakes = (() => {
    const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); return m;
  })();
  let smokeT = 0;
@@ -1736,10 +1902,10 @@ index d42cb1f..76ada33 100644
  
  // orlo di fiocchi bassi lungo la lamina, dal lato della camera: salgono al massimo di una spanna
 -const lipPuff = (x, z, k, sp) => { for (let i = 0; i < puffs.n(k); i++) { const d = (Math.random() - .5) * 1.7, zz = z + d; puffs.emit(x - .12 - Math.random() * .16, groundY(zz) + .03, zz, -.3 - Math.random() * 1.3, .35 + Math.random() * .75 + slopeAt(zz) * sp * .7, sp * (.62 + Math.random() * .2), .07 + Math.random() * .09, .22 + Math.random() * .26, { grow: .5, grav: 9 }); } };
-+const lipPuff = (x, z, k, sp) => { for (let i = 0; i < puffs.n(k); i++) { const d = (Math.random() - .5) * 1.7, zz = z + d; puffs.emit(x - .12 - Math.random() * .16, groundY(zz) + padAt(x, zz) + .03, zz, -.3 - Math.random() * 1.3, .35 + Math.random() * .75 + slopeAt(zz) * sp * .7, sp * (.62 + Math.random() * .2), .07 + Math.random() * .09, .22 + Math.random() * .26, { grow: .5, grav: 9 }); } };
++const lipPuff = (x, z, k, sp) => { for (let i = 0; i < puffs.n(k); i++) { const d = (Math.random() - .5) * 1.7, zz = z + d; puffs.emit(x - .12 - Math.random() * .16, under(x, zz) + .03, zz, -.3 - Math.random() * 1.3, .35 + Math.random() * .75 + slopeAt(zz) * sp * .7, sp * (.62 + Math.random() * .2), .07 + Math.random() * .09, .22 + Math.random() * .26, { grow: .5, grav: 9 }); } };
  const landingPuff = (x, z, I, crash) => {                // nuvola proporzionata all'impatto
 -  const y = groundY(z), sl = slopeAt(z), sp = view.s, n = puffs.n(22 + 88 * I); lipPuff(x, z, crash ? 6 : 9 + 14 * I, sp);
-+  const y = groundY(z) + padAt(x, z), sl = slopeAt(z) + padSlope(z), sp = view.s, n = puffs.n(22 + 88 * I); lipPuff(x, z, crash ? 6 : 9 + 14 * I, sp);
++  const y = under(x, z), sl = slopeAt(z) + padSlope(z), sp = view.s, n = puffs.n(22 + 88 * I); lipPuff(x, z, crash ? 6 : 9 + 14 * I, sp);
    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random(), v = (1.2 + 5 * I) * (.35 + r), f = sp * (.30 + .30 * Math.random()); puffs.emit(x + Math.cos(a) * .6, y + .1, z + Math.sin(a) * .8, Math.cos(a) * v, .5 + Math.random() * (1.2 + 3.2 * I) + sl * f, Math.sin(a) * v * .7 + f, .12 + Math.random() ** 2 * (.24 + .42 * I), .5 + Math.random() * (.4 + .55 * I), { grow: .7 + .5 * I, grav: 6.5, drag: 1.9 }); }
  };
  const popPuff = (x, z, q) => {                           // dal kicker una bella nuvola; nel piccolo ollie in rincorsa uno sbuffo più basso del salto
@@ -1748,34 +1914,57 @@ index d42cb1f..76ada33 100644
    for (let i = 0; i < puffs.n((14 + 26 * q) * (big ? 1 : .55)); i++) puffs.emit(x + (Math.random() - .5) * 1.3, y + .08, z - Math.random() * 1.2, (Math.random() - .5) * 3.4 * k, (.8 + Math.random() * 3.2) * k, view.s * (.25 + Math.random() * .35), (.14 + Math.random() * .30) * (big ? 1 : .55), .45 + Math.random() * .4 * k);
  };
  
-@@ -2112,7 +2571,7 @@ const FLAT = {}, FLIP = {}; for (const k in POSES) { FLAT[k] = flat(POSES[k]); F
+@@ -2112,55 +2649,65 @@ const FLAT = {}, FLIP = {}; for (const k in POSES) { FLAT[k] = flat(POSES[k]); F
  const DIM = FLAT.ride.length, HX = 0, HY = 1, HZ = 2, PYAW = 3, FWD = 4, LEAN = 5, TW = 6, LY = 7, LP = 8, H0 = 9, H1 = 12, POLE = 6;
  
  const anim = {
 -  x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), hold: [0, 1].map(() => ({ to: null, w: 0, s: 1, age: 0, p: V(), q: new THREE.Quaternion(), p0: V(), q0: new THREE.Quaternion(), c: 0 })), tweak: V(), pull: [0, 0, 0, 0, 0], pullW: 0, level: V(),
 +  x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), hold: [0, 1].map(() => ({ to: null, w: 0, s: 1, age: 0, p: V(), q: new THREE.Quaternion(), p0: V(), q0: new THREE.Quaternion(), c: 0 })), tweak: V(), tweakV: V(), pitch: 0, pull: [0, 0, 0, 0, 0], pullW: 0, level: V(),
    phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
-   xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
+-  xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnU: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
++  latV: 0, latA: 0, lean: 0, leanV: 0, yaw: 0, yawV: 0, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
  };
-@@ -2122,7 +2581,7 @@ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega *
+ const swMix = (name) => { const a = FLAT[name], b = FLIP[name], s = anim.sw; return (i) => mix(a[i], b[i], s); };
+ const toward = (name, w, mirror = true) => { if (w <= 0) return; const f = mirror ? swMix(name) : (i) => FLAT[name][i]; for (let i = 0; i < DIM; i++) if (i !== LY && i !== LP) anim.goal[i] = mix(anim.goal[i], f(i), w); };
+ function springs(omega, dt) { const { x, v, goal } = anim, e = Math.exp(-omega * dt); for (let i = 0; i < DIM; i++) { const w = i === LY || i === LP ? 9 : omega, ee = w === omega ? e : Math.exp(-w * dt), c1 = x[i] - goal[i], c2 = v[i] + w * c1; x[i] = goal[i] + (c1 + c2 * dt) * ee; v[i] = (c2 - w * (c1 + c2 * dt)) * ee; } }
  
  function resetAnim() {
-   Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined });
+-  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, xOff: 0, xVel: 0, xAcc: 0, laneV: 0, laneA: 0, turn: 0, turnA: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined });
 -  anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0, wide: 0 }); anim.tweak.set(0, 0, 0); anim.pullW = 0; anim.flown = null; anim.level.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
++  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, latV: 0, latA: 0, lean: 0, leanV: 0, yaw: 0, yawV: 0, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined });
 +  anim.x.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0, wide: 0 }); anim.tweak.set(0, 0, 0); anim.tweakV.set(0, 0, 0); anim.pullW = 0; anim.flown = null; anim.level.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
  }
  
  // orientamento della tavola: stessa composizione della v8, con gli scatti assorbiti nel tempo
-@@ -2138,7 +2597,7 @@ function groundQuat(dt) {
-   const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
-   const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
+ const _qi = new THREE.Quaternion();
++// In curva (verso la corsia, e nella S prima del salto) la tavola punta dove va il rider e tutto il corpo si inclina verso l'interno, sulla lamina che lavora:
++// chi curva a sinistra in posizione normale sta sui talloni, in switch sulle punte. lane e sway sono le due velocità di lato della SIM, in m/s
++function carve(dt, lane, sway) {
++  const a = anim, v = Math.max(3, view.s * Math.cos(a.slope)), aim = clamp(Math.atan2(lane, v) * 1.15, -.75, .75) + clamp(Math.atan2(sway, v), -.45, .45), lat = lane + sway;
++  a.latA += ((dt > 0 ? clamp((lat - a.latV) / dt, -30, 30) : 0) - a.latA) * damp(14, dt); a.latV = lat;
++  const soft = (n, goal, w) => { const e = Math.exp(-w * dt), c1 = a[n] - goal, c2 = a[n + 'V'] + w * c1; a[n] = goal + (c1 + c2 * dt) * e; a[n + 'V'] = (c2 - w * (c1 + c2 * dt)) * e; };   // molla smorzata: chi comincia la S all'improvviso ci entra in un attimo, non in un fotogramma
++  soft('yaw', aim, 26); soft('lean', clamp(a.latA * .022, -.42, .42), 18);
++}
+ const COM = .78 * RIDER_SCALE;                           // baricentro: in aria il corpo ruota intorno a questo punto
+ function groundQuat(dt) {
+-  const dl = T.zLip - st.z, CL = 26, held = Math.abs(input.barOff) >= CFG.DEAD && input.barHeld;
+-  // curva prima del salto (solo scena, come nella v8): la fa il rider da solo negli ultimi 26 m di carica
+-  if (st.phase === 'ground' && dl > 0 && dl < CL) { const u = 1 - dl / CL; if (held && !anim.turn && u < .7) { anim.turn = input.barOff < 0 ? 1 : -1; anim.turnU = u; } if (held) anim.turnA = Math.max(anim.turnA, Math.min(1, Math.abs(input.barOff) * 1.5)); } else if (st.phase === 'ground') anim.turn = anim.turnA = 0;
+-  const u = anim.turn ? clamp((1 - dl / CL - anim.turnU) / (1 - anim.turnU), 0, 1) : 0, goal = st.phase === 'ground' && anim.turn ? anim.turn * anim.turnA * 1.75 * (1 - anim.turnU) ** 1.6 * (1 - Math.cos(u * Math.PI * 2)) / 2 : 0;
+-  const w = 9, a = w * w * (goal - anim.xOff) - 2 * w * anim.xVel; anim.xAcc += (a - anim.xAcc) * damp(14, dt); anim.xVel += a * dt; anim.xOff += anim.xVel * dt;
+-  // cambio di corsia: la tavola punta dove va il rider e il corpo si inclina verso l'interno della curva
+-  const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
+-  const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
++  carve(dt, view.laneV || 0, view.sv || 0);
    const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
 -  anim.slope = -Math.atan(slopeAt(st.phase === 'ground' ? Math.min(view.z, T.zLip) : view.z + anim.coast * Math.cos(anim.slope)));   // finché non è in aria la tavola segue la rampa, anche un passo oltre il labbro; a fine corsa conta dove il rider sta ancora scivolando
+-  const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
 +  anim.slope = -Math.atan(slopeAt(st.phase === 'ground' ? Math.min(view.z, T.zLip) : view.z + anim.coast * Math.cos(anim.slope)) + padSlope(view.z));   // finché non è in aria la tavola segue la rampa, anche un passo oltre il labbro; a fine corsa conta dove il rider sta ancora scivolando
-   const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
++  const q = quat(AY, view.psi + anim.yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - anim.lean));
++  if (Math.abs(view.x) > EDGE) { const e = .5, x = view.x, z = view.z; q.premultiply(quat(AZ, clamp(Math.atan2(sideAt(x + e, z) - sideAt(x - e, z), 2 * e), -.4, .4))); }   // fuori pista la tavola segue le ondulazioni anche di lato
    if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
    if (st.switch) q.multiply(quat(AY, Math.PI));
-@@ -2146,21 +2605,29 @@ function groundQuat(dt) {
+   if (view.spin && st.phase !== 'ground') { const e = SIM.airQuat(view); q.multiply(new THREE.Quaternion(...e)); }
    return q;
  }
  const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), NO_TWEAK = V(), OUTSIDE = [.04, .54, .16];
@@ -1812,11 +2001,17 @@ index d42cb1f..76ada33 100644
    return q.multiply(_qi.setFromEuler(_eu.set(tw.x * k, tw.y * k, tw.z * k, 'YXZ')));
  }
  
-@@ -2191,14 +2658,17 @@ function placeRider(dt, still) {
+@@ -2186,24 +2733,27 @@ function placeRider(dt, still) {
+   if (st.phase === 'done') { if (!a.coastV) a.coastV = Math.max(.01, st.s); else { a.coastV *= Math.exp(-(crash ? 5 : 2.6) * dt); a.coast += a.coastV * dt; } }
+   // a ogni cambio di fase la SIM riparte da un passo intero e la vista smette di interpolare finché non ne arriva un altro: il rider farebbe un fotogramma
+   // più lungo e poi uno quasi fermo. In quei fotogrammi tiene il passo che aveva, poi la differenza si recupera in un attimo
+-  let z = view.z + a.coast * Math.cos(a.slope); const px = view.x + a.xOff;
++  let z = view.z + a.coast * Math.cos(a.slope); const px = view.x;
+   const cut = st.phase !== 'done' && prev.phase !== st.phase, skip = cut || a.cut || st.phase !== a.simPhase; a.cut = cut;
    if (skip) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
    z += a.lag; if (dt > 0) a.shownV = still || a.shownZ === undefined ? 0 : (z - a.shownZ) / dt; a.shownZ = z;
    let y = air ? view.y + a.lag * view.vy / Math.max(1, view.vz) : a.coast || a.lag ? groundY(z) : view.y;
-+  y += padAt(px, z);                                     // i primi metri sono sullo scivolo della partenza
++  y += padAt(px, z) + sideAt(px, z) * (air ? smooth(.6, .05, a.tGround) : 1);   // i primi metri sono sullo scivolo della partenza; fuori pista la neve è ondulata
    // se la SIM scende di colpo dal labbro mentre scivola, la discesa si vede
    if (!air && !still && a.lastY !== undefined && a.lastPhase === a.phase) { const jump = a.lastY - y; if (jump > 1.2) { a.drop += jump; a.dropV = 0; } }
    if (a.drop > 0) { a.dropV += 9.8 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); y += a.drop; } a.lastY = y - a.drop; a.lastPhase = a.phase;
@@ -1832,25 +2027,31 @@ index d42cb1f..76ada33 100644
    let q = air ? airQuatVis() : groundQuat(dt);
    if (air) { const s = view.spin; a.spinV = s && s.mode === 'spin' ? s.dir * s.omega * (st.grabbing ? CFG.TUCK : CFG.OPEN) * DEG : 0; }   // rad/s attorno all'asse della tavola
    const off = a.off.set(0, 0, 0);
-@@ -2212,7 +2682,7 @@ function placeRider(dt, still) {
+   if (air) { const k = smooth(.02, .30, view.airT); off.set(0, COM, 0).applyQuaternion(a.qPath).sub(V(0, COM, a.x[HZ] * .6 * RIDER_SCALE).applyQuaternion(q)).multiplyScalar(k * (1 - a.near));   // il baricentro sta sopra la tavola lungo la curva del salto: a terra il perno è già sotto i piedi, senza sbandate
+-    const e = Math.exp(-3 * dt); a.xOff *= e; a.xVel *= e; a.xAcc *= e; }   // la curva di rincorsa si spegne in volo: tenuta da parte, all'atterraggio inclinava la tavola di lato
++    carve(dt, 0, 0); } else if (!crash) off.y += Math.abs(Math.sin(a.lean)) * .14 * RIDER_SCALE;   // in volo la piega della curva si spegne; sulla neve la tavola sta sullo spigolo, non ci affonda
+   if (crash) q = tumble(off);
+   else if (a.errT < a.errD) { if (a.errT <= dt + 1e-6) a.qErr.copy(q).invert().multiply(a.q0); const u = 1 - a.errT / a.errD; q.multiply(_qi.identity().slerp(a.qErr, mix(u * u * (3 - 2 * u), u ** 5, a.errEase))); }   // chi arriva girando forte consuma l'errore subito, non da fermo
+   if (!crash && a.phase === 'ride' && a.quality === 'sketchy') q.multiply(quat(AY, Math.sin(a.t * 13) * .20 * Math.exp(-a.t * 2.6))).multiply(quat(AX, Math.sin(a.t * 17) * .05 * Math.exp(-a.t * 3)));
+@@ -2212,7 +2762,7 @@ function placeRider(dt, still) {
    const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(a.errD, a.errD + .15, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
    a.q.copy(q); a.pos.set(px, y, z);
    rider.root.position.copy(a.pos).add(off); rider.root.quaternion.copy(q); rider.root.updateMatrixWorld();
 -  a.vel.set(a.xVel, air ? view.vy : slopeAt(z) * view.s * Math.cos(a.slope), air ? view.vz : view.s * Math.cos(a.slope)); if (st.phase === 'done') a.vel.setLength(a.coastV); if (!started) a.vel.set(0, 0, 0);
-+  a.vel.set(a.xVel, air ? view.vy : (slopeAt(z) + padSlope(z)) * view.s * Math.cos(a.slope), air ? view.vz : view.s * Math.cos(a.slope)); if (st.phase === 'done') a.vel.setLength(a.coastV); if (!started) a.vel.set(0, 0, 0);
++  a.vel.set(air ? view.vx : (view.laneV || 0) + (view.sv || 0) + view.s * Math.sin(view.psi), air ? view.vy : (slopeAt(z) + padSlope(z)) * view.s * Math.cos(a.slope), air ? view.vz : view.s * Math.cos(a.slope) * Math.cos(view.psi)); if (st.phase === 'done') a.vel.setLength(a.coastV); if (!started) a.vel.set(0, 0, 0);
    bodyPose(dt, t); groundFx(dt, z, px, y);
  }
  
-@@ -2229,7 +2699,7 @@ function tumble(off) {
+@@ -2229,7 +2779,7 @@ function tumble(off) {
  // quota del punto più basso del corpo sopra la neve, con la posa del fotogramma prima
  const LOWS = [['hip', .17], ['chest', .17], ['head', .20], ['knee', .10], ['el', .08], ['wr', .08], ['ha', .08]], _low = V(), _tip = V();
  function bodyLow(q, y, z, board) {
 -  let low = 9; const R = rider.rig, test = (p, r) => { _low.copy(p).applyQuaternion(q); const h = y - groundY(z + _low.z * RIDER_SCALE) + (_low.y - r) * RIDER_SCALE; if (h < low) low = h; };
-+  let low = 9; const R = rider.rig, test = (p, r) => { _low.copy(p).applyQuaternion(q); const h = y - groundY(z + _low.z * RIDER_SCALE) - padAt(anim.pos.x, z) + (_low.y - r) * RIDER_SCALE; if (h < low) low = h; };
++  let low = 9; const R = rider.rig, test = (p, r) => { _low.copy(p).applyQuaternion(q); const h = y - groundY(z + _low.z * RIDER_SCALE) - padAt(anim.pos.x, z) - sideAt(anim.pos.x, z) + (_low.y - r) * RIDER_SCALE; if (h < low) low = h; };
    if (board) for (const s of [-1, 1]) test(_tip.set(0, boardRise(.78), s * .78), 0);
    for (const [k, r] of LOWS) if (Array.isArray(R[k])) { test(R[k][0], r); test(R[k][1], r); } else test(R[k], r);
    return low;
-@@ -2241,8 +2711,14 @@ function bodyPose(dt, t) {
+@@ -2241,11 +2791,19 @@ function bodyPose(dt, t) {
    const qi = _qi.copy(a.q).invert(), fwdL = V(0, 0, 1).applyQuaternion(qi); if (!crash && (!air || a.tGround < .5 && a.upL.y > .5)) a.sw += ((fwdL.z < 0 ? 1 : 0) - a.sw) * damp(8, dt);   // anche negli ultimi istanti di volo: chi atterra in switch guarda già a valle
    a.upL.set(0, 1, 0).applyQuaternion(qi);
    let w = 11, lookDir = null; toward('ride', 1);
@@ -1867,7 +2068,12 @@ index d42cb1f..76ada33 100644
      toward('brake', a.brake);
      const off = input.barOff, m = Math.min(1, Math.abs(off)), s = Math.sign(off);
      if (held) { toward('charge', 1 - .4 * a.brake); if (Math.abs(off) >= CFG.DEAD) { const k = .25 + .75 * m; g[TW] = -s * .95 * k; g[PYAW] = -s * .30 * k; const lead = s > 0 ? H0 : H1, trail = s > 0 ? H1 : H0; g[lead] = .44; g[lead + 1] = .20; g[lead + 2] = -.12; g[trail] = -.20; g[trail + 1] = .46; g[trail + 2] = -.06; g[trail + POLE] = -.5; g[trail + POLE + 1] = .1; g[trail + POLE + 2] = -.8; } w = 12; }
-@@ -2289,7 +2765,6 @@ function bodyPose(dt, t) {
++    // in curva il bacino va dal lato della lamina che lavora: indietro sui talloni, avanti sulle punte. a.lean > 0 = piega a sinistra
++    const edge = clamp(a.lean / .36, -1, 1) * (st.switch ? -1 : 1), e = Math.abs(edge); if (e > .02) { g[HX] = mix(g[HX], edge > 0 ? .27 : -.02, .75 * e); g[FWD] = mix(g[FWD], edge > 0 ? .62 : .40, .6 * e); g[HY] -= .05 * e; }
+     if (st.pending) { const tl = (T.zLip - view.z) / Math.max(2, st.s), s2 = Math.abs(st.pending.off) >= CFG.DEAD ? Math.sign(st.pending.off) : 0; toward('charge', 1); g[TW] = mix(-.6, .5, smooth(.30, .02, tl)) * s2; toward('pop', smooth(.11, 0, tl) * .75); w = 20; }
+     lookDir = V(0, -.10, 1);
+   } else if (air) {
+@@ -2289,7 +2847,6 @@ function bodyPose(dt, t) {
    if (crash) { const k = smooth(.6, 1, a.t / 1.12); g[FWD] -= clamp(Math.asin(clamp(a.upL.x, -1, 1)) * .75, -.8, .8) * k; g[LEAN] += clamp(a.upL.z * .6, -.5, .5) * k; }
    else { const up = a.upL, k = air ? smooth(.45, .1, a.tGround) * smooth(.4, .8, up.y) : 1; g[LEAN] += clamp(Math.asin(clamp(up.z, -1, 1)) * .62, -.6, .6) * k; g[FWD] -= clamp(Math.asin(clamp(up.x, -1, 1)) * .55, -.5, .5) * k; g[HZ] += up.z * .10 * k; }
    // sguardo
@@ -1875,22 +2081,29 @@ index d42cb1f..76ada33 100644
    if (lookDir) { const l = lookDir.normalize().applyQuaternion(qi).applyQuaternion(rider.rig.q[3].clone().invert()); let yw = Math.atan2(l.z, -l.x); const pt = Math.atan2(l.y, Math.hypot(l.x, l.z)), lim = 1.15; if (Math.abs(yw) > 2.1) yw = (sp && sp.dir && air ? sp.dir : Math.sign(a.x[LY]) || 1) * lim; g[LY] = clamp(yw, -lim, lim); g[LP] = clamp(pt, -.62, .78); } else g[LY] = g[LP] = 0;
    springs(w, dt);
    // presa: la mano raggiunge il punto esatto sulla tavola e ci resta; se il grab cambia in volo si apre, si stacca e scorre sul nuovo punto
-@@ -2323,21 +2798,377 @@ function groundFx(dt, z, x, y) {
+@@ -2318,26 +2875,382 @@ function bodyPose(dt, t) {
+ }
+ 
+ function groundFx(dt, z, x, y) {
+-  const a = anim, onSnow = a.phase !== 'air' && a.drop <= 0;
+-  const f = V(0, 0, 1).applyQuaternion(a.q), yaw = Math.atan2(f.x, f.z); if (started || a.coast) tracks.add(x, z, a.phase === 'crash' ? .9 : yaw, onSnow);
++  const a = anim, onSnow = a.phase !== 'air' && a.drop <= 0, way = Math.atan2(a.vel.x, Math.max(1, a.vel.z));
++  const f = V(0, 0, 1).applyQuaternion(a.q), yaw = Math.atan2(f.x, f.z); if (started || a.coast) tracks.add(x, z, a.phase === 'crash' ? .9 : yaw - way, onSnow, way);
    ribbons.update(a.phase === 'air' && view.airT > .06 && st.phase === 'air', rider.root.matrixWorld, dt);
    if (!started && !a.coast) return;
    const sp = st.phase === 'done' ? a.coastV : view.s, side = Math.abs(Math.sin(yaw)); if (!onSnow || sp < 1.5) return;
 -  a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 130 * smooth(1.5, 10, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
 -  const sl = slopeAt(z);                                 // gli spruzzi scendono col pendio: con la sola spinta in avanti restavano sospesi a mezz'aria come bolle
-+  a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 130 * smooth(1.5, 10, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : calm() ? (sp > 7 ? 16 : 0) : 95 * smooth(2.5, 15, sp));
++  a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 130 * smooth(1.5, 10, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.latA) > 3 ? 55 : calm() ? (sp > 7 ? 16 : 0) : 95 * smooth(2.5, 15, sp));
 +  const sl = slopeAt(z) + padSlope(z);                   // gli spruzzi scendono col pendio: con la sola spinta in avanti restavano sospesi a mezz'aria come bolle
    while (a.puffed > 1) {                                // spruzzo: frenata sui talloni, spigolo in curva, scia a tutta velocità
      a.puffed--; const k = (Math.random() - .5) * 1.7, bx = x + k * Math.sin(yaw), bz = z + k * Math.cos(yaw), R = Math.random;
 -    if (st.phase === 'ground' && a.brake > .3) { const f = sp * (.95 + R() * .45) + 1.6; puffs.emit(bx, groundY(bz) + .05, bz + .45, .5 + (R() - .4) * 2.2, .5 + R() * (.8 + sp * .13) + sl * f, f, .10 + R() * .24, .4 + R() * .4, { grow: 1.1 }); }
 -    else if (Math.abs(a.xAcc) > 3 && a.phase === 'ground') { const f = sp * (.45 + R() * .2); puffs.emit(bx, groundY(bz) + .04, bz, -Math.sign(a.xAcc) * (1.2 + R() * 2.6), .7 + R() * 2.0 + sl * f, f, .12 + R() * .22, .4 + R() * .35); }
 -    else { const f = sp * (.35 + R() * .2); puffs.emit(x + (R() - .5) * (a.phase === 'crash' ? .9 : .4), groundY(z - .6) + .03, z - .3 - R() * .6, (R() - .5) * 1.8, .2 + R() * R() * 1.6 + sl * f, f, .06 + R() ** 3 * .24 + side * .08, .3 + R() * .35); }
-+    if (st.phase === 'ground' && a.brake > .3) { const f = sp * (.95 + R() * .45) + 1.6; puffs.emit(bx, groundY(bz) + padAt(bx, bz) + .05, bz + .45, .5 + (R() - .4) * 2.2, .5 + R() * (.8 + sp * .13) + sl * f, f, .10 + R() * .24, .4 + R() * .4, { grow: 1.1 }); }
-+    else if (Math.abs(a.xAcc) > 3 && a.phase === 'ground') { const f = sp * (.45 + R() * .2); puffs.emit(bx, groundY(bz) + padAt(bx, bz) + .04, bz, -Math.sign(a.xAcc) * (1.2 + R() * 2.6), .7 + R() * 2.0 + sl * f, f, .12 + R() * .22, .4 + R() * .35); }
-+    else { const f = sp * (.35 + R() * .2), v = clamp(sp / 15, 0, 1.3), e = R() < .5 ? -1 : 1; puffs.emit(x + (R() - .5) * (a.phase === 'crash' ? .9 : .4), groundY(z - .6) + padAt(x, z - .6) + .03, z - .3 - R() * .6, e * (.3 + R() * (.6 + 2.2 * v)), .2 + R() * R() * (1.2 + 1.8 * v) + sl * f, f, .05 + R() ** 3 * .20 + side * .08, .28 + R() * .3, { rest: .4 }); }   // due ali basse che si aprono dalla coda, tanto più larghe quanto più va forte
++    if (st.phase === 'ground' && a.brake > .3) { const f = sp * (.95 + R() * .45) + 1.6; puffs.emit(bx, under(bx, bz) + .05, bz + .45, .5 + (R() - .4) * 2.2, .5 + R() * (.8 + sp * .13) + sl * f, f, .10 + R() * .24, .4 + R() * .4, { grow: 1.1 }); }
++    else if (Math.abs(a.latA) > 3 && a.phase === 'ground') { const f = sp * (.45 + R() * .2); puffs.emit(bx, under(bx, bz) + .04, bz, -Math.sign(a.latA) * (1.2 + R() * 2.6), .7 + R() * 2.0 + sl * f, f, .12 + R() * .22, .4 + R() * .35); }
++    else { const f = sp * (.35 + R() * .2), v = clamp(sp / 15, 0, 1.3), e = R() < .5 ? -1 : 1; puffs.emit(x + (R() - .5) * (a.phase === 'crash' ? .9 : .4), under(x, z - .6) + .03, z - .3 - R() * .6, e * (.3 + R() * (.6 + 2.2 * v)), .2 + R() * R() * (1.2 + 1.8 * v) + sl * f, f, .05 + R() ** 3 * .20 + side * .08, .28 + R() * .3, { rest: .4 }); }   // due ali basse che si aprono dalla coda, tanto più larghe quanto più va forte
 +  }
 +}
 +
@@ -2126,16 +2339,16 @@ index d42cb1f..76ada33 100644
 +
 +// la SIM ha finito: il rider prosegue dal punto in cui si vedeva (il passo prima, prev), alla stessa velocità. extra = tempo già passato da lì
 +function startBack(extra) {
-+  const a = anim, b = back, v0 = Math.max(.5, prev.s), x = prev.x + a.xOff, z = prev.z, h = Math.atan2(a.vel.x, Math.max(1, a.vel.z)), r = 5.6; b.crash = st.result.quality === 'crash';
++  const a = anim, b = back, v0 = Math.max(.5, prev.s), x = prev.x, z = prev.z, h = Math.atan2(a.vel.x, Math.max(1, a.vel.z)), r = 5.6; b.crash = st.result.quality === 'crash';
 +  Object.assign(stage, { id: 'back', t: 0, rate: 1, fast: false, choice: null, r: 0, rv: 0, u: 0 }); started = false; Object.assign(b, { t: extra, card: false, carded: false, free: false, first: true, ax: 0, az: 0, leg: 0, legV: 0, puff: 0, shook: false, landed: false, out: false, axV: 0, azV: 0 });
 +  if (L) { L = null; input.barHeld = false; bar.hidden = true; } early = null; fillResult(st.result);
 +  b.q0.copy(a.q); b.off0.copy(rider.root.position).sub(a.pos); b.sw = !b.crash && V(0, 0, 1).applyQuaternion(a.q).dot(V(Math.sin(h), 0, Math.cos(h))) < 0 ? 1 : 0;
 +  const T = b.T = { fall: 0, up: 0 }; let p = [x, z], v = v0; b.fall = null;
-+  if (b.crash) { const q = [x, z + .15 + v0 * v0 / 9]; b.fall = makeGlide([lineTo(p, q)], v0, 0); p = q; v = .4; T.fall = b.fall.T; T.up = T.fall + 1.7; }   // finisce di scivolare seduto, poi si rialza
++  if (b.crash) { const d = .15 + v0 * v0 / 9, q = [x + Math.sin(h) * d, z + Math.cos(h) * d]; b.fall = makeGlide([lineTo(p, q)], v0, 0); p = q; v = .4; T.fall = b.fall.T; T.up = T.fall + 1.7; }   // finisce di scivolare seduto, poi si rialza
 +  seatRoot(0, _sr, _sq); b.stand.set(_sr.x, snowAt(_sr.x, _sr.z), _sr.z);
 +  // curva a sinistra fin sotto la fune di discesa, dove i seggiolini vuoti passano ancora ben sopra la testa, poi contropiega e giù fra le due funi fino al suo posto
 +  const e = [_sr.x, _sr.z], n = [LIFT.xDown + 1.1, 278.2], w = Math.min(1.05, 1.75 * Math.atan2(n[0] - p[0], n[1] - p[1])), l = Math.hypot(n[0] - p[0], n[1] - p[1]) * .37;
-+  b.path = makeGlide([[p, [p[0], p[1] + l], [n[0] - Math.sin(w) * l, n[1] - Math.cos(w) * l], n], [n, [n[0] + Math.sin(w) * 3.2, n[1] + Math.cos(w) * 3.2], [e[0] - 2.3, e[1] - 7.5], e]], v, 0, { push: 8, turn: b.crash ? 19 : 14 });
++  b.path = makeGlide([[p, b.crash ? [p[0], p[1] + l] : [p[0] + Math.sin(h) * l, p[1] + Math.cos(h) * l], [n[0] - Math.sin(w) * l, n[1] - Math.cos(w) * l], n], [n, [n[0] + Math.sin(w) * 3.2, n[1] + Math.cos(w) * 3.2], [e[0] - 2.3, e[1] - 7.5], e]], v, 0, { push: 8, turn: b.crash ? 19 : 14 });
 +  T.stop = T.up + b.path.T; T.sit = T.stop + .42; T.top = T.sit + RIDE.time; T.skid = T.stop; while (T.skid > T.up && b.path.at(T.skid - T.up).left < 6.5) T.skid -= .02;
 +  b.vmax = (liftLen - (RIDE.in * RIDE.up + RIDE.out * RIDE.down) / 2) / (RIDE.time - (RIDE.up + RIDE.down) / 2);
 +  // il suo seggiolino è quello che può arrivare insieme a lui senza dover correre né fermarsi
@@ -2260,7 +2473,7 @@ index d42cb1f..76ada33 100644
  const titleFit = { dist: 8.7, lift: 0 };                 // nel titolo il rider sta nello spazio libero tra il logo e la scritta
  const aim = { fly: 0, run: 0, pick: 0, max: 11 };        // altezza del rider sullo schermo (-1..1) in volo, in rincorsa e durante la scelta; zoom massimo
  function fitTitle() {
-@@ -2348,17 +3179,17 @@ function fitTitle() {
+@@ -2348,17 +3261,17 @@ function fitTitle() {
    const a = $('logo').getBoundingClientRect().bottom, b = $('title').querySelector('p').getBoundingClientRect().top, free = Math.max(120, b - a - 14);
    titleFit.dist = Math.max(8.2, H * 2.7 / (free * .728)); titleFit.lift = .5 - (a + b) / 2 / H;
  }
@@ -2282,7 +2495,7 @@ index d42cb1f..76ada33 100644
  function buildSight() {                                   // raggi tarati sulla sagoma vera del rider vestito, disegnata da 264 direzioni
    const behind = (p, d, [a, b, r]) => {                  // la capsula a-b passa davanti a p, guardando da d?
      const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, x = p.x - a.x, y = p.y - a.y, z = p.z - a.z, c = bx * bx + by * by + bz * bz + 1e-9, k = d.x * bx + d.y * by + d.z * bz, m = d.x * x + d.y * y + d.z * z, e = bx * x + by * y + bz * z;
-@@ -2373,7 +3204,7 @@ function buildSight() {                                   // raggi tarati sulla
+@@ -2373,7 +3286,7 @@ function buildSight() {                                   // raggi tarati sulla
    for (const name in POSES) {
      const P = POSES[name]; if (!P.edge) continue;
      const i = P.by, two = (a, b) => (i ? [b, a] : [a, b]), R = new Rig().solve({ ...P, grab: two(1, 0), wrist: [P.gripW, P.gripW], wristQ: [P.gripQ, P.gripQ], elbow: [P.elbow, P.elbow], arc: [P.arc, P.arc], curl: two(P.gripC, SPREAD) });
@@ -2291,7 +2504,7 @@ index d42cb1f..76ada33 100644
      for (const z of [-.05, 0, .05]) for (const [k, x, y] of [[b.hand, -.045, 0], [b.hand, .05, 0], [b.hand, -.04, .055], [b.hand, .04, .055], [b.hand, -.035, .105], [b.hand, .04, .105], [b.fing, .034, .05], [b.tip, .03, .04]]) glove.push(V(x, y, z).applyQuaternion(R.q[k]).add(R.pos[k]));
      for (const j of [0, 1]) {
        const A = ANKLE[j], own = j === i; caps.push([R.hipJ[j], R.knee[j], .105], [R.knee[j], V(A.x, .28, A.z), .148], [V(.06, .13, A.z), V(.05, .27, A.z), .108], [V(.07, .10, A.z), V(-.10, .095, A.z), .091]);
-@@ -2391,7 +3222,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
+@@ -2391,7 +3304,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
    const e = clamp((Math.asin(clamp(d.y, -1, 1)) / DEG + 75) / 15, 0, 9.999), a = (Math.atan2(d.z, -d.x) / DEG + 360) % 360 / 15, i = Math.floor(e) * 24, j = Math.floor(a) % 24, k = (j + 1) % 24, u = e - Math.floor(e), v = a - Math.floor(a);
    return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
  };
@@ -2304,7 +2517,7 @@ index d42cb1f..76ada33 100644
  const _eye = V(), _axis = V(), _turn = new THREE.Quaternion(), _board = new THREE.Quaternion();
  // la rotazione in aria è nota (asse fisso e velocità costante durante la presa): serve per sapere dove sarà la tavola fra poco
  function turning() {
-@@ -2403,54 +3238,56 @@ function turning() {
+@@ -2403,54 +3320,56 @@ function turning() {
  }
  // quanto spazio di tempo guardare: se gira forte un giro intero (la vista resta ferma), se gira piano solo i prossimi istanti (la vista segue)
  const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.abs(rate)); return Math.min(turn < .9 ? Math.max(.45, turn) : Math.max(.4, 1.8 - turn), Math.max(.1, anim.tGround - .1 - from)); };
@@ -2395,7 +2608,7 @@ index d42cb1f..76ada33 100644
  }
  const _r = V(), _u = V();
  // dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati
-@@ -2463,52 +3300,96 @@ function aimCamera(pitch) {                              // mette la camera in m
+@@ -2463,52 +3382,96 @@ function aimCamera(pitch) {                              // mette la camera in m
    cam.dir.set(cy * cp, -sp, sy * cp); _r.set(-sy, 0, cy); _u.set(cy * sp, cp, sy * sp);
    cam.pos.copy(cam.look).addScaledVector(cam.dir, -d).addScaledVector(_r, -cam.nx * cam.view * camera.aspect).addScaledVector(_u, -cam.ny * cam.view);
  }
@@ -2452,7 +2665,7 @@ index d42cb1f..76ada33 100644
 +    const dz = T.zLip - a.pos.z, go = smooth(3, 15, st.s), lipView = g.view, lipFov = g.fov + (still ? 0 : 3 * smooth(9, 16, st.s)); wideOut = smooth(42, 13, dz);
 +    const runView = still ? 4.8 : mix(3.2, wide ? 4.8 : 4.6, go), runFov = still ? (wide ? 50 : 62) : (wide ? mix(52, 64, go) : mix(65, 76, go));
 +    // finché curva la camera gli sta dietro; quando è in linea col salto parte la spazzata: zoom indietro e tre quarti. Non torna indietro
-+    if (st.z > CFG.LANE_LOCK || st.t > .8 && Math.abs(st.laneX - st.x) < .55 && Math.abs(st.laneV) < 1.1) cam.swung = true;
++    if (st.z > CFG.LANE_LOCK || st.t > .8 && Math.abs(st.laneX - st.x + st.sx) < .55 && Math.abs(st.laneV) < 1.1) cam.swung = true;
 +    // schermo corto: il rider sta più in alto nel quadro e lo sguardo verso di lui si appiattirebbe fino a far sparire la tavola dietro il ciglio. La camera si alza dello stesso angolo
 +    const low = wide ? 0 : Math.max(0, Math.atan(aim.pick * .6) + .053) * smooth(3.6, 2.6, st.t);
 +    if (!cam.swung) { Object.assign(g, { yaw: Math.PI / 2 - clamp((view.laneV || 0) * .035, -.16, .16), pitch: .34 + low, view: runView, fov: runFov, nx: wide ? (line.id === 'L' ? -.30 : 0) : -.24, ny: wide ? -.22 : aim.pick - .13 * smooth(3, 1.4, st.t), follow: .7 }); w = 3; }   // largo, linea L: il rider a sinistra, così la camera resta al centro e non passa sotto il gazebo
@@ -2516,7 +2729,7 @@ index d42cb1f..76ada33 100644
    const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
    inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
  }
-@@ -2523,38 +3404,38 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
+@@ -2523,38 +3486,38 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
  const BAR_HALF = PX_FULL + 22;
  bar.style.width = (BAR_HALF * 2) + 'px';
  let L = null;
@@ -2577,7 +2790,7 @@ index d42cb1f..76ada33 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,10 +3443,10 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,10 +3525,10 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -2590,7 +2803,7 @@ index d42cb1f..76ada33 100644
  const stick = $('stick'), sKnob = $('stickKnob');
  let stickPointer = null;
  function setAxis(v) {
-@@ -2583,7 +3464,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
+@@ -2583,7 +3546,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
  const simInput = {};
@@ -2600,7 +2813,7 @@ index d42cb1f..76ada33 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2593,6 +3475,18 @@ function applyGrab() {
+@@ -2593,6 +3557,18 @@ function applyGrab() {
    if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
    else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
  }
@@ -2619,7 +2832,7 @@ index d42cb1f..76ada33 100644
  function holdBtn(el, on, off) {
    el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
    const up = () => { el.classList.remove('on'); off(); };
-@@ -2601,13 +3495,37 @@ function holdBtn(el, on, off) {
+@@ -2601,13 +3577,37 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -2661,7 +2874,7 @@ index d42cb1f..76ada33 100644
  let kbBar = 0, kbUsed = false, kbCentre = 0;
  function keyboard(dt) {
    const ky = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
-@@ -2615,7 +3533,8 @@ function keyboard(dt) {
+@@ -2615,7 +3615,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -2671,7 +2884,16 @@ index d42cb1f..76ada33 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2650,10 +3569,10 @@ const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
+@@ -2640,7 +3641,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
+ })();
+ 
+ /* ==================== INTERFACCIA ==================== */
+-const fmtDeg = (d) => Math.round(d) + '°';
++const fmtDeg = (d) => Math.round(d) + '°', secs = (t) => (Math.round(Math.abs(t) * 10) / 10).toFixed(1).replace('.', ',') + ' s';
+ const QUAL = { perfect: ['Perfetto', 'q-perfect'], clean: ['Pulito', 'q-clean'], sketchy: ['Sporco', 'q-sketchy'], crash: ['Caduta', 'q-crash'] };
+ const GRIP_AT = { Nose: [0, -26], Tail: [0, 26], Mute: [8, -15], Indy: [8, 2] };   // punto tenuto sulla tavola della bussola, in px: punta in alto, lato punte dei piedi a destra
+ const compass = $('compass'), cBoard = $('cBoard'), cHand = $('cHand'), cTxt = $('cTxt'), barDeg = $('barDeg'), axisLbl = $('axisLbl');
+@@ -2650,10 +3651,10 @@ const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
  // icone dei grab: la tavola vista dall'alto con il punto in cui va la mano
  for (const [id, cx, cy] of [['gNose', 38, 7.5], ['gMute', 24, 12], ['gIndy', 18, 12], ['gTail', 4, 7.5]]) $(id).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 42 15" aria-hidden="true"><path d="M21 3H7a4.5 4.5 0 0 0 0 9h14z" fill="#7434e0"/><path d="M21 3h14a4.5 4.5 0 0 1 0 9H21z" fill="#ffc81a"/><rect x="2.5" y="3" width="37" height="9" rx="4.5" fill="none" stroke="#14213a" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="3.2" fill="#e8452c" stroke="#14213a" stroke-width="1.6"/></svg>`);
  
@@ -2685,12 +2907,13 @@ index d42cb1f..76ada33 100644
    const chip = $('rQual'); chip.textContent = label; chip.className = cls;
    $('rNote').textContent = r.note;
    $('rTip').textContent = r.tip || ''; $('rTip').hidden = !r.tip;
-@@ -2664,58 +3583,90 @@ function showResult(r) {
+@@ -2664,61 +3665,95 @@ function showResult(r) {
    // un solo numero d'errore: quello della tavola. La rotazione si conta attorno all'asse del trick, quindi nei cork la differenza in gradi non è la stessa
    const want = Math.round(r.realDeg - r.offDeg), tilted = Math.abs(Math.abs(r.offDeg) - offY) > 8;
    $('rDiagTxt').innerHTML = `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${tipped ? ` e inclinata di <b>${lean}°</b>` : swt ? ' (in switch)' : ''}.` + (r.realDeg ? `<br>Hai girato <b>${Math.round(r.realDeg)}°</b>${tilted ? ' attorno all’asse inclinato' : ''}${Math.abs(r.offDeg) <= 8 ? '' : `, ${r.offDeg > 0 ? 'più' : 'meno'} ${want ? 'dei' : 'degli'} ${want}° che servivano`}.` : '');
 -  const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessun pop (barra tenuta oltre il labbro)' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
 +  const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessuno: barra oltre il labbro' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
++  const K = r.curve, curve = K && { ok: 'Giusta', none: 'Assente, giri meno', early: `Presto di ${secs(K.early)}`, late: `Tardi di ${secs(K.early)}` }[K.kind] + (r.bent >= 1 ? `, storto di ${Math.round(r.bent)}°` : K.kind === 'ok' ? ', esci dritto' : '');
    const where = r.dKnuckle >= 0 ? `${r.dKnuckle.toFixed(1)} m dopo il knuckle` : `${(-r.dKnuckle).toFixed(1)} m prima del knuckle`;
 -  const rows = [                                         // tre voci corte per riga, due se il testo è lungo
 -    ['Linea', line.id],
@@ -2701,6 +2924,7 @@ index d42cb1f..76ada33 100644
      ['Rotazione reale', r.realDeg ? fmtDeg(r.realDeg) : '–'],
      ['Inversioni', String(r.inv)],
 -    ['Tempo in aria', `${r.airT.toFixed(2)} s`],
++    ...(curve ? [['Curva prima del salto', curve, 2]] : []),
      ['Grab', r.grab ? `${r.grab}, ${r.grabTime.toFixed(1)} s` : 'Nessuno', 1],
      ['Pop', pop, 1],
      ['Atterraggio', where, 1],
@@ -2711,7 +2935,7 @@ index d42cb1f..76ada33 100644
      ['Errore tavola', `${r.errYaw.toFixed(0)}°`],
      ['Inclinazione', `${r.errTilt.toFixed(0)}°`],
    ];
-   $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+-  $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 -  $('result').hidden = false; document.body.classList.add('done'); $('result').querySelector('.scroll').scrollTop = 0;
 -  // la camera porta il rider al centro dello spazio libero sopra la scheda
 -  const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
@@ -2729,6 +2953,7 @@ index d42cb1f..76ada33 100644
 -$('howBtn').addEventListener('click', () => { $('intro').hidden = false; });
 -$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; started = false; });
 -$('intro').addEventListener('click', (e) => { if (e.target === $('intro') && !$('title').hidden) $('intro').hidden = true; });
++  $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ` class="${long > 1 ? 'all' : 'long'}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 +  $('result').hidden = false; fitCard(); $('result').hidden = true;
 +}
 +function showResult() { const R = $('result'); R.classList.remove('out'); R.hidden = false; R.querySelector('.scroll').scrollTop = 0; fitCard(); }
@@ -2790,7 +3015,7 @@ index d42cb1f..76ada33 100644
 +  if (stageShown !== id) { stageShown = id; document.body.classList.toggle('gate', id === 'gate'); }
 +  if (lit !== key) { lit = key; $('lines').classList.toggle('off', !can); for (const id of ['L', 'M']) { const b = $('line' + id); b.classList.toggle('on', id === now); b.classList.toggle('dim', !!now && id !== now); b.classList.toggle('last', !now && used && id === picked); b.setAttribute('aria-pressed', id === now); } }
 +  if (stage.id === 'title' || stage.id === 'push' || stage.id === 'back' && !back.free) return '';
-+  if (stage.id === 'run') return st.t < 2.2 ? `Linea ${picked}: si allinea da solo` : 'Freno a destra per regolare la velocità';
++  if (stage.id === 'run') return st.t < 2.2 ? `Linea ${picked}: si allinea da solo` : 'Freno a destra, carica a sinistra';
 +  return now ? `Linea ${now}: si parte appena è allacciato` : can || stage.id === 'wait' || stage.id === 'back' ? `Scegli il salto: ${TAP} L o M` : stage.clock - stage.from > .5 && !stage.fast ? `${TAP === 'tocca' ? 'Tocca' : 'Clicca'} per andare più veloce` : '';
  }
  
@@ -2807,17 +3032,21 @@ index d42cb1f..76ada33 100644
 +  if (ten !== shownTen) { if (started && ten > shownTen && !calm()) $('speed').animate([{ transform: 'skewX(8deg) scale(1.28)' }, { transform: 'skewX(8deg)' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' }); shownTen = ten; $('spd').dataset.v = kmh >= 60 ? 2 : kmh >= 35 ? 1 : 0; }   // un colpetto a ogni decina e il numero si scalda
    if (L) { const kx = Math.max(-BAR_HALF + 22, Math.min(BAR_HALF - 22, L.dx)); knob.style.left = (BAR_HALF + kx) + 'px'; knob.style.top = '22px'; const f = $('barFill'); f.style.width = Math.abs(kx) + 'px'; f.style.marginLeft = Math.min(0, kx) + 'px'; }
    const pct = Math.round(Math.abs(input.barOff) * 100), ax = input.axis || 0, axPct = Math.round(Math.abs(ax) * 100);
-   const axName = Math.abs(ax) < 0.2 ? '' : ax > 0 ? 'Cork' : (input.barOff > 0 ? 'Misty' : 'Rodeo');
-@@ -2739,7 +3690,7 @@ function hud(dt) {
+-  const axName = Math.abs(ax) < 0.2 ? '' : ax > 0 ? 'Cork' : (input.barOff > 0 ? 'Misty' : 'Rodeo');
++  const axName = Math.abs(ax) < 0.2 ? '' : ax > 0 ? 'Cork' : ((input.barOff > 0) !== st.switch ? 'Misty' : 'Rodeo');
+   const ground = st.phase === 'ground', air = st.phase === 'air';
+   if (ground) {
+     put(barDeg, input.barHeld ? (pct >= 10 ? `${input.barOff < 0 ? '← ' : ''}${pct}%${input.barOff > 0 ? ' →' : ''}` : 'Ollie') : '');
+@@ -2739,7 +3774,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
 -    put(msg, dl > 45 ? lineMsg : dl > 0 ? (input.barHeld ? 'Stacca il pollice sul labbro (linea blu)' : 'Pollice sinistro: carica la rotazione') : '');
-+    put(msg, dl > 45 || !started ? lineMsg : dl > 0 ? (input.barHeld ? 'Stacca il pollice sul labbro (linea blu)' : 'Pollice sinistro: carica la rotazione') : '');
++    put(msg, dl > 0 && started && input.barHeld ? 'Stacca il pollice sul labbro (linea blu)' : dl > 0 || !started ? lineMsg : '');   // niente che cambi a una certa distanza dal salto: quando iniziare la S si impara a occhio
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2748,11 +3699,11 @@ function hud(dt) {
+@@ -2748,11 +3783,11 @@ function hud(dt) {
      if (open && buzzed !== st) { buzzed = st; vibrate(20); }
      const sp = st.spin, live = sp.mode === 'spin' ? fmtDeg(Math.abs(sp.phi)) : sp.mode === 'flip' ? fmtDeg(Math.abs(sp.theta)) : '';
      put($('trick'), assist.indicators ? `${live}${st.inv ? ' · ' + st.inv + ' inv.' : ''}${st.curGrab ? ' · ' + st.curGrab : ''}` : (st.curGrab || ''));
@@ -2831,7 +3060,7 @@ index d42cb1f..76ada33 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3718,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3802,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -2840,7 +3069,7 @@ index d42cb1f..76ada33 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2776,28 +3727,29 @@ function resize() {
+@@ -2776,28 +3811,29 @@ function resize() {
    const w = window.innerWidth, h = window.innerHeight;
    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
    puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
@@ -2881,7 +3110,7 @@ index d42cb1f..76ada33 100644
    hud(real);
    renderer.render(scene, camera);
    requestAnimationFrame(frame);
-@@ -2807,7 +3759,7 @@ function frame(now) {
+@@ -2807,7 +3843,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -2890,12 +3119,12 @@ index d42cb1f..76ada33 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3767,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3851,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;
 -window.__lab = { line: () => line.id, pickLine, renderer, scene, camera, cam, anim, rider, quality, input, applyTier, heightAt, signs, lightSign };  // solo lettura per le verifiche
-+window.__lab = { line: () => line.id, stage, back, toGate, press, CUE, cam, pickLine: choose, renderer, scene, camera, cam, anim, rider, quality, input, applyTier, heightAt, snowAt, LIFT, CHAIR, lift, liftLen, chairAt, nextChair, tickLift, rope };  // solo lettura per le verifiche
++window.__lab = { line: () => line.id, stage, back, toGate, press, CUE, cam, pickLine: choose, renderer, scene, camera, cam, anim, rider, quality, input, applyTier, heightAt, snowAt, POLES, LIFT, CHAIR, lift, liftLen, chairAt, nextChair, tickLift, rope };  // solo lettura per le verifiche
  </script>
  </body>
  </html>

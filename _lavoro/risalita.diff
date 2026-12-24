@@ -1,0 +1,68 @@
+--- /tmp/claude-0/s/750120663453/scratchpad/out/capo/giro1.html	2026-12-24 15:16:45.402507015 +0000
++++ risalita.html	2026-12-24 15:53:41.315570617 +0000
+@@ -202,6 +202,8 @@
+ #wipe.go{visibility:visible;animation:wipe .46s cubic-bezier(.5,0,.3,1) both}
+ @keyframes wipe{from{transform:translateX(0) skewX(-14deg)}to{transform:translateX(130%) skewX(-14deg)}}
+ #result .card{animation:rise .34s cubic-bezier(.2,.9,.3,1) both}
++@media (max-width:389px){#result #rRows dd{font-size:15.5px}}@media (max-width:365px){#result #rRows{column-gap:7px}#result #rRows dd{font-size:13.6px}}
++#rQual{top:-36px}.mini #rQual{top:-31px}
+ #result.out .card{animation:sink .3s cubic-bezier(.5,0,.8,.4) both}
+ @keyframes sink{from{transform:none}to{transform:translateY(110vh)}}
+ @keyframes rise{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+@@ -230,6 +232,7 @@
+ .mini #rRows div{padding:1px 0 0}.mini #rRows dt{font-size:11.5px;line-height:1.04}.mini #rRows dd{font-size:15.5px;line-height:1}
+ .mini #fast{min-height:46px;font-size:22px}
+ @media (min-height:761px){.mini .diagRow{margin:7px 0}.mini #rDiag{zoom:.72}.mini #rNote{font-size:15px}.mini #rDiagTxt{font-size:13.5px}.mini #rTip{margin-bottom:6px;padding:5px 11px 6px;font-size:13.5px}.mini #rRows div{padding:2px 0 1px}.mini #rRows dt{font-size:12.5px;line-height:1.1}.mini #rRows dd{font-size:17px;line-height:1.05}.mini #fast{min-height:50px;font-size:24px}.mini .foot{padding:7px 13px 12px!important}}
++#result #rQual{top:-37px}#result.mini #rQual{top:-32px}
+ @media (max-width:350px){#fast{gap:7px;font-size:18px!important;padding-left:4px;padding-right:4px}#rRows{column-gap:7px!important}#rRows dt{font-size:10.5px!important}}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
+   #wipe{inset:0;transform:none}#wipe.go{animation:fade .45s linear both!important}}
+@@ -2008,7 +2011,7 @@
+   // seguono da fuori le due curve, in mezzo cominciano quando le corsie si sono già divise. Dal lato della M stanno più larghi e si fermano prima: la camera corre da quella parte
+   const pennants = [], stake = (x, z, h, s, c, e = Math.sign(x) || (pennants.length % 2 ? 1 : -1)) => { const y = snowAt(x, z); k.add(rod(.040, h + .2, 5), c, x, y + h / 2 - .1, z); pennants.push([x, y + h, z, s * e, c]); };
+   for (let z = 78.4, i = 0; z < TM.z0 - 4; z += z < 96 ? 3 : 4.5, i++) { const o = laneOut(z) + 2.7, c = i % 2 ? SUNY : '#3f8ff0'; stake(o, z, 1.0, .62, c); if (z < STAKES.M) stake(-o - mix(.5, 1.4, smooth(82, 104, z)) - 3 * smooth(104, 130, z), z, 1.0, .62, c); if (z > 99 && z < STAKES.mid) stake(0, z + 2, .85, .55, c); }
+-  for (let z = KNUCKLE + 6, i = 0; z < TM.zOut + 26; z += 5, i++) for (const [x, h] of [[EDGE - 1.6, 1.7], [1.6 - EDGE, 1.0]]) if (clear(x, baseY(z), baseY(z) + h, z, .6) && !(x > 0 && Math.abs(z - 270) < 9)) stake(x, z, h, h * .6, i % 2 ? SUNY : '#3f8ff0');   // solo dove il rider in volo non se li trova dietro; a sinistra c'è il varco verso la seggiovia
++  for (let z = KNUCKLE + 6, i = 0; z < TM.zOut + 26; z += 5, i++) for (const [x, h] of [[EDGE - 1.6, 1.7], [1.6 - EDGE, 1.0]]) if (clear(x, baseY(z), baseY(z) + h, z, .6) && !(x > 0 && Math.abs(z - 270) < 9) && !(x < 0 && z > 226 && z < 247)) stake(x, z, h, h * .6, i % 2 ? SUNY : '#3f8ff0');   // solo dove il rider in volo non se li trova dietro; a sinistra c'è il varco verso la seggiovia
+   const row = (x, a, b) => Array.from({ length: Math.round((b - a) / 3) + 1 }, (_, i) => [x, a + i * 3]); buildNets(k, [row(EDGE + 1.1, 116, 167), row(-20.6, 128, 152)]);
+   { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(10.1, TL.y0 + .12, TL.z1 + 5).addScaledVector(ax, t).toArray();
+     k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }
+@@ -3002,7 +3005,7 @@
+ const back = { t: 0, path: null, fall: null, off: null, T: {}, crash: false, sw: 0, vmax: 0, D: 0, v0: 0, t0: 0, ax: 0, az: 0, leg: 0, legV: 0, card: false, free: false, first: false, q0: new THREE.Quaternion(), qe: new THREE.Quaternion(), off0: V(), stand: V(), slip: V(), out: false, axV: 0, azV: 0, puff: 0, shook: false };
+ const ramp = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return (b - a) * (u * u * u - u ** 4 / 2) + Math.max(0, t - b); };   // strada fatta a 1 m/s da chi prende velocità con dolcezza fra a e b
+ const rideAt = (t) => {                                  // metri di fune dopo t secondi di salita: parte e arriva piano; appena il rider si è tolto riprende, così nessun seggiolino resta davanti alla camera
+-  const { in: a, out: b, time: T, up, down } = RIDE, W = back.vmax; return a * t + (W - a) * ramp(0, up, t) - (W - b) * ramp(T - down, T, t) + 3.4 * ramp(T + .6, T + 1.3, t) - 2.9 * ramp(T + 2, T + 3.4, t);
++  const { in: a, out: b, time: T, up, down } = RIDE, W = back.vmax; return a * t + (W - a) * ramp(0, up, t) - (W - b) * ramp(T - down, T, t) - 1.55 * ramp(T + .05, T + .5, t) + 2.05 * ramp(T + 1.6, T + 2.6, t);
+ };
+ // percorso sulla neve lungo curve di Bezier [x, z]: verso di marcia e un orario che rispetta curve (turn), frenata (brake) e spinta (push), in m/s²
+ function makeGlide(curves, v0, v1, { turn = 14, brake = 8, push = 4.5 } = {}) {
+@@ -3301,10 +3304,10 @@
+ // strada della camera nel ritorno, una spazzata sola: dal fianco del volo a dietro al rider, fuori dalla seggiovia di tre quarti per tutta la salita, poi di nuovo dietro ai cavalletti
+ const along = (t, K) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; return mix(K[i][1], K[i + 1][1], smooth(K[i][0], Math.max(K[i][0] + .01, K[i + 1][0]), t)); };
+ function backView(g, wide) {
+-  const b = back, T = b.T, t = b.t, C = T.skid - .55, up1 = T.top - 1.2, home = T.end - .4, slow = wide ? 5.8 : 7.8, near = wide ? 2.7 : 3.25, high = 1 - 2 * (54 + (cardTop - 54) * .52) / innerHeight, sat = wide ? -.42 : -.30;   // seduto sta sopra la scheda, o di fianco sugli schermi larghi
++  const b = back, T = b.T, t = b.t, C = T.skid - .55, up1 = T.top - 1.2, home = T.end - .4, slow = wide ? 5.8 : 7.8, near = wide ? 2.7 : 3.25, high = 1 - 2 * (54 + (cardTop - 54) * .52) / innerHeight, sat = wide ? -.42 : -.30, full = wide ? sat : anim.quality === 'perfect' ? .12 : -.14;   // seduto sta sopra la scheda, o di fianco sugli schermi larghi
+   if (calm()) {                                          // meno animazioni: quattro inquadrature ferme sul rider e tre stacchi, senza spazzate
+     if (t < T.stop - .2) { Object.assign(g, { yaw: .28, pitch: .36, view: wide ? 7.1 : 9, fov: wide ? 48 : 64, nx: wide ? -.20 : -.10, ny: wide ? 0 : aim.fly, follow: 1 }); return 4; }
+-    if (t < T.top) Object.assign(g, { yaw: 2.4, pitch: .22, view: near, fov: wide ? 46 : 56, nx: sat, ny: wide ? -.05 : high }); else if (t < T.top + 1.36) Object.assign(g, { yaw: 2, pitch: .17, view: wide ? 2.2 : 2.6, fov: wide ? 52 : 62, nx: 0, ny: -.10 });
++    if (t < T.top) Object.assign(g, { yaw: 2.4, pitch: .22, view: near, fov: wide ? 46 : 56, nx: wide ? sat : -.15, ny: wide ? -.05 : high }); else if (t < T.top + 1.36) Object.assign(g, { yaw: 2, pitch: .17, view: wide ? 2.2 : 2.6, fov: wide ? 52 : 62, nx: 0, ny: -.10 });
+     else Object.assign(g, { yaw: Math.PI / 2, pitch: .44, view: wide ? 4.4 : 5.1, fov: wide ? 50 : 64, nx: 0, ny: wide ? -.22 : -.16 });
+     g.follow = 1; return 60;
+   }
+@@ -3314,7 +3317,7 @@
+   g.yaw = t < T.top ? along(t, [[T.up, .34], [C, 2.42], [T.sit + .5, 2.5], [T.top, 2.5]]) + kick - 2.5 : along(t, [[T.top, 2.0], [T.top + 1, 2.0], [home, Math.PI / 2]]);
+   g.pitch = along(t, [[T.up, .32], [T.up + .6, .60], [T.up + 1.1, .56], [C, .28], [T.skid + .3, .26], [T.sit + .6, .15], [T.sit + 3, .22], [T.sit + 4.8, .33], [up1 - .6, .33], [T.top + .5, .17], [T.top + 1.5, .17], [home + .3, .44]]);
+   g.view = along(t, [...(b.crash ? [[0, slow], [T.fall + .2, wide ? 5.4 : 6.2], [T.up + .3, wide ? 5.4 : 6.2]] : [[T.up, slow]]), [T.up + 1.8, wide ? 7.8 : 8.4], [T.skid, wide ? 7.8 : 8.4], [T.sit + .7, near], [up1, near], [T.top + .5, wide ? 2.2 : 2.6], [T.top + 1.3, wide ? 2.2 : 2.6], [home + .3, wide ? 4.4 : 5.1]]);
+-  g.nx = along(t, [[T.up, wide ? -.20 : -.10], [T.skid, 0], [T.sit + .9, sat], [up1, sat], [T.top + 1, 0]]);
++  g.nx = along(t, [[T.up, wide ? -.20 : -.10], [T.skid, 0], [T.sit + .9, full], [T.sit + 2.3, full], [T.sit + 3.8, sat], [up1, sat], [T.top + 1, 0]]);
+   g.ny = along(t, [[T.up, wide ? 0 : aim.fly], [T.skid, wide ? -.1 : 0], [T.sit + .7, wide ? -.05 : high], [up1, wide ? -.05 : high], [T.top + .8, wide ? -.15 : -.05], [home, wide ? -.22 : -.16]]);
+   g.follow = 1; return b.crash ? 7 : mix(3.4, 7, smooth(0, .8, t));
+ }
+@@ -3576,7 +3579,7 @@
+   // un solo numero d'errore: quello della tavola. La rotazione si conta attorno all'asse del trick, quindi nei cork la differenza in gradi non è la stessa
+   const want = Math.round(r.realDeg - r.offDeg), tilted = Math.abs(Math.abs(r.offDeg) - offY) > 8;
+   $('rDiagTxt').innerHTML = `Tavola all’atterraggio: <b>${Math.round(offY)}°</b> fuori linea${tipped ? ` e inclinata di <b>${lean}°</b>` : swt ? ' (in switch)' : ''}.` + (r.realDeg ? `<br>Hai girato <b>${Math.round(r.realDeg)}°</b>${tilted ? ' attorno all’asse inclinato' : ''}${Math.abs(r.offDeg) <= 8 ? '' : `, ${r.offDeg > 0 ? 'più' : 'meno'} ${want ? 'dei' : 'degli'} ${want}° che servivano`}.` : '');
+-  const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessuno: barra oltre il labbro' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
++  const pop = r.release ? (r.release.where === 'flat' ? 'Ollie sul piatto' : r.release.where === 'late' ? 'Nessuno: troppo tardi' : r.popQ >= 0.95 ? 'Perfetto' : r.popQ >= 0.6 ? 'Buono, un po’ presto' : 'Debole, troppo presto') : '–';
+   const where = r.dKnuckle >= 0 ? `${r.dKnuckle.toFixed(1)} m dopo il knuckle` : `${(-r.dKnuckle).toFixed(1)} m prima del knuckle`;
+   const rows = [                                         // quattro voci corte per riga, due se il testo è lungo
+     ['Carica', r.power ? `${Math.round(r.power * 100)}%` : '–'],

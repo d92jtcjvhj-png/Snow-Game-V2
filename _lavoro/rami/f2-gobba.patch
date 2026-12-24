@@ -1,0 +1,868 @@
+diff --git a/index.html b/index.html
+index d42cb1f..f7d6d0f 100644
+--- a/index.html
++++ b/index.html
+@@ -15,7 +15,7 @@
+    Adesivi: campiture piatte, contorno inchiostro, ombra netta senza sfocatura. */
+ :root{
+   --ink:#14213a; --paper:#fff; --snow:#eaf4ff; --hot:#e8452c; --sun:#ffc81a; --violet:#7434e0; --blue:#1f6fe0; --mute:#4d5e7d;
+-  --lm:#1a86f0; --ll:#e8352c;                            /* colori delle due linee, gli stessi dei cartelli */
++  --lm:#e8352c; --ll:#1b1e2d;                            /* colori delle due linee, gli stessi dei cartelli */
+   --ok:#1fa971; --mid:#f59a1b; --bad:#e8452c;
+   --disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+   --sb:env(safe-area-inset-bottom,0px); --st:env(safe-area-inset-top,0px); --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
+@@ -296,48 +296,44 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+ <div id="rotate" hidden>Gira il telefono in verticale per giocare.</div>
+ 
+ <!-- ==================== FISICA ====================
+-     PHYS e SIM vengono dalla v8, ma ora si costruiscono una volta per linea: M è il salto di sempre, L quello più grande.
+-     Le due linee dividono la stessa discesa fino a LANE_LOCK; steerLane() porta il rider davanti al salto scelto.
++     PHYS e SIM vengono dalla v8, ma si costruiscono una volta per linea: M è il salto di sempre, L quello più grande.
++     La pista è una sola per tutte e due (baseY: rincorsa, tavolo, bordo, atterraggio); ogni linea ci appoggia sopra il suo kicker. steerLane() porta il rider davanti a quello scelto.
+      La grafica legge lo stato, non lo scrive mai. -->
+ <script>
+ // Snow prototype physics (deterministic, fixed step). Shared by browser + node tests.
+-const makePHYS = (shape) => {
++const makePHYS = (kicker) => {
+   const g = 9.81, MU = 0.06, MASS = 75, RHO = 1.0;
+   const DEG = Math.PI / 180;
+ 
+-  // ---- Terrain profile along z (downhill), y = height. Same across x. ----
++  // ---- Profilo lungo z (in discesa), y = altezza, uguale per ogni x. La pista è UNA SOLA per tutte le linee (rincorsa, piano, bordo, atterraggio):
++  // baseY(z). Ogni linea ci appoggia sopra solo il proprio kicker: groundY(z) = baseY(z) più la rampa. ----
+   const T = {};
+-  T.runLen = 160;            // run-in length (m)
+-  T.runAng = 15 * DEG;
+-  T.steepZ = 1e9;            // da qui la rincorsa diventa più ripida (solo linea L)
+-  T.steepAng = 15 * DEG;
+-  T.flatLen = 6;             // transition flat
+-  T.kCurve = 7;              // kicker curved part (m)
+-  T.kStraight = 3;           // kicker straight last part (m)
+-  T.kAng = 22 * DEG;
+-  T.deck = 14;               // table length after lip
+-  T.landAng = 34 * DEG;     // at knuckle
+-  T.landMax = 50 * DEG;     // steepest
+-  T.landRamp = 20;          // metres to reach steepest
+-  T.landLen = 55;
+-  T.outCurve = 18;           // curve from landing angle to flat
+-  Object.assign(T, shape);   // misure proprie della linea
++  T.runAng = 15 * DEG;       // rincorsa
++  T.steepZ = 122;            // da qui la rincorsa diventa più ripida (raccordo di 8 m)
++  T.steepAng = 20 * DEG;
++  T.runLen = 166;            // fine della rincorsa: poi è piano fino al bordo
++  T.zKnuckle = 205;          // bordo (knuckle), lo stesso per tutti: qui comincia l'atterraggio
++  T.land = [[0, 35], [15, 46], [20, 57]];   // atterraggio: [metri dal bordo, gradi]; si fa sempre più ripido, così chi salta più lungo trova più pendenza
++  T.landLen = 42;
++  T.outCurve = 18;           // dalla pendenza massima al piano
++  // kicker della linea, contato all'indietro dal bordo: deck = tavolo fra labbro e bordo, poi tratto dritto, poi curva
++  T.deck = 14; T.kStraight = 3; T.kCurve = 7; T.kAng = 22 * DEG;
++  T.mu = MU;                 // attrito negli ultimi metri di rincorsa, già in corsia: porta ogni linea alla velocità della sua rampa
++  Object.assign(T, kicker);
+   T.build = function () {
+     const k = Math.tan(this.kAng) / (2 * this.kCurve);
+     this.z0 = this.runLen;                       // end run-in
+     this.y0 = runY(this.runLen);
+-    this.z1 = this.z0 + this.flatLen;            // kicker start
+-    this.zc = this.z1 + this.kCurve;             // straight start
++    this.zLip = this.zKnuckle - this.deck;
++    this.zc = this.zLip - this.kStraight;        // straight start
++    this.z1 = this.zc - this.kCurve;             // kicker start
+     this.yc = this.y0 + k * this.kCurve * this.kCurve;
+-    this.zLip = this.zc + this.kStraight;
+     this.yLip = this.yc + Math.tan(this.kAng) * this.kStraight;
+-    this.zKnuckle = this.zLip + this.deck;
+     this.zLandEnd = this.zKnuckle + this.landLen;
+-    this.yLandEnd = this.y0 - Math.tan(this.landAng) * this.landLen;
+     this.zOut = this.zLandEnd + this.outCurve;
+     this.kk = k;
+     this.lipH = this.yLip - this.y0;
+-    if (typeof buildLanding === 'function') buildLanding();
++    buildLanding();
+     return this;
+   };
+   // rincorsa: pendenza costante, più un tratto ripido raccordato su 8 m
+@@ -345,43 +341,46 @@ const makePHYS = (shape) => {
+     const u = z - T.steepZ;
+     return -Math.tan(T.runAng) * z - (u <= 0 ? 0 : (Math.tan(T.steepAng) - Math.tan(T.runAng)) * (u < 8 ? u * u / 16 : u - 4));
+   }
+-  // smooth knuckle: blend over 3 m
+-  function groundY(z) {
++  // la pista senza kicker
++  function baseY(z) {
+     if (z < T.z0 - 4) return runY(z);
+     if (z < T.z0 + 4) { // blend run-in to flat
+-      const u = (z - (T.z0 - 4)) / 8, a = -Math.tan(T.z0 - 4 > T.steepZ + 8 ? T.steepAng : T.runAng);
++      const u = (z - (T.z0 - 4)) / 8, a = -Math.tan(T.steepAng);
+       const yA = runY(T.z0 - 4);
+       // cubic hermite from slope a to 0, ending at y0
+       const h00 = 2*u*u*u - 3*u*u + 1, h10 = u*u*u - 2*u*u + u, h01 = -2*u*u*u + 3*u*u;
+       return h00 * yA + h10 * 8 * a + h01 * T.y0;
+     }
+-    if (z < T.z1) return T.y0;
+-    if (z < T.zc) return T.y0 + T.kk * (z - T.z1) * (z - T.z1);
+-    if (z <= T.zLip) return T.yc + Math.tan(T.kAng) * (z - T.zc);
+-    // table (deck) at y0, then knuckle rounding and landing
++    // flat at y0, then smooth knuckle (blend over 3 m) and landing
+     const zk = T.zKnuckle, r = 3;
+     if (z < zk - r) return T.y0;
+     if (z < zk + r) {
+-      const u = (z - (zk - r)) / (2 * r), a = -Math.tan(T.landAng);
++      const u = (z - (zk - r)) / (2 * r), a = -Math.tan(T.land[0][1] * DEG);
+       const yEnd = T.y0 + a * r;
+       const h00 = 2*u*u*u - 3*u*u + 1, h11 = u*u*u - u*u, h01 = -2*u*u*u + 3*u*u;
+       return h00 * T.y0 + h01 * yEnd + h11 * 2 * r * a;
+     }
+     return landY(z);
+   }
+-  // landing: slope angle grows with distance past knuckle (approx. constant-EFH), then curves to flat
++  function groundY(z) {
++    if (z < T.z1 || z > T.zLip) return baseY(z);
++    return z < T.zc ? T.y0 + T.kk * (z - T.z1) * (z - T.z1) : T.yc + Math.tan(T.kAng) * (z - T.zc);
++  }
++  // landing: slope angle grows with distance past knuckle (T.land), then curves to flat
+   const LT = { step: 0.25, ys: [], z0: 0 };
++  function landAng(d) {
++    const L = T.land; let i = 1; while (i < L.length - 1 && d > L[i][0]) i++;
++    const u = Math.min(1, (d - L[i - 1][0]) / (L[i][0] - L[i - 1][0]));
++    return (L[i - 1][1] + (L[i][1] - L[i - 1][1]) * u) * DEG;
++  }
+   function buildLanding() {
+     LT.z0 = T.zKnuckle + 3; LT.ys = [];
+-    let y = T.y0 - Math.tan(T.landAng) * 3;
++    let y = T.y0 - Math.tan(T.land[0][1] * DEG) * 3;
+     const n = Math.ceil((T.landLen + T.outCurve + 60) / LT.step);
+     for (let i = 0; i <= n; i++) {
+       LT.ys.push(y);
+       const d = i * LT.step + 3; // distance past knuckle
+-      let ang;
+-      if (d < T.landLen) ang = T.landAng + (T.landMax - T.landAng) * Math.min(1, d / T.landRamp);
+-      else if (d < T.landLen + T.outCurve) ang = T.landMax * (1 - (d - T.landLen) / T.outCurve);
+-      else ang = 0;
++      const ang = d < T.landLen ? landAng(d) : d < T.landLen + T.outCurve ? landAng(T.landLen) * (1 - (d - T.landLen) / T.outCurve) : 0;
+       y -= Math.tan(ang) * LT.step;
+     }
+   }
+@@ -409,7 +408,7 @@ const makePHYS = (shape) => {
+     return vPerp < 0 ? (vPerp * vPerp) / (2 * g) : 0;
+   }
+ 
+-  return { g, MU, DEG, T, groundY, slopeAt, onKicker, dragK, efh, CDA };
++  return { g, MU, DEG, T, baseY, groundY, slopeAt, onKicker, dragK, efh, CDA };
+ };
+ 
+ // Snow prototype: rider simulation (deterministic, fixed step, no rendering).
+@@ -481,7 +480,8 @@ const makeSIM = (PHYS, tune) => {
+     START_SPEED: 3,
+     START_Z: 75,            // run-in start: natural lip speed ~50 km/h (sweet spot), brake to fine-tune
+     LANE_LOCK: 114,         // m: oltre questo punto la linea non si cambia più
+-    LANE_W: 2.4,            // rad/s, prontezza dello spostamento laterale
++    LANE_W: 2.6,            // rad/s, prontezza dello spostamento laterale
++    LANE_TURN: 0.42,        // quanto la curva verso la corsia taglia la discesa: metri di lato per metro percorso
+     REACT: 0.18,            // s: tempo di reazione contato da openHint()
+     BIGGER: '',             // nome della linea con più aria, per i consigli
+     ...tune,
+@@ -490,7 +490,7 @@ const makeSIM = (PHYS, tune) => {
+   function create(assist) {
+     return {
+       phase: 'ground', t: 0,
+-      x: 0, laneX: 0, laneV: 0, z: CFG.START_Z, y: groundY(CFG.START_Z), s: CFG.START_SPEED, psi: 0, psiDot: 0, carve: 0,
++      x: 0, laneX: 0, laneTo: 0, laneV: 0, z: CFG.START_Z, y: groundY(CFG.START_Z), s: CFG.START_SPEED, psi: 0, psiDot: 0, carve: 0,
+       vx: 0, vy: 0, vz: 0,
+       barWasHeld: false, barOff: 0, crouch: 0,
+       launchedHeld: false, airT: 0, apex: false, maxY: -1e9, takeoffZ: 0,
+@@ -625,7 +625,7 @@ const makeSIM = (PHYS, tune) => {
+     // carve memory (signed: + = turning left = heel edge for a regular rider)
+     st.carve = clamp(st.carve * Math.exp(-dt / 0.9) + (st.psiDot / CFG.TURN) * dt * 1.5, -1, 1);
+     const pose = st.crouch > 0.5 ? 'tuck' : 'normal';
+-    const a = st.phase === 'crash' ? -CFG.FALL_STOP - CFG.FALL_DRAG * st.s : g * sinDown * Math.cos(st.psi) - MU * g * cosS - dragK(pose) * st.s * st.s
++    const a = st.phase === 'crash' ? -CFG.FALL_STOP - CFG.FALL_DRAG * st.s : g * sinDown * Math.cos(st.psi) - (st.z > CFG.LANE_LOCK && st.z < T.zLip ? T.mu : MU) * g * cosS - dragK(pose) * st.s * st.s
+       - CFG.CARVE_DRAG * Math.abs(st.psiDot) * st.s - (inp.brake && st.phase === 'ground' ? CFG.BRAKE : 0);
+     st.s = Math.max(st.phase === 'crash' ? 0 : 0.5, st.s + a * dt);
+     st.x += st.s * Math.sin(st.psi) * dt;
+@@ -633,11 +633,13 @@ const makeSIM = (PHYS, tune) => {
+     st.y = groundY(st.z);
+   }
+ 
+-  // il rider si porta da solo sulla corsia scelta: spostamento solo laterale, velocità e salto non cambiano
++  // Il rider si porta da solo sulla corsia scelta con una curva a S: laneTo si sposta di lato in proporzione alla velocità, il rider la insegue
++  // con una molla e così entra ed esce dolce. Spostamento solo laterale: velocità e salto non cambiano, qualunque sia il momento della scelta.
+   function steerLane(st, dt) {
+-    const e = st.laneX - st.x, top = 0.62 * st.s + 0.8;
+-    if (st.z >= T.z1 || (Math.abs(e) < 0.004 && Math.abs(st.laneV) < 0.02)) { st.x = st.laneX; st.laneV = 0; return; }
+-    st.laneV = clamp(st.laneV + (CFG.LANE_W * CFG.LANE_W * e - 2 * CFG.LANE_W * st.laneV) * dt, -top, top);
++    const far = st.laneX - st.laneTo, go = CFG.LANE_TURN * st.s * dt; st.laneTo += clamp(far, -go, go);
++    const e = st.laneTo - st.x;
++    if (st.z >= T.z1 || (Math.abs(far) < 0.004 && Math.abs(e) < 0.004 && Math.abs(st.laneV) < 0.02)) { st.x = st.laneTo = st.laneX; st.laneV = 0; return; }
++    st.laneV += (CFG.LANE_W * CFG.LANE_W * e - 2 * CFG.LANE_W * st.laneV) * dt;
+     st.x += st.laneV * dt;
+   }
+ 
+@@ -959,12 +961,12 @@ const makeSIM = (PHYS, tune) => {
+   return { CFG, barDegrees, create, step, worldQuat, airQuat, predict, openHint, qAxis, qMul, qRot };
+ };
+ 
+-// ---- le due linee: x = corsia, shape = misure del salto, tune = ritocchi alla SIM ----
++// ---- le due linee: x = corsia, kicker = misure del salto, tune = ritocchi alla SIM ----
+ const LINES = {
+-  M: { id: 'M', x: -11, shape: {}, tune: { BIGGER: 'L' } },
+-  L: { id: 'L', x: 11, shape: { steepZ: 122, steepAng: 21.5 * Math.PI / 180, runLen: 168, kCurve: 9, kStraight: 4, kAng: 31 * Math.PI / 180, deck: 20, landAng: 38 * Math.PI / 180, landMax: 57 * Math.PI / 180, landRamp: 16, landLen: 37.3 }, tune: { SPIN_MAX: 650 } },
++  M: { id: 'M', x: -4.6, kicker: { deck: 14, kStraight: 3, kCurve: 7, kAng: 22 * Math.PI / 180, mu: .098 }, tune: { BIGGER: 'L' } },
++  L: { id: 'L', x: 4.6, kicker: { deck: 20, kStraight: 4, kCurve: 9, kAng: 31 * Math.PI / 180, mu: .016 }, tune: { SPIN_MAX: 650 } },
+ };
+-for (const l of Object.values(LINES)) { l.PHYS = makePHYS(l.shape); l.SIM = makeSIM(l.PHYS, l.tune); }
++for (const l of Object.values(LINES)) { l.PHYS = makePHYS(l.kicker); l.SIM = makeSIM(l.PHYS, l.tune); }
+ if (typeof module !== 'undefined') module.exports = LINES;
+ </script>
+ <script>
+@@ -1521,72 +1523,68 @@ function applyRig(rig) {
+ }
+ 
+ /* ==================== MONDO ====================
+-   La neve su cui si scia coincide con groundY() della fisica; fianchi, bosco e montagne sono solo scena. */
+-const EDGE = 22.5, EX = EDGE - 13;                       // bordo della pista a due corsie; le scene ai lati partono da qui
+-const KICK_W = { M: 4.2, L: 5 };                         // mezza larghezza dei kicker scolpiti
+-const MID = [-4.5, 3];                                   // striscia tra le due corsie: qui sta il gradone
+-const SPLIT = LINES.M.SIM.CFG.LANE_LOCK + 17;            // da qui in giù nessun cambio di corsia passa più al centro
+-const lineAt = (x) => (x < (MID[0] + MID[1]) / 2 ? LINES.M : LINES.L);
++   La neve su cui si scia coincide con groundY() della fisica; fianchi, bosco e montagne sono solo scena.
++   C'è una sola gobba: pista larga uguale per tutti (baseY) e sopra, vicini, i due kicker di neve, ognuno con la sua geometria a spigoli netti. */
++const EDGE = 16;                                         // mezza larghezza della pista battuta: oltre comincia il fuori pista
++const KICK_W = { M: 3.8, L: 4.2 };                       // mezza larghezza dei kicker: fra l'uno e l'altro resta un solco stretto
++const baseY = LINES.M.PHYS.baseY, KNUCKLE = TM.zKnuckle;
++const GAP = -.3;                                          // mezzeria del solco fra i due kicker
++const lineAt = (x) => (x < GAP ? LINES.M : LINES.L);
+ const kickRise = (l, z) => { const T = l.PHYS.T; return z > T.z1 && z <= T.zLip + .001 ? l.PHYS.groundY(z) - T.y0 : 0; };
+-const kickSkirt = (l, z) => .4 + kickRise(l, z) * .5;
+-const baseY = (l, z) => { const T = l.PHYS.T; return z > T.z1 && z < T.zKnuckle - 3 ? T.y0 : l.PHYS.groundY(z); };
+-const CAT = { x: 18.4 + EX, z: TL.zKnuckle - 8 }, HUT = { x: 23.5 + EX, z: 130 };   // gatto delle nevi e rifugio
+-function sideY(x, z) {                                   // fuori pista: ondulato, più basso dove sta la camera, spianato sotto il gatto delle nevi
++const kickLean = (r) => .03 + r * .09;                   // le pareti sono tagliate quasi a piombo: di quanto il piede sporge dallo spigolo
++const CAT = { x: -23, z: 161 }, HUT = { x: 30, z: 126 };  // gatto delle nevi (dal lato della camera: in volo non si vede) e rifugio
++function sideY(x, z) {                                   // fuori pista: ondulato, spianato sotto il gatto delle nevi
+   const r = Math.hypot(x - CAT.x, z - CAT.z); return r < 7 ? mix(wildY(CAT.x, CAT.z), wildY(x, z), smooth(4, 7, r)) : wildY(x, z);
+ }
++// Accanto al tavolo e all'atterraggio il terreno scende: la gobba si legge come una gobba e dietro al rider in volo resta aria pulita.
+ function wildY(x, z) {
+   const d = Math.abs(x) - EDGE; if (d <= 0) return 0;
+-  const n = (noise(x * .045 + 9, 1.3, z * .035) - .5) * 5 * smooth(0, 14, d);
+-  return x > 0 ? 1.5 * smooth(0, 5, d) + n - Math.max(0, d - 14) * .18 - Math.max(0, d - 45) * .5 : .4 * smooth(0, 3, d) + n * .5 - Math.max(0, d - 4) * .34;
+-}
+-// Gradone tra le corsie: ciglio netto sul lato più alto, parete ripida, piede raccordato. a = metri dal ciglio (negativo = sopra), h = dislivello.
+-const TOE = 1.25;
+-function ledge(z) {
+-  const d = baseY(LINES.L, z) - baseY(LINES.M, z), h = Math.abs(d), up = d > 0 ? 1 : 0, cut = smooth(SPLIT, SPLIT + 9, z), wob = (noise(z * .22, 3.1, 7.7) - .5) * 1.1 * smooth(1, 4, h);
+-  return { up, h, w: Math.max(.02, mix((MID[1] - MID[0]) / TOE, .56 * h, cut)), x0: up ? MID[1] - Math.max(0, wob) : MID[0] + Math.max(0, wob), cut };
+-}
+-const ledgeX = (e, a) => (e.up ? e.x0 - a : e.x0 + a);
+-const ledgeP = (t) => (t <= 0 ? 1 : t < .75 ? 1 - t : t < TOE ? (TOE - t) ** 2 : 0);
+-function midY(x, z) {
+-  const e = ledge(z), hi = baseY(e.up ? LINES.L : LINES.M, z), t = (e.up ? e.x0 - x : x - e.x0) / e.w, p = e.cut >= 1 ? ledgeP(t) : mix(1 - smooth(0, TOE, t), ledgeP(t), e.cut);
+-  return hi - e.h * (1 - p);
++  const n = (noise(x * .045 + 9, 1.3, z * .035) - .5) * 5 * smooth(0, 14, d), hump = smooth(140, 176, z) * (1 - smooth(250, 300, z));
++  const up = x > 0 ? 1.6 * smooth(1, 9, d) + n - Math.max(0, d - 16) * .16 : .3 * smooth(0, 3, d) + n * .5 - Math.max(0, d - 4) * .30;
++  return .35 * smooth(0, 1.2, d) * (1 - smooth(1.6, 4, d)) + mix(up, -Math.max(0, d - 1.5) * .42 + n * .6 * smooth(4, 14, d), hump) - Math.max(0, d - 45) * .4;
+ }
+ function heightAt(x, z) {
+-  const l = lineAt(x), k = kickRise(l, z), b = x <= MID[0] ? baseY(LINES.M, z) : x >= MID[1] ? baseY(LINES.L, z) : midY(x, z);
+-  return b + sideY(x, z) + (k ? k * (1 - clamp((Math.abs(x - l.x) - KICK_W[l.id]) / kickSkirt(l, z), 0, 1)) : 0);
++  const l = lineAt(x), k = kickRise(l, z);
++  return baseY(z) + sideY(x, z) + (k ? k * (1 - clamp((Math.abs(x - l.x) - KICK_W[l.id]) / kickLean(k), 0, 1)) : 0);
+ }
+ function normalAt(x, z) { const e = .6; return V(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); }
+ let rndSeed = 7; const rnd = () => ((rndSeed = (rndSeed * 16807) % 2147483647) / 2147483647);
+ 
+-const Z0 = -40, Z1 = Math.max(TM.zOut, TL.zOut) + 190;
++const Z0 = -40, Z1 = TM.zOut + 190;
+ function buildSnow() {
+-  const zs = [], stepAt = (T, z) => (z < T.z0 - 6 ? (z > SPLIT - 4 ? 1.5 : 3) : z < T.z1 - .3 ? .8 : z < T.zLip - .3 ? .25 : z < T.zKnuckle - 3.5 ? 1.2 : z < T.zKnuckle + 5 ? .35 : z < T.zOut + 6 ? 1 : 4);
+-  for (let z = Z0; z < Z1;) { zs.push(z); z += Math.min(stepAt(TM, z), stepAt(TL, z)); }
+-  for (const T of [TM, TL]) zs.push(T.zLip, T.zLip + .03, T.zKnuckle);
+-  { let a = TM.zKnuckle - 3, b = TL.zKnuckle + 3; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (ledge(m).up) b = m; else a = m; } zs.push(a - .002, b + .002); }   // dove le due corsie si scambiano di quota
+-  zs.sort((a, b) => a - b);
+-  // colonne: x fisso, oppure [linea, lato, frazione del fianco del kicker], oppure { t } lungo il gradone
+-  const kick = (l) => [-1, 1].map((q) => [0, .33, .66, 1].map((f) => [LINES[l], q, f])), [ML, MR] = kick('M'), [LL, LR] = kick('L');
+-  const cols = [-105, -80, -62, -50, -41, -34.5, -29.5, -26.5, -24.5, -23.5, -22.5, -18.5, ...ML.reverse(), -13.1, -11, -8.9, ...MR, MID[0], ...[0, .02, .25, .5, .75, .9, 1.05, TOE].map((t, i, a) => ({ t, r: a[a.length - 1 - i] })), MID[1], ...LL.reverse(), 8.5, 11, 13.5, ...LR, 20, 22.5, 23.5, 24.5, 26.5, 29, 32.5, 36.5, 41.5, 47.5, 55.5, 67.5, 84.5, 110];
+-  const pos = [], nor = [], wall = [], mid = [], idx = [];
+-  for (const z of zs) { const e = ledge(z); for (const c of cols) {
+-    const f = Array.isArray(c) ? c[2] : -1, x = c.t !== undefined ? ledgeX(e, (e.up ? c.r : c.t) * e.w) : f < 0 ? c : c[0].x + c[1] * (KICK_W[c[0].id] + f * kickSkirt(c[0], z)), l = lineAt(x), ax = Math.abs(x - l.x);
+-    const y = heightAt(x, z), n = normalAt(x, z);
+-    pos.push(x, y, z); nor.push(n.x, n.y, n.z); wall.push(f >= 0 ? f : ax < KICK_W[l.id] ? 0 : 1, kickRise(l, z)); mid.push(e.up ? e.x0 - x : x - e.x0, e.h * e.cut);
+-  } }
+-  const W = cols.length;
++  const pos = [], nor = [], part = [], idx = [], vert = (p, n, k) => { pos.push(...p); nor.push(n.x, n.y, n.z); part.push(...k); return pos.length / 3 - 1; };
++  // ---- pista e fianchi: griglia rada, più fitta solo dove la pendenza cambia
++  const zs = [], stepAt = (z) => (z < 119 ? 3 : z < TM.z0 - 4.5 ? 2 : z < TM.z0 + 4 ? .8 : z < KNUCKLE - 3.5 ? 2.5 : z < KNUCKLE + 4 ? .4 : z < TM.zOut + 6 ? 1.2 : 5);
++  for (let z = Z0; z < Z1; z += stepAt(z)) zs.push(z);
++  const cols = [-110, -84, -64, -50, -40, -33, -27.5, -23.5, -20.5, -18.6, -17.4, -16.7, -EDGE, -8, 0, 8, EDGE, 16.7, 17.4, 18.6, 20.5, 23.5, 27.5, 33, 40, 50, 64, 84, 110], W = cols.length;
++  for (const z of zs) for (const x of cols) { const e = .6, side = Math.abs(x) > EDGE; vert([x, baseY(z) + sideY(x, z), z], side ? V(sideY(x - e, z) - sideY(x + e, z), 2 * e, baseY(z - e) + sideY(x, z - e) - baseY(z + e) - sideY(x, z + e)).normalize() : V(0, 2 * e, baseY(z - e) - baseY(z + e)).normalize(), [0, 0, 0, 0]); }
+   for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + 1, d = a + W, e = d + 1; idx.push(a, d, b, b, d, e); }
++  // ---- kicker: rampa, due pareti e faccia dietro. part = [pezzo, u, v, misura]: rampa [1, x dalla corsia, z, -], parete [2, z, quota dal piede, alzata], dietro [3, x, quota, alzata]
++  for (const l of [LINES.M, LINES.L]) {
++    const T = l.PHYS.T, w = KICK_W[l.id], rows = []; for (let i = 0; i <= 16; i++) rows.push(T.z1 + T.kCurve * i / 16); rows.push(T.zc + T.kStraight / 2, T.zLip);
++    const quad = (a, b, c, d) => idx.push(a, b, c, b, d, c);
++    let last = null;
++    for (const z of rows) {
++      const y = l.PHYS.groundY(z), r = y - T.y0, s = z === T.zLip ? l.PHYS.slopeAt(z) : 2 * T.kk * (z - T.z1), n = V(0, 1, -s).normalize(), lean = kickLean(r), row = [];
++      for (const e of [-1, 1]) row.push(vert([l.x + e * w, y, z], n, [1, e * w, z, r]));
++      for (const e of [-1, 1]) { const m = V(e, .09, 0).normalize(); row.push(vert([l.x + e * w, y, z], m, [2, z, r, r]), vert([l.x + e * (w + lean), T.y0 - .02, z + (z === T.zLip ? .12 : 0)], m, [2, z, 0, r])); }
++      if (last) { quad(last[0], row[0], last[1], row[1]); quad(last[2], last[3], row[2], row[3]); quad(last[4], row[4], last[5], row[5]); }
++      last = row;
++    }
++    const n = V(0, .1, 1).normalize(), r = T.lipH, lean = kickLean(r), q = [-1, 1].flatMap((e) => [vert([l.x + e * w, T.yLip, T.zLip], n, [3, e * w, r, r]), vert([l.x + e * (w + lean), T.y0 - .02, T.zLip + .12], n, [3, e * w, 0, r])]); quad(q[0], q[1], q[2], q[3]);
++  }
+   const g = new THREE.BufferGeometry();
+-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('wall', new THREE.Float32BufferAttribute(wall, 2)); g.setAttribute('mid', new THREE.Float32BufferAttribute(mid, 2)); g.setIndex(idx);
++  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(part, 4)); g.setIndex(idx);
++  const K = (l) => { const T = l.PHYS.T; return [new THREE.Vector4(T.z1, T.zc, T.zLip, KICK_W[l.id]), new THREE.Vector3(l.x, T.kk, Math.tan(T.kAng))]; }, [M1, M2] = K(LINES.M), [L1, L2] = K(LINES.L);
+   const mat = new THREE.ShaderMaterial({
+     lights: true, side: THREE.DoubleSide,
+     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, {
+-      uKM: { value: new THREE.Vector4(TM.z1, TM.zLip, TM.zKnuckle, KICK_W.M) }, uKL: { value: new THREE.Vector4(TL.z1, TL.zLip, TL.zKnuckle, KICK_W.L) }, uLane: { value: new THREE.Vector4(LINES.M.x, LINES.L.x, TM.y0, TL.y0) }, uSun: { value: SUN },
++      kM: { value: M1 }, kM2: { value: M2 }, kL: { value: L1 }, kL2: { value: L2 }, uSun: { value: SUN },
+       snow: { value: lin('#f6faff') }, soft: { value: lin('#dbe9fd') }, tint: { value: lin('#bfd8fa') }, shade: { value: lin('#8fb6f1') }, deep: { value: lin('#6c97e2') },
+       blue: { value: lin('#1f6fe0') }, red: { value: lin('#e8452c') }, haze: { value: lin('#cdeaff') },
+     }]),
+     vertexShader: `
+-      attribute vec2 wall, mid; varying vec3 vW, vN; varying vec2 vWall, vMid;
++      attribute vec4 part; varying vec3 vW, vN; varying vec4 vP;
+       #include <common>
+       #include <shadowmap_pars_vertex>
+       void main(){
+@@ -1596,11 +1594,15 @@ function buildSnow() {
+         #include <project_vertex>
+         #include <worldpos_vertex>
+         #include <shadowmap_vertex>
+-        vW = worldPosition.xyz; vN = normal; vWall = wall; vMid = mid;
++        vW = worldPosition.xyz; vN = normal; vP = part;
+       }`,
+     fragmentShader: `
+-      varying vec3 vW, vN; varying vec2 vWall, vMid;
+-      uniform vec4 uKM, uKL, uLane; uniform vec3 uSun, snow, soft, tint, shade, deep, blue, red, haze;
++      #define EDGE ${EDGE.toFixed(1)}
++      #define GAP ${GAP.toFixed(2)}
++      #define ZK ${KNUCKLE.toFixed(2)}
++      #define Y0 ${TM.y0.toFixed(4)}
++      varying vec3 vW, vN; varying vec4 vP;
++      uniform vec4 kM, kL; uniform vec3 kM2, kL2, uSun, snow, soft, tint, shade, deep, blue, red, haze;
+       #include <common>
+       #include <bsdfs>
+       #include <lights_pars_begin>
+@@ -1609,70 +1611,98 @@ function buildSnow() {
+       float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+       float stripe(float x, float c, float w){ float f = fwidth(x); return smoothstep(-f, f, w - abs(x - c)); }
++      float band(float x, float w, float px){ float f = fwidth(x) + 1e-4; w = max(w, f * px); return smoothstep(-f, f, w - x) * smoothstep(-f, f, x + f); }   // striscia da 0 a w, mai più sottile di px pixel
++      float rise(vec4 k, vec3 q, float z){ return z < k.x ? 0. : z < k.y ? q.y * (z - k.x) * (z - k.x) : q.y * (k.y - k.x) * (k.y - k.x) + q.z * (z - k.y); }
++      // ombra netta del kicker, calcolata esatta: si risale verso il sole finché si entra nel blocco di neve
++      float shadeOf(vec4 k, vec3 q){
++        float sx = -uSun.x / uSun.y, sz = -uSun.z / uSun.y, dx = vW.x - q.x, h = max(max(0., (dx - k.w) / sx), (vW.z - k.z) / sz);
++        float f = rise(k, q, vW.z - sz * h) - (vW.y - Y0) - h, fw = fwidth(vW.x) + fwidth(vW.z) + 1e-3;
++        return smoothstep(-fw, fw, f) * step(-k.w, dx - sx * h) * step(k.x, vW.z);
++      }
++      // piede scuro dove la parete incontra la neve
++      float foot(vec4 k, vec3 q){
++        float r = rise(k, q, min(vW.z, k.z)), o = max(max(abs(vW.x - q.x) - k.w - .03 - r * .09, vW.z - k.z - .12), k.x - vW.z), f = fwidth(o) + 1e-3, w = .10 + min(.5, r * .16);
++        return (smoothstep(-f, f, w - o) * .55 + smoothstep(-f, f, w * 2.1 - o) * .30) * step(.25, r);
++      }
+       void main(){
+-        // ogni metà pista usa le misure della propria linea
+-        bool isL = vW.x > -.8; vec4 uK = isL ? uKL : uKM; float uY0 = isL ? uLane.w : uLane.z;
+-        float ax = abs(vW.x - (isL ? uLane.y : uLane.x)), wx = abs(vW.x), fx = fwidth(vW.x), dist = length(vW - cameraPosition), far = smoothstep(60., 420., dist);
+-        float edge = (vn(vW.xz * .5) - .5) * 1.4, ef = fwidth(edge) + fx,
+-          mid = smoothstep(-ef, ef, min(vW.x + 4.7, 3.3 - vW.x) + edge * .35) * smoothstep(-ef, ef, (vW.z - ${SPLIT.toFixed(1)}) * .32 - vW.x - 4.5 + edge) * smoothstep(-ef, ef, vMid.x);   // nasce a punta, dove le corsie si dividono
+-        float off = max(smoothstep(22.5, 23.3, wx + edge), mid);
+-        // fuori pista: gobbe morbide a bordo netto
+-        float w = vn(vW.xz * vec2(.10, .055)) * .65 + vn(vW.xz * vec2(.27, .16) + 7.) * .35, fw = fwidth(w) + .002;
+-        vec3 col = mix(snow, soft, off * .55);
+-        col = mix(col, tint, off * smoothstep(.53 - fw, .53 + fw, w) * (.75 - .25 * mid));
+-        col = mix(col, shade, off * (1. - mid) * smoothstep(.70 - fw, .70 + fw, w) * .55);
+-        // pista battuta: righe lungo la discesa, sul tavolo righe più fitte
+-        float groom = (1. - off) * (1. - smoothstep(.03, .20, fx));
+-        float line = smoothstep(.62, .80, sin(vW.x * 12.));
+-        float run = 1. - smoothstep(uK.x - 6., uK.x, vW.z), deck = step(uK.y, vW.z) * step(vW.z, uK.z - 1.);
+-        col = mix(col, tint, groom * line * (.26 * run + .20));
+-        col = mix(col, soft, deck * (1. - off) * .8);
+-        // kicker: rampa azzurra, bordo bianco, fianchi tagliati con la pala
+-        float kick = step(uK.x + .2, vW.z) * step(vW.z, uK.y + .02) * step(.02, vWall.y), fw2 = fwidth(vWall.x) + 1e-4;
+-        float ramp = kick * step(ax, uK.w), side = kick * smoothstep(0., fw2, vWall.x) * (1. - smoothstep(1. - fw2, 1., vWall.x));
+-        col = mix(col, tint, ramp); col = mix(col, soft, ramp * line * groom * .8);
+-        col = mix(col, snow, kick * stripe(ax, uK.w - .02, .15));
+-        col = mix(col, blue, ramp * stripe(ax, uK.w - .62, .07));
+-        float slab = fract((vW.y - uY0) * 1.55), block = fract(vW.z * .55 + floor((vW.y - uY0) * 1.55) * .5);
+-        vec3 wallCol = mix(shade, deep, step(.88, slab) * .6); wallCol = mix(wallCol, deep, stripe(block, .5, .018) * .5); wallCol = mix(wallCol, tint, smoothstep(.72, .76, 1. - vWall.x) * .7);
+-        col = mix(col, wallCol, side);
+-        col = mix(col, shade, (1. - side) * step(uK.x + 1., vW.z) * step(vW.z, uK.y + 1.6) * step(uK.w, ax) * (1. - smoothstep(uK.w + 1.8, uK.w + 2.4, ax)) * .55);   // ombra ai piedi
+-        col = mix(col, deep, step(uK.y + .001, vW.z) * step(vW.z, uK.y + .035) * step(uY0 + .03, vW.y) * step(ax, uK.w + 2.8));                          // faccia dietro il labbro
+-        // gradone tra le corsie: ciglio bianco, parete a faccette in tre toni, neve ammucchiata al piede
+-        float lh = vMid.y, lt = vMid.x / max(.56 * lh, .02), lf = fwidth(lt) + 1e-4, has = smoothstep(.45, .7, lh), face = has * smoothstep(-lf, lf, lt) * (1. - smoothstep(1.25 - lf, 1.25 + lf, lt));
+-        if (has > 0.) {
+-          float g1 = vn(vec2(vW.z * .42, 3.)), g2 = vn(vec2(vW.z * 1.3, 9.)), q = vW.z * .40 + g1 * 1.6 + (lt - .4) * (g2 - .5) * .8, qf = fract(q), qw = fwidth(q) + .002;
+-          float litF = smoothstep(-qw, qw, qf - .52) * (1. - smoothstep(1. - qw * 2., 1., qf)), pile = .82 - .34 * vn(vec2(vW.z * .55, 1.7)) - .16 * vn(vec2(vW.z * 1.9, 5.)), slabL = fract(lt * lh * .56 * .9 + g1 * .6);
+-          vec3 fc = mix(shade, tint, litF * .85);
+-          fc = mix(fc, deep, (1. - litF) * step(.86, slabL) * .45 * (1. - smoothstep(.02, .10, fwidth(slabL))));
+-          fc = mix(fc, deep, 1. - smoothstep(.055 - lf, .055 + lf, lt * min(1., lh * .3)));            // ombra sotto il ciglio
+-          fc = mix(fc, soft, smoothstep(pile - lf, pile + lf, lt)); fc = mix(fc, snow, smoothstep(pile + .13 - lf, pile + .13 + lf, lt + (g2 - .5) * .16));
+-          col = mix(col, fc, face);
+-          col = mix(col, snow, has * smoothstep(-.42 - fx, -.42 + fx, vMid.x) * (1. - smoothstep(-lf, lf, lt)));
++        bool isM = vW.x < GAP; vec4 K = isM ? kM : kL; float ax = abs(vW.x), fx = fwidth(vW.x), dist = length(vW - cameraPosition), far = smoothstep(60., 420., dist), kind = floor(vP.x + .5), wall = step(1.5, kind), ramp = step(.5, kind) - wall;
++        float line = smoothstep(.62, .80, sin(vW.x * 12.)), fine = 1. - smoothstep(.03, .20, fx), off = 0.;
++        vec3 col = snow;
++        if (kind < .5 || ramp > .5 && vP.w < .12) {                      // l'attacco della rampa, ancora in piano, è pista come il resto
++          float edge = (vn(vW.xz * .5) - .5) * 1.1 * (1. - smoothstep(30., 90., dist)), ef = fwidth(edge) + fx; off = smoothstep(-ef, ef, ax - EDGE - .2 + edge);
++          // fuori pista: gobbe morbide a bordo netto
++          float w = vn(vW.xz * vec2(.10, .055)) * .65 + vn(vW.xz * vec2(.27, .16) + 7.) * .35, fw = fwidth(w) + .002;
++          col = mix(col, soft, off * .55);
++          col = mix(col, tint, off * smoothstep(.53 - fw, .53 + fw, w) * .75);
++          col = mix(col, shade, off * smoothstep(.70 - fw, .70 + fw, w) * .55);
++          // pista battuta: passate larghe del battipista, una sì e una no più chiara, con il cordolo fra l'una e l'altra e le righe fitte da vicino
++          float pq = (vW.x + 2.3) / 4.6, pf = fract(pq), pw = fwidth(pq), alt = step(.5, fract(floor(pq) * .5)), on = 1. - off, d = vW.z - ZK, table = smoothstep(-1.5, 1.5, vW.z - ${(TM.z0 + 1).toFixed(1)}) * step(d, 0.);
++          col = mix(col, soft, on * (.30 * alt + .55 * table));
++          col = mix(col, tint, on * fine * line * .42);
++          col = mix(col, tint, on * (1. - smoothstep(pw, pw + .012, min(pf, 1. - pf))) * .75);
++          // bordo comune: riga rossa larga quanto la pista, orlata di bianco
++          col = mix(col, snow, on * stripe(vW.z, ZK, .50)); col = mix(col, red, on * stripe(vW.z, ZK, .32) * step(ax, EDGE - 1.2));
++          // atterraggio, uno solo per le due linee: zona buona tinta di azzurro, una tacca ogni 3 m e lati tratteggiati
++          float fd = fwidth(d) + 1e-3, zone = smoothstep(-fd, fd, d - 3.) * smoothstep(-fd, fd, 27. - d) * smoothstep(-fx, fx, 10.6 - ax);
++          col = mix(col, tint, zone * (.42 + .10 * alt));
++          float m3 = (fract(d / 3. + .5) - .5) * 3., big = step(.5, fract(floor(d / 3. + .5) * .5)), tick = smoothstep(-fd, fd, mix(.10, .18, big) - abs(m3));
++          col = mix(col, blue, tick * step(2., d) * step(d, 28.) * step(ax, mix(9.4, 10.6, big)));
++          col = mix(col, blue, stripe(ax, 10.6, .14) * step(3., d) * step(d, 27.) * step(.30, fract(d / 3. + .15)));
++          // pendenza: la neve in ombra vira all'azzurro
++          float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - smoothstep(.28, .30, nl)) * .8);
++        } else if (ramp > .5) {
++          // rampa: più azzurra dove si impenna, righe del battipista e qualche traccia; lati bianchi con la riga blu, labbro blu
++          float x = vP.y, r = vP.w, w = K.w, e = w - abs(x), up = K.z - vP.z, f = fwidth(r) + .004;
++          col = mix(snow, soft, 1.); col = mix(col, tint, .22 + smoothstep(1.35 - f, 1.35 + f, r + (vn(vec2(vW.x * .8, 3.)) - .5) * .5) * .55);
++          col = mix(col, tint, line * fine * .55 + (1. - fine) * .10);
++          for (int i = 0; i < 4; i++) { float k = float(i), c = (h2(vec2(k, 3.)) - .5) * w * 1.5 + (h2(vec2(k, 9.)) - .5) * up * up * .035; col = mix(col, i == 1 ? shade : tint, stripe(x, c, .05) * .8 * step(.3, r)); }
++          col = mix(col, snow, smoothstep(-fx, fx, .62 - e) * step(.12, r)); col = mix(col, blue, stripe(e, .56, max(.07, fx * .8)) * step(.12, r));
++          col = mix(col, deep, (1. - smoothstep(fx * .9, fx * 1.9, e)) * step(.12, r));                 // spigolo
++          col = mix(col, blue, band(up, .46, 2.6)); col = mix(col, snow, band(up - .46, .12, .8) * .9);
++        } else {
++          // pareti tagliate con la pala: due strati di neve pressata a bordo ondulato, qualche colpo di lama obliquo, orlo bianco in alto e neve smossa al piede. Verso il sole sono chiare
++          float y = vP.z, r = vP.w, lit = step(vN.x, -.5), t = r - y, fy = fwidth(y) + 1e-3, u = vP.y, near = 1. - smoothstep(.05, .22, fy), wob = (vn(vec2(u * .5, 1.)) - .5) * .5;
++          col = mix(shade, mix(soft, tint, .72), lit); vec3 dk = mix(deep, shade, lit);
++          for (int i = 0; i < 2; i++) { float yy = y + wob * (i == 0 ? 1. : -1.) - (i == 0 ? 1.15 : 2.7); col = mix(col, mix(deep, tint, lit * .8), smoothstep(fy, -fy, yy) * .26); col = mix(col, dk, stripe(yy, 0., .02) * near * .55); }
++          vec2 bl = vec2(u + y * .22, y) / vec2(1.15, 1.5), bi = floor(bl); bl = fract(bl); float bx = .2 + .6 * h2(bi), by = .1 + .4 * h2(bi + 5.);
++          col = mix(col, dk, near * step(.45, h2(bi + 9.)) * stripe(bl.x, bx, .022 * smoothstep(0., .25, .5 - abs(bl.y - by - .28) * 2.)) * step(by, bl.y) * step(bl.y, by + .5) * .75);
++          float heap = .10 + .22 * vn(vec2(u * 1.3, 2.)) + .10 * vn(vec2(u * 4.1, 7.)); col = mix(col, mix(tint, snow, lit), smoothstep(-fy, fy, heap - y) * step(.5, r));
++          col = mix(col, snow, band(t, .16, 1.6)); col = mix(col, dk, band(t - .16, .05, .9) * .8);
+         }
+-        // linee colorate nelle posizioni della v8
+-        col = mix(col, blue, stripe(vW.z, uK.y - .20, .20) * step(ax, uK.w));
+-        float inP = step(wx, 22.5) * (1. - mid);
+-        col = mix(col, snow, inP * stripe(vW.z, uK.z, .46)); col = mix(col, red, inP * stripe(vW.z, uK.z, .30));
+-        float d = vW.z - uK.z;
+-        // atterraggio: zona buona (impatto morbido) tinta di azzurro con tacche fitte, poi una tacca ogni 6 m
+-        float fd = fwidth(d) + 1e-3, fa = fwidth(ax) + 1e-3, zone = smoothstep(-fd, fd, d - 3.) * smoothstep(-fd, fd, 15. - d) * smoothstep(-fa, fa, 6. - ax);
+-        col = mix(col, tint, zone * .55); for (int i = 0; i <= 4; i++) col = mix(col, blue, stripe(d, 3. + float(i) * 3., .17) * step(ax, 4.));
+-        for (int i = 4; i <= 5; i++) col = mix(col, blue, stripe(d, float(i) * 6., .11) * step(ax, 2.5));
+-        col = mix(col, blue, stripe(ax, 6.0, .13) * step(3., d) * step(d, 33.) * step(.36, fract(d / 3.)));                        // bordi della corsia di atterraggio
+-        // pendenza: la neve in ombra vira all'azzurro
+-        float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - face) * (1. - smoothstep(.28, .30, nl)) * .8);
++        // ombre dei kicker sulla neve, sul solco e sul kicker vicino
++        float sha = max(shadeOf(kM, kM2) * (isM && kind > .5 ? 0. : 1.), shadeOf(kL, kL2) * (!isM && kind > .5 ? 0. : 1.));
++        col = mix(col, mix(col * vec3(.66, .80, .98), shade, .35), sha * mix(1., .55, wall));
++        if (kind < .5) col = mix(col, deep, max(foot(kM, kM2), foot(kL, kL2)) * .8);
+         // ombra del rider: netta e sempre leggibile
+         float sh = getShadowMask(); col = mix(vec3(.12, .22, .50), col, mix(1., sh, .80));
+         // luccichio
+-        vec2 cell = floor(vW.xz * 9.); float g = step(.9965, h2(cell + floor(cameraPosition.z * .8))); col += g * .5 * (1. - smoothstep(6., 28., dist)) * (1. - side);
+-        gl_FragColor = vec4(mix(col, haze, far * .85), 1.);
++        vec2 cell = floor(vW.xz * 9.); float g = step(.9965, h2(cell + floor(cameraPosition.z * .8))); col += g * .5 * (1. - smoothstep(6., 28., dist)) * (1. - wall);
++        gl_FragColor = vec4(mix(col, haze, far * mix(.85, .30, step(.5, kind))), 1.);
+         #include <colorspace_fragment>
+       }`,
+   });
+   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+ }
+ 
++/* ---------- la sagoma del rider in volo resta pulita ---------- */
++// Un salto campione per linea, visto dalle direzioni in cui può stare la camera: clear() dice se un oggetto alto da y0 a y1 e largo r finirebbe
++// dietro al rider (o davanti). Bosco, bandiere, reti e cartelli si mettono solo dove non disturba.
++const FLIGHTS = [];
++function sampleFlights() {
++  const inp = { stickX: 0, stickY: 0, barHeld: true, barOff: 0, axis: 0 }, D = 10.3 / Math.tan(32 * DEG);
++  for (const l of [LINES.M, LINES.L]) {
++    const T = l.PHYS.T, s = l.SIM.create({}); s.laneX = l.x; let next = 0;
++    for (let i = 0; i < 6000 && s.phase !== 'crash' && s.z < T.zLandEnd + 6; i++) {
++      inp.barHeld = s.z > T.zLip - 20 && s.z < T.zLip - 1.6; l.SIM.step(s, inp, 1 / 120); if (s.z < T.zLip || i < next) continue; next = i + 17;
++      const p = V(s.x, s.y + 1, s.z); for (const yaw of [-.1, .2, .5, .8, 1.1]) for (const pitch of [.2, .34]) { const e = V(-Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.sin(yaw) * Math.cos(pitch)); FLIGHTS.push({ e: e.clone().multiplyScalar(D).add(p), d: e.negate() }); }
++    }
++  }
++}
++function clear(x, y0, y1, z, r, reach = 150) {
++  const v = V(); for (const f of FLIGHTS) for (let i = 0; i < 5; i++) { v.set(x, mix(y0, y1, i / 4), z).sub(f.e); const n = v.length(); if (n > reach) continue; const c = v.dot(f.d) / n; if (c > .9 && Math.acos(Math.min(1, c)) < .085 + r / n) return false; }
++  return true;
++}
++
+ /* ---------- abeti innevati (istanze) ---------- */
+ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+   const p = [], n = [], c = [], add = (a, b, d, col) => { for (const v of [a, b, d]) { p.push(...v.p); n.push(...v.n); c.push(col.r, col.g, col.b); } };
+@@ -1692,22 +1722,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
+ }
+ // niente alberi dentro gatto delle nevi, rifugio e seggiovia
+-const keepOut = (x, z, h) => Math.hypot(x - CAT.x, z - CAT.z) < 5.2 || Math.hypot(x - HUT.x, z - HUT.z) < 7.5 || (Math.abs(x - LIFT.x) < 4.2 && h > 5) || LIFT.zs.some((q) => Math.hypot(x - LIFT.x, z - q) < 2.2);
++const keepOut = (x, z, h) => Math.hypot(x - CAT.x, z - CAT.z) < 5.2 || Math.hypot(x - HUT.x, z - HUT.z) < 8 || (Math.abs(x - LIFT.x) < 4.2 && h > 5) || LIFT.zs.some((q) => Math.hypot(x - LIFT.x, z - q) < 2.2);
+ function buildForest() {
++  sampleFlights();
+   const kinds = [treeGeo(4, .30, 1, .62), treeGeo(3, .36, 1, .70), treeGeo(5, .25, 1, .55)], spots = [[], [], []], shadows = [];
+   const drop = (x, z, h) => { const k = rnd() < .45 ? 0 : rnd() < .5 ? 1 : 2; spots[k].push([x, z, k === 1 ? h * .72 : k === 2 ? h * 1.18 : h]); shadows.push([x, z, h]); };
+-  let guard = 0;
+-  while (shadows.length < 128 && guard++ < 4000) {       // lato a monte dell'inquadratura: gruppi con radure, così si vedono le montagne
+-    const z = -20 + rnd() * 330, x = 17 + EX + Math.pow(rnd(), 1.4) * 46, d = noise(x * .06, 4.2, z * .045); if (d < .50 || (x < 27 + EX && z > 118 && z < 142)) continue;
+-    const h = mix(3.4, 8.2, rnd()) * (x < 21 + EX ? .72 : 1);
+-    if (keepOut(x, z, h * 1.18) || shadows.some((s) => Math.hypot(s[0] - x, s[1] - z) < 2.6)) continue; drop(x, z, h);
+-  }
+-  for (let i = 0; i < 22; i++) drop(-(38 + EX + rnd() * 26), -20 + rnd() * 330, 4 + rnd() * 4);
+-  for (let i = 0; i < 40; i++) { const x = -80 + rnd() * 160; drop(x, TL.zOut + 78 + Math.abs(x) * .1 + rnd() * 46, 5 + rnd() * 5); }
+-  for (let z = SPLIT, k = 0; z < TL.zOut; z += 2.2 + rnd() * 3.4) {   // abetini nella striscia di mezzo, sempre in basso: né davanti al rider né davanti alla camera
+-    const e = ledge(z), foot = e.up ? e.x0 - e.w * TOE : e.x0 + e.w * TOE; if (e.h < 3 || (e.up ? foot - MID[0] : MID[1] - foot) < .35 || kickRise(LINES.L, z) > 0 || k++ % 4 === 3) continue;
+-    drop(e.up ? mix(MID[0], foot, .55) : mix(foot, MID[1] - .3, .3 + rnd() * .5), z, 1.1 + rnd() * .9);
++  // a gruppi con radure sui due lati; accanto al salto restano solo quelli che non passano dietro al rider in volo
++  for (let guard = 0; shadows.length < 150 && guard < 5000; guard++) {
++    const z = -30 + rnd() * 330, s = rnd() < .62 ? 1 : -1, x = s * (EDGE + 5 + Math.pow(rnd(), 1.5) * 52), d = noise(x * .06, 4.2, z * .045); if (d < .50 || s < 0 && z > 170 && x > -52) continue;
++    const h = mix(3.4, 8.4, rnd()) * (Math.abs(x) < EDGE + 9 ? .72 : 1), y = heightAt(x, z);
++    if (keepOut(x, z, h * 1.18) || x > 0 && x < HUT.x && Math.abs(z - HUT.z) < 11 || shadows.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6) || !clear(x, y, y + h * 1.18, z, h * .3)) continue; drop(x, z, h);
+   }
++  for (let i = 0; i < 40; i++) { const x = -80 + rnd() * 160; drop(x, TM.zOut + 78 + Math.abs(x) * .1 + rnd() * 46, 5 + rnd() * 5); }
+   const m = toon({ vertexColors: true, side: THREE.DoubleSide }), o = new THREE.Object3D(), col = new THREE.Color();
+   spots.forEach((list, k) => {
+     const im = new THREE.InstancedMesh(kinds[k], m, list.length); im.frustumCulled = false;
+@@ -1734,59 +1760,69 @@ function buildSky() {
+   });
+   const s = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 16), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s);
+ }
+-// un picco: profilo frattale, versante in luce e versante in ombra, neve a denti sulla roccia. Dipinto nello shader, quindi sempre nitido.
++// Massicci larghi, come in un comprensorio vero: cupole ampie, creste che scendono verso valle, fasce di roccia e boschi sparsi sul pendio.
++// Sono superfici vere (un anello di maglia), quindi creste e ombre restano coerenti mentre la camera gira; i toni sono netti e li dipinge lo shader.
+ function buildMountains() {
++  const woodAt = (x, z) => noise(x * .0125 + 3, 6.1, z * .0125) * .62 + noise(x * .036, 2.7, z * .036 + 9) * .38;
+   const mat = new THREE.ShaderMaterial({
+     side: THREE.DoubleSide,
+-    vertexShader: 'attribute vec4 pk;attribute vec2 lay;varying vec2 vP;flat varying vec4 vK;flat varying vec2 vL;void main(){vP=uv;vK=pk;vL=lay;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
++    vertexShader: 'attribute vec3 lay;varying vec3 vP,vN,vL;void main(){vP=position;vN=normal;vL=lay;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+     fragmentShader: `
+-      varying vec2 vP; flat varying vec4 vK; flat varying vec2 vL;   // flat: semi e misure costanti su tutto il picco
+-      float h1(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+-      float l1(float x){ float i = floor(x); return mix(h1(i), h1(i+1.), x - i); }
++      varying vec3 vP, vN, vL;                              // vL: lontananza, quota da 0 (piede) a 1 (cresta), bosco
++      float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
++      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+       float cut(float v){ float f = fwidth(v) * .8 + 1e-5; return smoothstep(-f, f, v); }
+       void main(){
+-        float W = vK.x, H = vK.y, sd = vK.z, v = vP.y / H, drop = max(0., H - vP.y);
+-        // cresta principale: scende dalla cima a zig-zag, a tratti dritti
+-        float spine = (l1(drop * .030 + sd) - .5) * drop * .46 + (l1(drop * .085 + sd * 3.) - .5) * min(drop * .35, 13.) + drop * vK.w;
+-        float s = vP.x - spine, lit = cut(-s);
+-        // facce secondarie: triangoli che nascono a quote diverse e si aprono verso il basso
+-        float q = s / (drop + 9.) * 3.4 + (l1(drop * .05 + sd * 5.) - .5) * .30, c = floor(q), fq = fract(q);
+-        float d0 = (.05 + .50 * h1(c + sd * 13.)) * H, open = clamp((drop - d0) / (H * .42), 0., 1.) * (.40 + .30 * h1(c * 3. + sd));
+-        float wedge = cut(open - fq) * step(d0, drop), shadeN = lit > .5 ? wedge * .9 : 1. - wedge * .5;
+-        // roccia: sotto la linea della neve, a denti, e all'attacco delle facce più ripide
+-        float snowline = .33 + .16 * (l1(vP.x * .035 + sd * 2.) - .5) + .12 * abs(fract(vP.x * .055 + sd) - .5) - .06 * lit;
+-        float rock = max(cut(snowline - v), step(.35, h1(c * 7. + sd)) * cut(open * .55 - fq) * cut(d0 + H * .20 + 9. * l1(vP.x * .3) - drop) * step(d0, drop));
+-        rock *= 1. - cut(.16 - abs(fract(q * 1.7 + sd) - .5)) * cut(v - snowline * .55);
+-        vec3 sL = vec3(1.), sD = vec3(.60, .76, .98), rL = vec3(.47, .55, .74), rD = vec3(.29, .37, .60);
+-        vec3 col = mix(mix(sL, sD, shadeN), mix(rL, rD, shadeN), rock);
+-        col = pow(col, vec3(2.2));
+-        vec3 air = pow(mix(vec3(.80, .92, 1.), vec3(.56, .77, .98), vL.x), vec3(2.2));
+-        col = mix(col, air, vL.x); col = mix(col, pow(vec3(.86, .95, 1.), vec3(2.2)), (1. - smoothstep(0., vL.y, vP.y)) * .9);
++        vec3 n = normalize(vN); float a = atan(vP.z - 190., vP.x - 20.); vec2 q = vec2(a * 560., vP.y);
++        // luce di taglio rispetto a chi guarda dalla pista: da sinistra guardando di lato, da destra guardando a valle, come il sole. Creste e valloni si leggono sempre
++        vec2 o = -vec2(cos(a), sin(a)); float t = mix(1.05, -1.05, smoothstep(1.05, 1.40, a)), j = vn(q * vec2(.045, .02)) - .5; vec3 L = vec3((o.x * cos(t) - o.y * sin(t)) * .80, .60, (o.x * sin(t) + o.y * cos(t)) * .80);
++        float l = dot(n, L) + j * .14, lit = cut(l - .52), mid = cut(l - .24), steep = 1. - n.y;
++        vec3 col = mix(mix(vec3(.55, .71, .96), vec3(.76, .87, .99), mid), vec3(1.), lit);
++        // roccia: solo dove è ripido e in alto, a fasce verticali spezzate
++        float rk = cut(steep - .43 - .20 * vn(q * vec2(.10, .035)) + .16 * smoothstep(.45, .9, vL.y)) * cut(vL.y - .42);
++        col = mix(col, mix(vec3(.36, .45, .69), vec3(.55, .63, .82), mid), rk);
++        // bosco: macchie scure a bordo frastagliato, più fitte in basso; gli abeti singoli stanno sopra
++        float wd = cut(vL.z - .60 + (vn(q * .16) - .5) * .10); col = mix(col, mix(vec3(.26, .54, .63), vec3(.34, .64, .70), mid), wd);
++        col = pow(col, vec3(2.2)); vec3 air = pow(vec3(.66, .85, 1.), vec3(2.2));
++        col = mix(col, air, vL.x); col = mix(col, pow(vec3(.80, .92, 1.), vec3(2.2)), (1. - smoothstep(0., .34, vL.y)) * .55 + (1. - smoothstep(.04, .12, vL.y)) * .40);
+         gl_FragColor = vec4(col, 1.);
+         #include <colorspace_fragment>
+       }`,
+   });
+-  const pos = [], uv = [], pk = [], lay = [], idx = [];
+-  const peak = (ang, R, base, w, h, air, fogH) => {
+-    const seed = rnd() * 40, lean = (rnd() - .5) * .35, N = 44, top = [], cx = RING.x + Math.cos(ang) * R, cz = RING.z + Math.sin(ang) * R, tx = -Math.sin(ang), tz = Math.cos(ang), b0 = pos.length / 3, pw = 1.05 + rnd() * .35;
+-    for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, a = Math.abs(u); let y = Math.pow(1 - a, pw); y += (noise(u * 5 + seed, seed, 1) - .5) * .20 * Math.min(1, a * 5) * (1 - a) + (noise(u * 15 + seed, seed, 5) - .5) * .09 * Math.min(1, a * 9) * (1 - a * .6); top.push([u, Math.max(0, y) * h]); }
+-    for (const [u, y] of top) for (const v of [0, y]) { pos.push(cx - tx * u * w, base + v, cz - tz * u * w); uv.push(u * w, v); pk.push(w, h, seed, lean); lay.push(air, fogH); }
+-    for (let i = 0; i < N; i++) { const a = b0 + i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
++  const pos = [], nor = [], lay = [], idx = [], trees = [], crest = (a, k, s) => 1 - Math.abs(2 * noise(Math.cos(a) * k + 50, s, Math.sin(a) * k + 50) - 1);
++  const range = (seed, R0, R1, base, H, N, M, air) => {
++    const at = (a, t) => {                               // quota: cupola larga x salita verso la cresta, incisa da costoni che scendono a valle
++      const R = mix(R0, R1, t), c = Math.cos(a), s = Math.sin(a), dome = .50 + .62 * smooth(.22, .80, noise(c * 2.1 + seed, 1.7, s * 2.1 + seed)) + .16 * (noise(c * 7 + seed, 5.2, s * 7) - .5), top = .80 + .10 * (noise(c * 3, seed, s * 3) - .5);
++      const n = (k, q, y) => noise(c * R0 * k + 30, seed + q + y, s * R0 * k + 30) - .5, warp = (n(.006, 0, t * 2.2) * 120 + n(.02, 3, t * 5) * 34) / R0, spur = crest(a + warp, R0 * .0105, seed), rib = crest(a + warp * .7, R0 * .031, seed + 7), rise = t < top ? Math.pow(t / top, 1.25) : 1 - (t - top) * 1.6;
++      return base + H * dome * rise * (.66 + .34 * spur) + 15 * rib * smooth(0, .5, t) + 14 * n(.07, 9, t * 14) * smooth(.1, .5, t);
++    }, b0 = pos.length / 3, put = (a, t) => { const R = mix(R0, R1, t); return V(RING.x + Math.cos(a) * R, at(a, t), RING.z + Math.sin(a) * R); };
++    for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
++      const a = i / N * Math.PI * 2, t = j / M, p = put(a, t), da = .004, dt = .012, n = put(a + da, t).sub(put(a - da, t)).cross(put(a, t + dt).sub(put(a, t - dt))).normalize(); if (n.y < 0) n.negate();
++      const wood = woodAt(p.x, p.z) - .36 * t + .13 * (1 - n.y) + .10; pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); lay.push(air, t, air > .3 ? 0 : wood);
++      if (i && j) { const k = b0 + i * (M + 1) + j; idx.push(k, k - 1, k - M - 1, k - M - 1, k - 1, k - M - 2); }
++    }
++    if (air < .3) for (let i = 0; i < 5200 && trees.length < 1500; i++) { const a = rnd() * Math.PI * 2, t = .10 + rnd() * .62, p = put(a, t), w = woodAt(p.x, p.z) - .30 * t; if (w > .30 + rnd() * .24) trees.push([p, 8 + rnd() * 7]); }
+   };
+-  for (let i = 0; i < 22; i++) peak(i / 22 * Math.PI * 2 + rnd() * .16, 820 + rnd() * 50, -170, 150 + rnd() * 90, 215 + rnd() * 120, .62, 150);
+-  for (let i = 0; i < 17; i++) peak(i / 17 * Math.PI * 2 + rnd() * .22, 560 + rnd() * 60, -170, 110 + rnd() * 70, 125 + rnd() * 105, .16 + rnd() * .1, 80);
+-  const g = new THREE.BufferGeometry();
+-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('pk', new THREE.Float32BufferAttribute(pk, 4)); g.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 2)); g.setIndex(idx);
++  range(11, 860, 1120, -150, 430, 220, 10, .56); range(3, 470, 770, -165, 300, 380, 22, .14);
++  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 3)); g.setIndex(idx);
+   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = -8; scene.add(m);
++  // abeti lontani: coni a cinque facce, metà in luce e metà in ombra
++  const c = new THREE.ConeGeometry(.30, 1, 5, 1, true).toNonIndexed(), P = c.attributes.position, cc = [], A = lin('#4b98a3'), B = lin('#37808f'); c.translate(0, .42, 0);
++  for (let i = 0; i < P.count; i += 3) { const x = P.getX(i) + P.getX(i + 1) + P.getX(i + 2), z = P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2), q = x + z < 0 ? A : B; for (let k = 0; k < 3; k++) cc.push(q.r, q.g, q.b); }
++  c.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
++  const im = new THREE.InstancedMesh(c, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), trees.length), o = new THREE.Object3D(); im.frustumCulled = false; im.renderOrder = -7;
++  trees.forEach(([p, h], i) => { o.position.copy(p); o.scale.set(h, h * 1.15, h); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); scene.add(im);
+ }
+ // colline di bosco in lontananza e banchi di nuvole: sagome piatte
+ function buildFar() {
+   const pos = [], col = [], idx = [], tri = (R, a, y, pts, c) => { const b = pos.length / 3; for (const [u, v] of pts) { pos.push(RING.x + Math.cos(a) * R + Math.sin(a) * u, y + v, RING.z + Math.sin(a) * R - Math.cos(a) * u); col.push(c.r, c.g, c.b); } for (let i = 1; i < pts.length - 1; i++) idx.push(b, b + i, b + i + 1); };
+-  for (const [R, y0, amp, c1, c2, seed] of [[450, -112, 34, '#9fd0ea', '#8dc3e2', 3], [405, -136, 30, '#7fbcd4', '#6dadc9', 8], [365, -160, 28, '#62a8b8', '#5199ac', 13], [325, -186, 28, '#4a969c', '#3d8890', 21], [288, -216, 28, '#3a8784', '#2f7a78', 34], [252, -250, 30, '#2f7a70', '#266c64', 55]]) {
++  for (const [R, y0, amp, c1, c2, seed] of [[372, -158, 30, '#6fb3c6', '#5ea4ba', 13], [325, -186, 28, '#4a969c', '#3d8890', 21], [288, -216, 28, '#3a8784', '#2f7a78', 34], [252, -250, 30, '#2f7a70', '#266c64', 55]]) {
+     const A = lin(c1), B = lin(c2), top = (a) => y0 + amp * (noise(Math.cos(a) * 3 + 5, seed, Math.sin(a) * 3 + 5) * 1.6 + .25 * noise(Math.cos(a) * 11 + 5, seed, Math.sin(a) * 11 + 5)), S = 150;
+     for (let i = 0; i < S; i++) { const a = i / S * Math.PI * 2, b = (i + 1) / S * Math.PI * 2, k = pos.length / 3; for (const [q, v] of [[a, -330], [a, top(a)], [b, -330], [b, top(b)]]) { pos.push(RING.x + Math.cos(q) * R, v, RING.z + Math.sin(q) * R); col.push(A.r, A.g, A.b); } idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+     const F = 250;
+     for (let i = 0; i < F; i++) { const a = (i + rnd() * .8) / F * Math.PI * 2, h = 7.5 * (.7 + rnd() * .9), w = h * .27, y = top(a) - h * .22, c = rnd() < .5 ? A : B; tri(R - 1, a, y, [[-w, 0], [w, 0], [0, h]], c); }
++    // gruppi di abeti anche sul pendio: un tono appena più scuro, più radi verso il basso
++    for (let i = 0; i < 620; i++) { const a = rnd() * Math.PI * 2, d = 5 + rnd() * rnd() * 46; if (noise(Math.cos(a) * 19 + 40, seed + d * .05, Math.sin(a) * 19 + 40) < .50) continue; const h = 6.5 * (.7 + rnd() * .8), w = h * .27; tri(R - 2, a, top(a) - d - h * .5, [[-w, 0], [w, 0], [0, h]], B); }
+   }
+   // nuvole: gruppi di dischi con pancia azzurra
+   const wh = lin('#ffffff'), sh = lin('#cfe6ff'), puff = (a, R, y, s) => {
+@@ -1794,62 +1830,73 @@ function buildFar() {
+     for (const [c, dy, dr, r] of [[sh, -s * .10, 0, 1], [wh, 0, -2, .94]]) for (const [x, yy, rr] of parts) { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14 * Math.PI; pts.push([x + Math.cos(t) * rr * r, Math.max(-s * .1, yy * .7 + Math.sin(t) * rr * .8 * r) + dy]); } pts.push([x - rr * r, -s * .14 + dy], [x + rr * r, -s * .14 + dy]); tri(R + dr, a, y, pts, c); }
+   };
+   for (let i = 0; i < 15; i++) puff(i / 15 * Math.PI * 2 + rnd() * .3, 900, 150 + rnd() * 190, 26 + rnd() * 30);
+-  for (let i = 0; i < 20; i++) puff(i / 20 * Math.PI * 2 + rnd() * .2, 500, -78 + rnd() * 26, 20 + rnd() * 18);
+   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = -6; scene.add(m);
+ }
+ 
+-/* ---------- oggetti di scena: cancelletto, pali, rifugio, seggiovia, gatto delle nevi ---------- */
++/* ---------- oggetti di scena: cartelli, vele, reti, rifugio, seggiovia, gatto delle nevi ---------- */
+ const flagTime = { value: 0 };
+ let chairs = null;
+-const LINE_COL = { M: '#1a86f0', L: '#e8352c' };         // colore di ogni linea: cartelli, lettere, bandierine
+-const signs = { M: {}, L: {} };                          // cartelli della scelta: center, w, h (metri) per chi deve toccarli sullo schermo
+-const GATE_Z = LINES.M.SIM.CFG.LANE_LOCK - 10, own = {}; // portale dei cartelli; own = oggetti da mostrare solo a chi è su quella linea
++const LINE_COL = { M: '#e8352c', L: '#1b1e2d' };         // M rossa, L nera: cartelli, vele, pulsanti e targhetta (nel CSS: --lm e --ll)
++// Cartelli tondi su palo. I due alla partenza fanno scegliere la linea (signs: center, w, h in metri per chi deve toccarli sullo schermo); altri due stanno accanto ai kicker.
++const START_SIGNS = { M: [-6.6, 92], L: [6.6, 92] };     // [x, z]: fuori dalla curva che porta in corsia, così il rider ci passa accanto e la camera non li trova mai davanti
++const signs = { M: {}, L: {} };
+ const glow = { id: null, line: null, t: 0 };
+ function lightSign(id) { glow.id = signs[id] ? id : null; if (glow.id) signs[id].pop = 0; }
+ // lettere a tratti dritti in un quadrato 1x1: niente font da aspettare, bordi sempre nitidi
+-const GLYPH = {
+-  M: [[0, 0, 0, 1, .27, 1, .5, .56, .73, 1, 1, 1, 1, 0, .74, 0, .74, .56, .5, .14, .26, .56, .26, 0]], L: [[0, 0, 0, 1, .31, 1, .31, .25, 1, .25, 1, 0]], I: [[.3, 0, .3, 1, .7, 1, .7, 0]],
+-  N: [[0, 0, 0, 1, .29, 1, .7, .46, .7, 1, 1, 1, 1, 0, .71, 0, .3, .54, .3, 0]], E: [[0, 0, 0, 1, 1, 1, 1, .77, .34, .77, .34, .61, .9, .61, .9, .39, .34, .39, .34, .23, 1, .23, 1, 0]],
+-  A: [[0, 0, .34, 1, .66, 1, 1, 0, .71, 0, .65, .2, .35, .2, .29, 0], [.42, .41, .5, .7, .58, .41]],
+-};
+-const poly = (a, w = 1, h = 1, x = 0, y = 0) => { const p = []; for (let i = 0; i < a.length; i += 2) p.push(new THREE.Vector2(x + a[i] * w, y + a[i + 1] * h)); return p; };
+-const shape = (a, w, h, x, y) => new THREE.Shape(poly(a, w, h, x, y));
+-const glyph = (c, w, h, x = -w / 2, y = -h / 2) => { const s = shape(GLYPH[c][0], w, h, x, y); if (GLYPH[c][1]) s.holes.push(new THREE.Path(poly(GLYPH[c][1], w, h, x, y))); return s; };
++const GLYPH = { M: [0, 0, 0, 1, .27, 1, .5, .56, .73, 1, 1, 1, 1, 0, .74, 0, .74, .56, .5, .14, .26, .56, .26, 0], L: [0, 0, 0, 1, .33, 1, .33, .27, 1, .27, 1, 0] };
++const shape = (a, w = 1, h = 1, x = 0, y = 0) => { const p = []; for (let i = 0; i < a.length; i += 2) p.push(new THREE.Vector2(x + a[i] * w, y + a[i + 1] * h)); return new THREE.Shape(p); };
+ const slab = (s, d) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
+-// Un cartello: assi di legno, tavola colorata con la lettera, freccia gialla verso la corsia con la sagoma del salto, neve in cima.
+-function buildSign(id, x, y) {
+-  const s = signs[id], q = id === 'M' ? 1 : -1, T = LINES[id].PHYS.T, col = LINE_COL[id], WOOD = '#b06a40', WOOD2 = '#8a5030', NAVY = '#1d2b4f', WHITE = '#ffffff', k = new Kit(), W = 3.7, r = new THREE.Group();
+-  for (const [i, dw] of [.10, -.08, .04, -.04].entries()) k.add(box(W + dw, .80, .16), i % 2 ? WOOD2 : WOOD, dw * .4, 1.91 - i * .84, 0, 0, 0, dw * .06);
+-  for (const e of [-1, 1]) k.add(box(.24, 4.9, .14), WOOD2, e * 1.22, .22, -.14), k.add(rod(.045, 1.0, 5), NAVY, e * 1.22, 3.05, -.14);
+-  k.add(box(W - .42, 2.86, .10), col, 0, .66, .12);
+-  k.add(slab(glyph(id, id === 'M' ? 2.05 : 1.55, 1.78), .10), WHITE, id === 'L' ? .08 : 0, .24, .16);
+-  let u = -1.16; for (const c of 'LINEA') { const w = c === 'I' ? .30 : .42; k.add(slab(glyph(c, w, .44, 0, 0), .07), '#ffe27a', u, 1.36, .16); u += w + .10; }
+-  k.add(slab(shape([-1.86, -.50, -1.86, .50, 1.42, .50, 2.16, 0, 1.42, -.50], q, 1, 0, 0), .14), '#ffc81a', 0, -1.62, .10);
+-  { const t = T.lipH / TL.lipH, h = .16 + .52 * t, w = .55 + .95 * t; k.add(slab(shape([0, 0, w * .55, h * .28, w, h, w, 0], q, 1, -q * w * .62, -h / 2), .06), NAVY, 0, -1.62, .24); }   // sagoma: la stessa proporzione dei due kicker
+-  for (const [dx, w, h] of [[-.95, 1.7, .22], [.35, 2.0, .28], [1.35, 1.0, .18]]) k.add(new THREE.SphereGeometry(.5, 12, 8).scale(w, h * 2, .56), WHITE, dx, 2.36, .02);
+-  const halo = new Kit().add(box(W + .34, 3.62, .08), '#ffd21f', 0, .66, -.05).add(slab(shape([-2.0, -.66, -2.0, .66, 1.48, .66, 2.44, 0, 1.48, -.66], q, 1, 0, 0), .08), '#ffd21f', 0, -1.62, -.02);
+-  s.w = W + .3; s.h = 4.7; s.center = V(x, y, GATE_Z); s.on = 1; s.pop = 9; s.view = 1; s.x = x; s.y = y;
+-  s.dull = { value: 0 }; s.root = r; r.position.copy(s.center); r.rotation.y = Math.PI; scene.add(r);
+-  const [m] = inkedKit(k, 1.1, r); s.halo = inkedKit(halo, 1.1, r);
++const disc = (r, d) => new THREE.CylinderGeometry(r, r, d, 36).rotateX(Math.PI / 2);
++// disegna un cartello nel kit k: palo e disco del colore della linea, filetto e lettera bianchi, tappo scuro, neve al piede e in cima. Guarda verso monte. R = raggio, H = altezza del centro
++function signKit(k, id, R, H, x = 0, y = 0, z = 0) {
++  const col = LINE_COL[id], W = '#ffffff', w = R * (id === 'M' ? 1.06 : .78), h = R * 1.02, face = (g, c, dx, dy, d) => k.add(g, c, x - dx, y + H + dy, z - d, 0, Math.PI, 0);
++  k.add(rod(R * .085, H + R * 1.42 + .3, 9), col, x, y + (H + R * 1.42 - .3) / 2, z + .10); k.add(rod(R * .10, R * .22, 9), id === 'M' ? INK : W, x, y + H + R * 1.46, z + .10);
++  k.add(disc(R, .10), W, x, y + H, z); k.add(disc(R * .90, .06), col, x, y + H, z - .05);
++  face(slab(shape(GLYPH[id], w, h, -w / 2, -h / 2), .05), W, id === 'L' ? R * .05 : 0, 0, .07);
++  k.add(new THREE.SphereGeometry(R * .62, 14, 7).scale(1, .40, .30), W, x + R * .12, y + H + R * .93, z + .02);
++  k.add(new THREE.SphereGeometry(.5, 12, 7).scale(R * 1.1, .42, R * .9), W, x, y, z + .10);
++}
++function buildSign(id) {
++  const s = signs[id], [x, z] = START_SIGNS[id], R = .98, H = 2.5, r = new THREE.Group(), k = new Kit(), halo = new Kit().add(disc(R + .13, .06), '#ffd21f', 0, H, .03);
++  signKit(k, id, R, H); s.x = x; s.z = z; s.r = R; s.w = s.h = 2 * R; s.center = V(x, heightAt(x, z) + H, z); s.on = 1; s.pop = 9; s.view = 1; s.dull = { value: 0 };
++  s.root = r; r.position.set(x, heightAt(x, z), z); r.rotation.y = id === 'M' ? .10 : -.10; scene.add(r);
++  const [m] = inkedKit(k, 1.2, r); s.halo = inkedKit(halo, 1.2, r);
+   m.material.onBeforeCompile = (p) => { p.uniforms.dull = s.dull; p.fragmentShader = 'uniform float dull;\n' + p.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,mix(vec3(dot(outgoingLight,vec3(.3,.55,.15))),vec3(.55,.68,.86),.55),dull);\n#include <opaque_fragment>'); };
+ }
+-function tickSigns(t) {                                  // rimbalzo del cartello scelto; quando la camera ci arriva sotto i cartelli si tolgono di mezzo
+-  const dt = clamp(t - glow.t, 0, .05), still = calm(), lit = glow.id; glow.t = t;
++const _toRider = V(), _toSign = V();
++function tickSigns(t) {                                  // rimbalzo del cartello scelto; un cartello che finirebbe fra la camera e il rider si abbassa nella neve
++  const dt = clamp(t - glow.t, 0, .05), still = calm(), lit = glow.id, e = still ? 1 : damp(9, dt); glow.t = t;
+   if (glow.line !== line.id) lightSign(glow.line = line.id);
+-  for (const id in own) for (const m of own[id]) m.visible = line.id === id;
++  const eye = camera.position; _toRider.copy(anim.pos).setY(anim.pos.y + 1).sub(eye); const far = _toRider.length(); _toRider.divideScalar(far || 1);
+   for (const id in signs) {
+-    const s = signs[id], on = lit ? +(lit === id) : .5, far = +(camera.position.z < GATE_Z - 11), e = still ? 1 : damp(9, dt); s.pop += dt;
+-    s.on += (on - s.on) * e; s.view += (far - s.view) * (still ? 1 : damp(14, dt)); s.dull.value = lit && lit !== id ? (1 - s.on) * .55 : 0;
++    const s = signs[id], on = lit ? +(lit === id) : .5, along = _toSign.copy(s.center).sub(eye).dot(_toRider), off = _toSign.addScaledVector(_toRider, -along).length();
++    const free = !started || along > far - 1 || along < -3 || off > s.r + 1 + 1.3 * clamp(1 - along / 6, 0, 1); s.pop += dt;
++    s.on += (on - s.on) * e; s.view += (+free - s.view) * (still ? 1 : damp(12, dt)); s.dull.value = lit && lit !== id ? (1 - s.on) * .45 : 0;
+     for (const m of s.halo) m.visible = lit === id;
+-    const k = Math.max(.001, s.view * (.90 + .14 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on))); s.root.visible = s.view > .02;
+-    const a = still ? 0 : Math.sin(t * 1.2 + s.x) * .018; s.root.scale.setScalar(k); s.root.rotation.z = a; s.root.position.set(s.x - a * 3.4, s.y, GATE_Z);
++    const k = Math.max(.001, s.view * (.94 + .10 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on))); s.root.visible = s.view > .02;
++    s.root.scale.setScalar(k); s.root.rotation.z = still ? 0 : Math.sin(t * 1.2 + s.x) * .012;
+   }
+ }
+-const LIFT = { x: 31 + EX, zs: [28, 84, 140, 196, 252, 308], top: (z) => heightAt(31 + EX, z) + 9.2 };
++const LIFT = { x: -46, zs: [28, 84, 140, 196, 252, 308], top: (z) => heightAt(-46, z) + 9.2 };   // dal lato della camera: in volo i piloni restano alle sue spalle
+ const liftY = (z) => { const i = clamp(Math.floor((z - LIFT.zs[0]) / 56), 0, LIFT.zs.length - 2), t = (z - LIFT.zs[i]) / 56; return mix(LIFT.top(LIFT.zs[i]), LIFT.top(LIFT.zs[i + 1]), t) - Math.sin(clamp(t, 0, 1) * Math.PI) * 1.5; };
++// Reti arancioni ai bordi: maglia vera da vicino, che da lontano si chiude in una fascia piena più chiara
++function buildNets(k, list) {
++  const pos = [], uv = [], idx = [];
++  for (const [x, za, zb] of list) for (let z = za; z < zb - .1; z += 3) {
++    const y = heightAt(x, z), y2 = heightAt(x, z + 3), b = pos.length / 3; k.add(rod(.05, 1.75, 6), '#f4f7ff', x, y + .72, z); k.add(rod(.06, .16, 6), '#ff7a1a', x, y + 1.62, z);
++    for (const [q, h, zz] of [[0, .12, z], [0, 1.38, z], [1, .12, z + 3], [1, 1.38, z + 3]]) { pos.push(x, (q ? y2 : y) + h - (h > 1 ? .0 : 0), zz); uv.push(zz, h); } idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
++  }
++  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
++  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { a: { value: lin('#ff7a1a') }, b: { value: lin('#ffc08a') } },
++    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
++    fragmentShader: `varying vec2 u;uniform vec3 a,b;void main(){vec2 q=vec2(u.x+u.y,u.x-u.y)/.17,f=abs(fract(q)-.5);float w=fwidth(q.x)+fwidth(q.y),m=step(min(.5-f.x,.5-f.y),.13),rim=step(u.y,.22)+step(1.27,u.y),near=1.-smoothstep(.25,.6,w);
++      if(m+rim<.5&&near>.5)discard;gl_FragColor=vec4(mix(mix(b,a,.45),a,max(near,min(rim,1.))),1.);
++      #include <colorspace_fragment>
++      }` })); scene.add(m);
++}
+ function buildProps() {
+-  const k = new Kit(), NAVY = '#1d2b4f', WOOD = '#a8623c', WOOD2 = '#7f452b', RED = '#e8452c', SUNY = '#ffc81a', WHITE = '#ffffff', GREY = '#8b9bb8', ICE = '#8db4f2', STEEL = '#5a7cc0';   // dietro al rider niente rosso, arancio o blu notte: sono i colori di guanti, casco e pantaloni
++  const k = new Kit(), NAVY = '#1d2b4f', WOOD = '#a8623c', WOOD2 = '#7f452b', RED = '#e8452c', SUNY = '#ffc81a', WHITE = '#ffffff', GREY = '#8b9bb8';   // dietro al rider niente rosso, arancio o blu notte: sono i colori di guanti, casco e pantaloni
+   // cancelletto di partenza: un corridoio basso, visto di taglio da dietro. Non copre né il rider né i cartelli della scelta.
+   const gz = CFG.START_Z - 1.1, gy = groundY(gz), tilt = Math.atan(-slopeAt(gz)), up = (d) => gy - slopeAt(gz) * d;   // d = metri a monte del cancelletto
+   k.add(box(5.2, .3, 3.2), WOOD, 0, up(1.9) - .02, gz - 1.9, tilt); for (let i = 0; i < 4; i++) k.add(box(5.0, .02, .05), WOOD2, 0, up(.95 + i * .64) + .145, gz - .95 - i * .64, tilt);
+@@ -1859,49 +1906,22 @@ function buildProps() {
+     k.add(box(.10, .66, 3.3), '#7434e0', s * 2.6, up(1.9) + .74, gz - 1.9, tilt);
+     for (let i = 0; i < 4; i++) for (const q of [-1, 1]) { const d = .85 + i * .7; k.add(new THREE.CylinderGeometry(.27, .27, .05, 3).rotateX(Math.PI / 2), i % 2 ? WHITE : SUNY, s * 2.6 + q * .055, up(d) + .70, gz - d, 0, q * Math.PI / 2, 0); }
+   }
+-  // La camera sta dal lato -x: niente di alto da quella parte del rider. Le bandierine stanno solo dietro di lui (lato +x);
+-  // quelle della linea M cadono davanti alla camera della L, quindi si vedono solo a chi è sulla M (gruppo own).
+-  const flags = { M: [], L: [] }, poles = { M: new Kit(), L: k }, X0 = LINES.M.SIM.CFG.LANE_LOCK + 8;
+-  const flag = (id, x, z, h, s, y = heightAt(x, z)) => { poles[id].add(rod(.045, h, 6), WHITE, x, y + h / 2 - .1, z); flags[id].push([x, y + h - .1 - .22 * s, z, LINE_COL[id], s]); };
+-  for (let z = X0; z < TL.zOut + 30; z += 8) flag('L', EDGE + .4, z, 1.8, 1);
+-  for (let z = SPLIT + 12; ledge(z).up === 0 && z < TM.zKnuckle + 2; z += 6) flag('M', MID[0] + .1, z, 1.7, 1);
+-  // il labbro ha un segnale verticale sul bordo lontano, e una vela con la lettera della linea all'attacco del kicker
++  buildSign('M'); buildSign('L');
++  // accanto a ogni kicker, sul lato esterno: il suo cartello all'attacco della rampa e due vele dietro il labbro. Quelli della M stanno dal lato della camera:
++  // le distanze sono misurate sul suo percorso, così in volo restano sempre staccati dal rider
++  const sails = [];
+   for (const l of [LINES.M, LINES.L]) {
+-    const T = l.PHYS.T, id = l.id, x = l.x + KICK_W[id], K = poles[id]; flag(id, x + .28, T.zLip - .2, 2.0, 1.25, T.yLip - .4); for (const h of [.55, 1.05]) K.add(rod(.06, .24, 6), LINE_COL[id], x + .28, T.yLip - .4 + h, T.zLip - .2);   // palo a fasce: è un segnale, non una gamba
+-    const H = 3.0 + T.lipH * .42, vx = x + kickSkirt(l, T.z1 + 1) + .55, vz = T.z1 + 1, vy = baseY(l, vz), at = (g, c, a, b, d) => { const p = V(a, 0, d).applyAxisAngle(AY, Math.PI + .75); K.add(g, c, vx + p.x, vy + b, vz + p.z, 0, Math.PI + .75, 0); };
+-    at(rod(.06, H + .5, 6), NAVY, -.62, H / 2 + .1, 0); at(slab(shape([-.62, .55, -.62, H + .3, -.30, H + .3, .30, H - .05, .58, H - .8, .62, .8, .3, .55]), .06), LINE_COL[id], 0, 0, -.03); at(slab(glyph(id, .84, 1.15), .05), WHITE, .02, H * .56, .03);
+-    at(new THREE.SphereGeometry(.5, 10, 6).scale(1, .5, 1), WHITE, -.62, .02, 0);
+-  }
+-  // paletti bassi con corda sul ciglio della L, sopra la parete: sfondo per chi atterra sulla M, davanti alla camera della L non servono
+-  { const at = (z) => V(MID[1] + .45, heightAt(MID[1] + .45, z), z); let a = null; for (let z = TM.zKnuckle + 10; z < TL.zLandEnd + 4; z += 4) { const b = at(z); poles.M.add(rod(.06, 1.1, 6), z % 8 < 4 ? STEEL : WHITE, b.x, b.y + .45, z); if (a) { const d = b.clone().sub(a); poles.M.add(box(.05, .05, d.length()), ICE, b.x, (a.y + b.y) / 2 + .82, (a.z + z) / 2, -Math.atan2(d.y, d.z), 0, 0); } a = b; } }
+-  // portale della scelta: due pali fuori dalle corsie, corda con bandierine e i due cartelli appesi. Il rider ci passa sotto da qualunque corsia arrivi.
+-  { const y = heightAt(0, GATE_Z), X = 20.6, sag = (x) => y + 8.75 + 2 * (x / X) ** 2, N = 36;
+-    for (const s of [-1, 1]) { const c = LINE_COL[s < 0 ? 'M' : 'L']; k.add(rod(.28, 11.7, 9, .20), WOOD, s * X, y + 5.25, GATE_Z); for (const h of [1.3, 1.95]) k.add(rod(.285, .34, 9, .28), h < 1.5 ? c : WHITE, s * X, y + h, GATE_Z);
+-      k.add(new THREE.SphereGeometry(.42, 10, 7).scale(1, .62, 1), WHITE, s * X, y + 11.2, GATE_Z); k.add(new THREE.SphereGeometry(.9, 12, 7).scale(1, .5, 1), WHITE, s * X, y, GATE_Z); k.add(rod(.05, 6.4, 5), NAVY, s * (X + 1.55), y + 4.0, GATE_Z - 1.2, .36, 0, s * .46); }
+-    for (let i = 0; i < N; i++) { const a = -X + i / N * 2 * X, b = a + 2 * X / N, m = (a + b) / 2, d = sag(b) - sag(a); k.add(box(Math.hypot(b - a, d) + .03, .08, .08), NAVY, m, (sag(a) + sag(b)) / 2, GATE_Z, 0, 0, Math.atan2(d, b - a));
+-      if (Math.abs(m) > 4.9) k.add(slab(shape([-.36, 0, .36, 0, 0, -.8]), .04), i % 2 ? WHITE : LINE_COL[m < 0 ? 'M' : 'L'], m, sag(m) - .04, GATE_Z); }
+-    buildSign('M', -2.3, y + 5.95); buildSign('L', 2.3, y + 5.95); }
+-  // la lettera della linea dipinta sulla rampa del kicker (si legge da dietro) e sul fianco verso la camera
+-  { const p = [], c = [], paint = (id, w, h, dim, f) => { // triangoli piccoli, così la vernice segue la curva della rampa
+-      const a = new THREE.ShapeGeometry(glyph(id, w, h)).toNonIndexed().attributes.position, C = lin(LINE_COL[id]), P = (i) => [a.getX(i), a.getY(i)];
+-      const cut = (A, B, D) => { const L = [[A, B, D], [B, D, A], [D, A, B]].map((t) => [Math.hypot(t[0][0] - t[1][0], t[0][1] - t[1][1]), t]).sort((x, y) => y[0] - x[0])[0], [q, r, o] = L[1]; if (L[0] < .9) { for (const v of [A, B, D]) p.push(...f(...v)), c.push(C.r, C.g, C.b, dim); return; } const m = [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2]; cut(q, m, o); cut(m, r, o); };
+-      for (let i = 0; i < a.count; i += 3) cut(P(i), P(i + 1), P(i + 2));
+-    };
+-    for (const l of [LINES.M, LINES.L]) {
+-      const T = l.PHYS.T, id = l.id, len = T.zLip - T.z1, h = len * .56, zc = T.zLip - 1.3 - h / 2, w = T.kStraight * .56, u0 = T.zLip - .4 - w / 2, hs = kickRise(l, u0 - w / 2) * .66;
+-      paint(id, id === 'M' ? 4.6 : 4.2, h, .6, (u, v) => [l.x - u, l.PHYS.groundY(zc + v) + .02, zc + v]);
+-      paint(id, w, hs, 1, (u, v) => { const z = u0 + u, r = kickRise(l, z), q = v + hs / 2 + r * .12; return [l.x - KICK_W[id] - (1 - q / r) * kickSkirt(l, z) - .03, T.y0 + q + .02, z]; });
+-    }
+-    const g = new THREE.BufferGeometry(), m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, ...BEHIND }), q = new THREE.Mesh(g, m); q.renderOrder = ORDER.snow;   // prima di onda e scie
+-    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a=mix(vColor.a,1.,smoothstep(18.,40.,vFogDepth));\n#include <opaque_fragment>'); };   // da vicino schiarisce: sotto conta il rider
+-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); scene.add(q); }
+-  // manica a vento, pala piantata nella neve, rete arancione
+-  k.add(rod(.07, 4.6, 6), NAVY, 20.2, TL.y0 + 2.2, TL.zLip - 1); flags.L.push([20.2, TL.y0 + 4.1, TL.zLip - 1, '#ff8a1f', 2.6]);
+-  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(19.6, TL.y0 + .12, TL.zLip - 4.5).addScaledVector(ax, t).toArray();
++    const T = l.PHYS.T, id = l.id, e = Math.sign(l.x), out = l.x + e * KICK_W[id], sx = e * 15, sz = T.z1 + 4; signKit(k, id, 1.45, 3.5, sx, heightAt(sx, sz), sz);
++    for (const [dx, dz, h, a, b] of [[1.2, .8, 3.9 + T.lipH * .42, LINE_COL[id], WHITE], [2.6, 1.9, 3.1 + T.lipH * .34, WHITE, LINE_COL[id]]]) { const x = out + e * (dx + (id === 'M' ? 2.4 : .4)), z = T.zLip + dz, y = heightAt(x, z); k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
++  }
++  // bandierine basse lungo i bordi della rincorsa, reti arancioni, pala piantata nella neve
++  const flags = [], flag = (x, z, h, s, c, y = heightAt(x, z)) => { k.add(rod(.045, h, 6), WHITE, x, y + h / 2 - .1, z); flags.push([x, y + h - .1 - .22 * s, z, c, s]); };
++  for (let z = 98, i = 0; z < TM.z0 + 8; z += 12, i++) for (const s of [-1, 1]) flag(s * (EDGE + .5), z, 2.2, 1.2, i % 2 ? SUNY : '#3f8ff0');
++  buildNets(k, [[EDGE + 1.1, 116, 167], [-EDGE - 1.1, 128, 152]]);
++  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(12.4, TL.y0 + .12, TL.z1 - 2).addScaledVector(ax, t).toArray();
+     k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }
+-  for (let z = TL.zKnuckle + 14; z < TL.zKnuckle + 50; z += 3) { const x = 14.6 + EX, y = heightAt(x, z), y2 = heightAt(x, z + 3), an = Math.atan2(y2 - y, 3); k.add(rod(.05, 1.4, 6), STEEL, x, y + .55, z); for (const h of [.55, 1.05]) k.add(box(.03, .2, 3 / Math.cos(an)), h > 1 ? '#4fb0f5' : WHITE, x, (y + y2) / 2 + h, z + 1.5, -an, 0, 0); }
+-  // gatto delle nevi accanto al tavolo
+-  { const { x, z } = CAT, y = heightAt(x, z) - .12, a = -.55, at = (g, c, dx, dy, dz, rx = 0, ry = 0, rz = 0) => { const p = V(dx, dy, dz).applyAxisAngle(AY, a); k.add(g, c, x + p.x, y + p.y, z + p.z, rx, a + ry, rz); };
++  // gatto delle nevi fermo a lato del tavolo
++  { const { x, z } = CAT, y = heightAt(x, z) - .12, a = .42, at = (g, c, dx, dy, dz, rx = 0, ry = 0, rz = 0) => { const p = V(dx, dy, dz).applyAxisAngle(AY, a); k.add(g, c, x + p.x, y + p.y, z + p.z, rx, a + ry, rz); };
+     for (const s of [-1, 1]) { at(box(1.0, .85, 4.4), '#2a3552', s * 1.35, .5, 0); for (let i = -1; i <= 1; i++) at(rod(.27, 1.06, 10), GREY, s * 1.35, .5, i * 1.3, 0, 0, Math.PI / 2); }
+     at(box(2.3, .9, 3.8), RED, 0, 1.25, -.1); at(box(2.1, 1.35, 1.9), RED, 0, 2.2, .55); at(box(2.14, .75, 1.94), '#aee3ff', 0, 2.38, .58); at(box(2.3, .16, 2.1), WHITE, 0, 2.95, .55); at(box(.5, .18, .3), SUNY, 0, 3.1, .5);
+     at(box(4.4, .95, .18), SUNY, 0, .55, 3.1, -.2); for (const s of [-1, 1]) at(box(.16, .16, 1.2), NAVY, s * .8, .65, 2.6); at(box(3.8, .4, .7), NAVY, 0, .4, -2.7); }
+@@ -1915,20 +1935,29 @@ function buildProps() {
+     k.add(box(1.8, .2, 7), WOOD, x - 3.7, y + .72, z); k.add(box(1.7, 2.4, 6.8), WOOD2, x - 3.7, y - .55, z); }
+   // seggiovia
+   for (const z of LIFT.zs) { const y = heightAt(LIFT.x, z); k.add(rod(.26, 10, 8, .2), GREY, LIFT.x, y + 4.4, z); k.add(box(5.2, .3, .3), GREY, LIFT.x, y + 9.3, z); for (const s of [-1, 1]) k.add(box(.3, .3, 1.7), NAVY, LIFT.x + s * 2.4, y + 9.1, z); }
+-  inkedKit(k, .75); own.M = inkedKit(poles.M, .75);
++  inkedKit(k, .75);
+   const cable = new Kit(); for (const s of [-1, 1]) for (let z = LIFT.zs[0]; z < LIFT.zs.at(-1) - 1; z += 7) { const a = liftY(z), b = liftY(z + 7); cable.add(box(.07, .07, Math.hypot(7, b - a)), NAVY, LIFT.x + s * 2.4, (a + b) / 2, z + 3.5, -Math.atan2(b - a, 7), 0, 0); }
+   scene.add(new THREE.Mesh(cable.build(), new THREE.MeshBasicMaterial({ color: '#33456e' })));
+   const ck = new Kit(); ck.add(rod(.05, 2.3, 5), '#33456e', 0, -1.15, 0).add(box(1.7, .12, .6), RED, 0, -2.5, .1).add(box(1.7, .75, .1), RED, 0, -2.1, -.22, .15).add(box(.08, .9, .08), '#33456e', .85, -2.2, .1).add(box(.08, .9, .08), '#33456e', -.85, -2.2, .1).add(box(1.7, .1, .62), WHITE, 0, -2.42, .1);
+   chairs = new THREE.InstancedMesh(ck.build(), toon({ vertexColors: true }), 22); chairs.frustumCulled = false; scene.add(chairs);
+-  // bandierine al vento: un solo disegno, ondeggiano nel vertex shader
+-  const fm = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+-  for (const id in flags) {
+-  const fp = [], fc = [], fu = [], fi = [];
+-  for (const [x, y, z, c, s] of flags[id]) { const C = lin(c), D = C.clone().multiplyScalar(.72), n = 6, b = fp.length / 3; for (let i = 0; i <= n; i++) for (const v of [0, 1]) { const long = s > 2, t = i / n, taper = long ? mix(.5, .28, t) : mix(.44, .10, t); fp.push(x, y + (v - .5) * taper * (long ? 1.2 : s), z); fu.push(t * (long ? 1.9 : .62 * s), t); const q = long && Math.floor(t * 5) % 2 ? lin('#ffffff') : C; fc.push(q.r, q.g, q.b); } for (let i = 0; i < n; i++) { const a = b + i * 2; fi.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }
+-  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fg.setAttribute('wind', new THREE.Float32BufferAttribute(fu, 2)); fg.setIndex(fi);
+-  const fl = new THREE.Mesh(fg, fm); fl.frustumCulled = false; scene.add(fl); own[id]?.push(fl);
+-  }
+-  fm.onBeforeCompile = (s) => { s.uniforms.t = flagTime; s.vertexShader = 'attribute vec2 wind;uniform float t;varying float vS;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;float w=sin(wind.x*5.-t*7.+position.z*.7+position.x);transformed.z+=wind.x*.96;transformed.x+=w*.13*wind.y+wind.x*.12;transformed.y-=wind.x*wind.x*.10;vS=cos(wind.x*5.-t*7.+position.z*.7+position.x);'); s.fragmentShader = 'varying float vS;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(.70,1.,smoothstep(-.02,.02,vS+.25));'); };
++  // bandierine e vele: un solo disegno, ondeggiano nel vertex shader. wind = [metri dal palo, quota da 0 a 1 sulla tela, 1 = vela]
++  const fp = [], fc = [], fu = [], fi = [], put = (p, c, w) => { fp.push(...p); fc.push(c.r, c.g, c.b); fu.push(...w); };
++  for (const [x, y, z, c, s] of flags) { const C = lin(c), n = 5, b = fp.length / 3; for (let i = 0; i <= n; i++) for (const v of [0, 1]) { const t = i / n; put([x, y + (v - .5) * mix(.44, .08, t) * s, z], C, [t * .62 * s, t, 0]); } for (let i = 0; i < n; i++) { const a = b + i * 2; fi.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }
++  // vela: stretta e alta, orlo dritto sul palo, bordo libero curvo che si chiude in punta. Tre fasce di colore a taglio netto
++  for (const [x, y, z, h, e, a, b2] of sails) {
++    const n = 22, lo = h * .16, w = (t) => .30 * h * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, t - .30) / .70, 2.2)), .55) * mix(.70, 1, smooth(0, .22, t)); let prevC = null;
++    for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, c = lin(t0 > .22 && t0 < .34 || t0 > .40 && t0 < .44 ? b2 : a), q = fp.length / 3; for (const t of [t0, t1]) for (const u of [0, .5, 1]) put([x, y + mix(lo, h, t), z], c, [e * w(t) * u * .62, t, 1]); fi.push(q, q + 3, q + 1, q + 1, q + 3, q + 4, q + 1, q + 4, q + 2, q + 2, q + 4, q + 5); }
++  }
++  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fg.setAttribute('wind', new THREE.Float32BufferAttribute(fu, 3)); fg.setIndex(fi);
++  const fm = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), fl = new THREE.Mesh(fg, fm); fl.frustumCulled = false; scene.add(fl);
++  fm.onBeforeCompile = (s) => {
++    s.uniforms.t = flagTime;
++    s.vertexShader = 'attribute vec3 wind;uniform float t;varying float vS;\n' + s.vertexShader.replace('#include <begin_vertex>', `
++      vec3 transformed=position; float d=abs(wind.x),ph=d*5.-t*7.+position.z*.7+position.x;
++      if(wind.z<.5){transformed.z+=d*.96;transformed.x+=sin(ph)*d*.13+d*.12;transformed.y-=d*d*.10;vS=cos(ph);}
++      else{float q=sin(wind.y*5.-t*3.2+position.z)*.10+.10;transformed.x+=wind.x*cos(q*2.);transformed.z+=d*(.35+q*1.6);transformed.x+=sign(wind.x)*pow(wind.y,4.)*.22;vS=.6-d*.9+q;}`);
++    s.fragmentShader = 'varying float vS;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(.72,1.,smoothstep(-.02,.02,vS+.25));');
++  };
+ }
+ const _o = new THREE.Object3D();
+ function tickWorld(t) {
+@@ -1995,7 +2024,7 @@ const puffs = (() => {
+         life[i] -= dt; const j = i * 3, u = 1 - life[i] / max[i], d = Math.exp(-drag[i] * dt);
+         vel[j] *= d; vel[j + 1] = vel[j + 1] * d - grav[i] * dt; vel[j + 2] *= d;
+         pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
+-        if (grav[i] > 0) { const gy = (Math.abs(pos[j]) < 13 ? groundY(pos[j + 2]) : -1e9) + .02; if (pos[j + 1] < gy) { pos[j + 1] = gy; vel[j + 1] = 0; } }
++        if (grav[i] > 0) { const gy = (Math.abs(pos[j]) < EDGE ? heightAt(pos[j], pos[j + 2]) : -1e9) + .02; if (pos[j + 1] < gy) { pos[j + 1] = gy; vel[j + 1] = 0; } }
+         sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u));
+       }
+       g.attributes.position.needsUpdate = g.attributes.sz.needsUpdate = true;
+@@ -2092,7 +2121,7 @@ const flakes = (() => {
+   const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); return m;
+ })();
+ let smokeT = 0;
+-function chimney(dt) { smokeT -= dt; if (smokeT > 0 || calm() || Math.abs(camera.position.z - 130) > 60) return; smokeT = .34 / fxScale.value; puffs.emit(24.6 + EX, heightAt(23.5 + EX, 130) + 7.0, 132.1, .3 + rnd() * .3, 1.2, .5, .55 + rnd() * .3, 2.6, { grow: 1.9, grav: 0, drag: .3 }); }
++function chimney(dt) { smokeT -= dt; if (smokeT > 0 || calm() || Math.abs(camera.position.z - HUT.z) > 60) return; smokeT = .34 / fxScale.value; puffs.emit(HUT.x + 1.1, heightAt(HUT.x, HUT.z) + 7.0, HUT.z + 2.1, .3 + rnd() * .3, 1.2, .5, .55 + rnd() * .3, 2.6, { grow: 1.9, grav: 0, drag: .3 }); }
+ 
+ // orlo di fiocchi bassi lungo la lamina, dal lato della camera: salgono al massimo di una spanna
+ const lipPuff = (x, z, k, sp) => { for (let i = 0; i < puffs.n(k); i++) { const d = (Math.random() - .5) * 1.7, zz = z + d; puffs.emit(x - .12 - Math.random() * .16, groundY(zz) + .03, zz, -.3 - Math.random() * 1.3, .35 + Math.random() * .75 + slopeAt(zz) * sp * .7, sp * (.62 + Math.random() * .2), .07 + Math.random() * .09, .22 + Math.random() * .26, { grow: .5, grav: 9 }); } };

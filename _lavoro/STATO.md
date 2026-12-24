@@ -4,7 +4,7 @@ Richiesta: due linee M/L affiancate con cartelli, camera più larga, tutti i tri
 Fatto e unito in index.html: fisica a due linee, tutti i trick chiudibili (655/655 nel gioco vero), mondo con portale e cartelli, scelta linea (cartelli, pulsanti, frecce), camera più larga, guanti rossi e grab ridisegnati.
 Stato al 24/12 00:00 UTC: i tre rami lavoro/r2-* (presa, rotazione, effetti) sono UNITI nel ramo principale. Rotazione ed effetti approvati; presa in verifica da "v-presa" sulla copia out/capo/unito1.html.
 Quando v-presa approva: regressione breve, aggiornare l'artifact con la versione della prima fase (così c'è una versione stabile), poi chiudere la seconda fase.
-Seconda fase già partita in parallelo, istruzioni in FASE2.md: agente "gobba" (ramo lavoro/f2-gobba: fisica, terreno, kicker, cartelli, mondo) e agente "partenza" (ramo lavoro/f2-partenza: gazebo, cavalletti, rider a piedi, scelta, camera, Riprova). Poi: unione, verificatori diversi per ognuno, fogli di TUTTI i 655 trick rifatti e guardati, regressione, togliere _lavoro/, commit, push, artifact, resoconto.
+Seconda fase: "partenza" ha consegnato (lavoro/f2-partenza 0f19055, contiene gobba fino a 798ef6c), in verifica da "v-partenza" su out/capo/partenza1.html. "gobba" ancora al lavoro (lavoro/f2-gobba): fisica, mondo, catalogo dei 655. Poi: unione, verificatori diversi per ognuno,
 Se il contenitore è nuovo: ricreare lo scratchpad da questa cartella, `npm i three@0.187.0` accanto a lib/, applicare rami/*.patch sul ramo principale; i percorsi negli script puntano a /tmp/claude-0/s/750120663453/scratchpad.
 
 # SECONDA FASE, da fare dopo il giro attuale (richiesta dell'utente del 23/12, 20:05 UTC, parole sue)

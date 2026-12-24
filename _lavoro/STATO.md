@@ -36,3 +36,4 @@ Ripresa delle 04:47 UTC del 24/12: riavviati i tre correttori (camera in volo ->
 Trovato difetto grave da fin3: scatti in tweakGain in circa 121 trick; correttore presa al lavoro su lavoro/f3-presa (da 1c53dda).
 fin2 finito: nessun grave; giri piatti con presa troppo inclinati (11 trick), passato allo stesso correttore. Mancano fin1 e fin4.
 fin1 finito: conferma gli scatti; 4 cork con casco coperto a lungo, passati al correttore. Manca fin4.
+fin4 finito: revisione finale completa (655 trick guardati). Tutto passa al correttore presa su lavoro/f3-presa; poi controprova di fin3 e fin4 (contatore scatti + occhi), nuovi fogli, artifact, pulizia.

@@ -6,3 +6,10 @@
 5. In seggiovia a volte il braccio passa attraverso il palo che regge il seggiolino: correggere.
 ## Vincoli validi
 FISICA identica byte per byte (la partenza e' scena, la SIM parte dopo). Scelta L/M possibile appena scende. Tempi: salita 12-13 s, circa 4 premendo; dalla cima ai cavalletti pronto circa 6 s al massimo, 2 premendo. 150 disegni, 290.000 triangoli, console pulita, meno animazioni rispettate, telefono 320-430 e PC. Niente push, niente marchi.
+
+# Aggiunte dell'utente (stessa sera)
+6. Neve: "non mi fa impazzire", renderla piu' realistica.
+7. S: "mi sembra che non abbia molto senso, anche facendola partire tanto sopra non mi sembra esca storto". Vuole una meccanica difficile, da praticare, per classifiche giornaliere/settimanali con pochi tentativi. DA DEFINIRE con l'utente.
+8. Barra del fuori asse (cork): si azzera a ogni salto.
+9. Via le percentuali (carica e fuori asse), cosi' non si imparano i valori a memoria. Chiede un parere.
+Ha dato l'ok a riprendere la ricerca. Colore seggiovia: ancora da scegliere.

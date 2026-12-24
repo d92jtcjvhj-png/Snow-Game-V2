@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..86ce810 100644
+index d42cb1f..47a135f 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -11,7 +11,15 @@ index d42cb1f..86ce810 100644
    --ok:#1fa971; --mid:#f59a1b; --bad:#e8452c;
    --disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
    --sb:env(safe-area-inset-bottom,0px); --st:env(safe-area-inset-top,0px); --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
-@@ -80,22 +80,32 @@ kbd,.pc{display:none}
+@@ -50,6 +50,7 @@ kbd,.pc{display:none}
+ .ib:active{transform:translateY(3px);box-shadow:none}
+ 
+ #settings{position:fixed;z-index:7;top:calc(70px + var(--st));right:calc(12px + var(--sr));width:min(290px,calc(100vw - 24px));background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);padding:14px 16px}
++#settings::before{content:'';position:fixed;inset:0;z-index:-1}   /* a pannello aperto il gioco non riceve tocchi: uno fuori lo chiude */
+ #settings h3{margin:0 0 4px;font:800 24px/1 var(--disp);text-transform:uppercase}
+ #settings label{display:flex;gap:12px;align-items:center;min-height:48px;font-weight:700;cursor:pointer}
+ #settings input{appearance:none;-webkit-appearance:none;flex:none;width:48px;height:28px;margin:0;border:3px solid var(--ink);border-radius:14px;background:radial-gradient(circle at 11px 50%,var(--ink) 7px,transparent 7.6px) #dbe6f5;cursor:pointer}
+@@ -80,22 +81,32 @@ kbd,.pc{display:none}
  #barFill{position:absolute;left:50%;top:50%;height:12px;margin-top:-6px;width:0;background:var(--sun);border-radius:6px}
  #barKnob{position:absolute;width:44px;height:44px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--sun);border:3px solid var(--ink);box-shadow:0 0 0 3px #fff}
  
@@ -60,7 +68,7 @@ index d42cb1f..86ce810 100644
  
  #groundPad,#grabsPad{position:fixed;z-index:4;right:calc(16px + var(--sr));bottom:calc(20px + var(--sb));width:150px}
  #groundPad{display:flex;flex-direction:column;align-items:center;gap:24px}
-@@ -138,6 +148,7 @@ kbd,.pc{display:none}
+@@ -138,6 +149,7 @@ kbd,.pc{display:none}
  .cta:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
  .cta:disabled{background:var(--ink);cursor:default}
  body.menu #top,body.menu #lines,body.menu #read,body.menu #msg,body.menu .hint,body.menu #groundPad,body.menu #grabsPad,body.menu #compass,body.menu #toast{visibility:hidden}
@@ -68,7 +76,7 @@ index d42cb1f..86ce810 100644
  body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint,body.done #groundPad,body.done #grabsPad,body.done #compass{visibility:hidden}
  
  /* ---- pannelli ---- */
-@@ -181,13 +192,16 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -181,13 +193,16 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
    .rbtn{position:relative}.rbtn kbd{position:absolute;top:-11px;right:-7px}
    .hint kbd{margin-right:3px}
    .pc{display:inline}
@@ -87,7 +95,7 @@ index d42cb1f..86ce810 100644
  </style>
  </head>
  <body class="menu">
-@@ -222,8 +236,8 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -222,8 +237,8 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
  <div class="zone" id="zoneL"></div>
  <div id="bar" hidden><div id="barTicks"></div><div id="barFill"></div><div id="barKnob"></div></div>
  <div id="lines" class="off" role="group" aria-label="Scegli la linea">
@@ -98,7 +106,7 @@ index d42cb1f..86ce810 100644
  </div>
  <div id="groundPad">
    <button class="rbtn" id="brakeBtn">Freno<kbd>B</kbd></button>
-@@ -264,7 +278,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -264,7 +279,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
      <h1>Big Air Lab</h1>
      <p class="sub">Due linee, un salto, risultato dettagliato.</p>
      <ul>
@@ -107,7 +115,7 @@ index d42cb1f..86ce810 100644
        <li><b>Discesa</b>: il rider scende da solo. Tieni <b>Freno</b> (a destra) per rallentare: più veloce = salto più lungo.</li>
        <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. La curva prima del salto la fa il rider da solo.</li>
        <li><b>Levetta destra</b>: impostala quando vuoi, resta dove la lasci. Con la carica: su = cork, giù = misty o rodeo. Senza: su = frontflip, giù = backflip. Al centro = salto in asse.</li>
-@@ -273,7 +287,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -273,7 +288,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
        <li><b>Controrotazione</b>: in aria trascina il pollice sinistro dal lato opposto per frenare la rotazione (dallo stesso lato spingi).</li>
        <li>I gradi non sono fissi: dipendono da carica e tempo in aria. Atterra con la tavola in linea (o al contrario, in switch).</li>
      </ul>
@@ -116,7 +124,7 @@ index d42cb1f..86ce810 100644
      </div>
      <div class="foot"><button class="cta" id="start2">Gioca</button></div>
    </div>
-@@ -289,55 +303,51 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -289,55 +304,51 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
      <div class="diagRow"><div class="diag" id="rDiag"><div class="wedge up"></div><div class="wedge dn"></div><div class="travel"></div><div class="cb" id="rBoard"></div></div><div id="rDiagTxt"></div></div>
      <dl id="rRows"></dl>
      </div>
@@ -194,7 +202,7 @@ index d42cb1f..86ce810 100644
      return this;
    };
    // rincorsa: pendenza costante, più un tratto ripido raccordato su 8 m
-@@ -345,43 +355,46 @@ const makePHYS = (shape) => {
+@@ -345,43 +356,46 @@ const makePHYS = (shape) => {
      const u = z - T.steepZ;
      return -Math.tan(T.runAng) * z - (u <= 0 ? 0 : (Math.tan(T.steepAng) - Math.tan(T.runAng)) * (u < 8 ? u * u / 16 : u - 4));
    }
@@ -255,7 +263,7 @@ index d42cb1f..86ce810 100644
        y -= Math.tan(ang) * LT.step;
      }
    }
-@@ -409,7 +422,7 @@ const makePHYS = (shape) => {
+@@ -409,7 +423,7 @@ const makePHYS = (shape) => {
      return vPerp < 0 ? (vPerp * vPerp) / (2 * g) : 0;
    }
  
@@ -264,7 +272,7 @@ index d42cb1f..86ce810 100644
  };
  
  // Snow prototype: rider simulation (deterministic, fixed step, no rendering).
-@@ -481,7 +494,8 @@ const makeSIM = (PHYS, tune) => {
+@@ -481,7 +495,8 @@ const makeSIM = (PHYS, tune) => {
      START_SPEED: 3,
      START_Z: 75,            // run-in start: natural lip speed ~50 km/h (sweet spot), brake to fine-tune
      LANE_LOCK: 114,         // m: oltre questo punto la linea non si cambia più
@@ -274,7 +282,7 @@ index d42cb1f..86ce810 100644
      REACT: 0.18,            // s: tempo di reazione contato da openHint()
      BIGGER: '',             // nome della linea con più aria, per i consigli
      ...tune,
-@@ -490,7 +504,7 @@ const makeSIM = (PHYS, tune) => {
+@@ -490,7 +505,7 @@ const makeSIM = (PHYS, tune) => {
    function create(assist) {
      return {
        phase: 'ground', t: 0,
@@ -283,7 +291,7 @@ index d42cb1f..86ce810 100644
        vx: 0, vy: 0, vz: 0,
        barWasHeld: false, barOff: 0, crouch: 0,
        launchedHeld: false, airT: 0, apex: false, maxY: -1e9, takeoffZ: 0,
-@@ -625,7 +639,7 @@ const makeSIM = (PHYS, tune) => {
+@@ -625,7 +640,7 @@ const makeSIM = (PHYS, tune) => {
      // carve memory (signed: + = turning left = heel edge for a regular rider)
      st.carve = clamp(st.carve * Math.exp(-dt / 0.9) + (st.psiDot / CFG.TURN) * dt * 1.5, -1, 1);
      const pose = st.crouch > 0.5 ? 'tuck' : 'normal';
@@ -292,7 +300,7 @@ index d42cb1f..86ce810 100644
        - CFG.CARVE_DRAG * Math.abs(st.psiDot) * st.s - (inp.brake && st.phase === 'ground' ? CFG.BRAKE : 0);
      st.s = Math.max(st.phase === 'crash' ? 0 : 0.5, st.s + a * dt);
      st.x += st.s * Math.sin(st.psi) * dt;
-@@ -633,11 +647,13 @@ const makeSIM = (PHYS, tune) => {
+@@ -633,11 +648,13 @@ const makeSIM = (PHYS, tune) => {
      st.y = groundY(st.z);
    }
  
@@ -310,7 +318,7 @@ index d42cb1f..86ce810 100644
      st.x += st.laneV * dt;
    }
  
-@@ -959,12 +975,12 @@ const makeSIM = (PHYS, tune) => {
+@@ -959,12 +976,12 @@ const makeSIM = (PHYS, tune) => {
    return { CFG, barDegrees, create, step, worldQuat, airQuat, predict, openHint, qAxis, qMul, qRot };
  };
  
@@ -327,7 +335,7 @@ index d42cb1f..86ce810 100644
  if (typeof module !== 'undefined') module.exports = LINES;
  </script>
  <script>
-@@ -1106,7 +1122,7 @@ const SIDE = [1, -1];
+@@ -1106,7 +1123,7 @@ const SIDE = [1, -1];
  
  const BONE = { board: 0, pelvis: 1, spine: 2, chest: 3, neck: 4, head: 5 };
  const LIMB = (i) => ({ hipM: 6 + i * 9, thigh: 7 + i * 9, kneeM: 8 + i * 9, shin: 9 + i * 9, shM: 10 + i * 9, uarm: 11 + i * 9, elbM: 12 + i * 9, farm: 13 + i * 9, hand: 14 + i * 9, fing: 24 + i * 3, tip: 25 + i * 3, thumb: 26 + i * 3 });
@@ -336,7 +344,7 @@ index d42cb1f..86ce810 100644
  
  const basis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (dir, hinge, out) => { Y.copy(dir).normalize(); Z.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize(); X.crossVectors(Y, Z); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
  const lookBasis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (f, up, out) => { X.copy(f).normalize().negate(); Z.crossVectors(X, up).normalize(); Y.crossVectors(Z, X); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
-@@ -1149,7 +1165,7 @@ class Rig {
+@@ -1149,7 +1166,7 @@ class Rig {
      for (let k = 0; k < 9; k++) {
        this.torso(p); let far = 0;
        for (const i of [0, 1]) {
@@ -345,7 +353,7 @@ index d42cb1f..86ce810 100644
          if (!(pull[i] > 0)) continue;
          const d = p.wrist[i].clone().sub(this.sh[i]), ex = (d.length() - arm * 1.04) * pull[i]; if (ex <= .002) continue;
          d.normalize(); far = ex; p.hx += d.x * ex * .35; p.hy = Math.max(.44, p.hy + d.y * ex * .45); p.hz += d.z * ex * .5; p.side = clamp(p.side + d.z * ex * 1.1, -1.25, 1.25); p.fwd = clamp(p.fwd - d.x * ex * 1.1 + ex * .25, -.4, 1.45);
-@@ -1166,11 +1182,12 @@ class Rig {
+@@ -1166,11 +1183,12 @@ class Rig {
      this.head.set(-.035, .175, 0).applyQuaternion(q[4]).add(this.neck);
      pos[1].copy(this.hip); pos[2].copy(this.hip).lerp(this.chest, .5); pos[3].copy(this.chest); pos[4].copy(this.neck); pos[5].copy(this.head);
      for (const i of [0, 1]) {
@@ -362,7 +370,7 @@ index d42cb1f..86ce810 100644
        // mano: bersaglio nel riferimento del petto (avanti, fuori, su) oppure polso già calcolato sulla tavola
        const h = p.hand[i], e = p.pole[i], g = p.grab[i], c = p.curl[i];
        const target = V(-h[0], h[2], s * h[1]).applyQuaternion(q[3]).add(this.sh[i]);
-@@ -1215,6 +1232,17 @@ const POSES = {
+@@ -1215,6 +1233,17 @@ const POSES = {
    stoked: pose({ hx: .10, hy: .92, pYaw: .2, fwd: .24, tw: .2, hand: [[.12, .20, .50], [.04, .36, -.30]], pole: [[-.3, .9, .2], [-.4, .5, -.6]] }),
    ball: pose({ hx: .24, hy: .60, fwd: 1.02, hand: [[.36, .30, .10], [.30, .34, -.12]], pole: [[0, 1, 0], [0, 1, 0]], knee: [.7, .3] }),
    sit: pose({ hx: .62, hy: .33, fwd: .10, hand: [[-.38, .22, -.34], [-.38, .22, -.26]], pole: [[-.9, .4, .1], [-.9, .4, .1]], knee: [.55, .40] }),
@@ -380,7 +388,7 @@ index d42cb1f..86ce810 100644
    // grab: la mano "by" stringe la lamina nel punto edge (dita verso dir, poi sotto la tavola verso into; along = asse delle nocche), l'altra fa stile
    Indy: pose({ hx: .35, hy: .5, hz: -.19, pYaw: .15, fwd: 1.37, side: -.44, tw: .4, knee: [.85, .75], hand: [[-.18, .52, .22], [.22, .22, -.42]], pole: [[-.8, .3, -.3], [0, .9, -.2]],
      by: 1, edge: V(-.1415, .016, -.05), dir: V(.22, -.97, .05), into: V(1, 0, 0), along: V(0, 0, 1), elbow: V(-.1, .2, -.9), arc: V(-.4, .2, -.05), tweak: { flat: V(0, .26, .23), cork: V(.34, -.12, .07), misty: V(-.37, .13, .18), rodeo: V(-.35, .10, .17), flip: V(0, 0, 0) } }),
-@@ -1373,7 +1401,7 @@ function skinWeights(P) {
+@@ -1373,7 +1402,7 @@ function skinWeights(P) {
        for (const i of [0, 1]) {
          const lw = i ? 1 - l0 : l0, b = LIMB(i); if (lw < .002) continue;
          const [pe, hm, th] = split(p.clone().sub(P.hipJ[i]).dot(hipT[i]), .14), [t, m, s] = split(p.clone().sub(P.knee[i]).dot(kneeT[i]), .13), cuff = smooth(.32, .17, p.y) * .6;
@@ -389,7 +397,7 @@ index d42cb1f..86ce810 100644
        }
      },
      jacket(p, w) {
-@@ -1395,7 +1423,7 @@ function skinWeights(P) {
+@@ -1395,7 +1424,7 @@ function skinWeights(P) {
        const t = smooth(-.006, .010, dF - dT) * smooth(-.012, .024, p.clone().sub(T0).dot(along(b.thumb))), [h, a, c] = [1 - smooth(-.016, .016, p.clone().sub(K).dot(along(b.hand).add(along(b.fing)).normalize())), 0, smooth(-.015, .015, p.clone().sub(J).dot(along(b.fing).add(along(b.tip)).normalize()))];
        w(b.farm, 1 - s); w(b.thumb, s * t); w(b.hand, s * (1 - t) * h); w(b.fing, s * (1 - t) * (1 - h) * (1 - c)); w(b.tip, s * (1 - t) * (1 - h) * c);
      },
@@ -398,7 +406,7 @@ index d42cb1f..86ce810 100644
      helmet(p, w) { w(BONE.head, 1); },
      scarf(p, w) { const s = p.clone().sub(P.neck).dot(P.up), h = smooth(.02, .10, s), c = 1 - smooth(-.08, .03, s); w(BONE.head, h); w(BONE.neck, 1 - h - c); w(BONE.chest, c); },
    };
-@@ -1486,7 +1514,7 @@ function bindingsGeo() {
+@@ -1486,7 +1515,7 @@ function bindingsGeo() {
  }
  
  /* ---------- montaggio ---------- */
@@ -407,7 +415,7 @@ index d42cb1f..86ce810 100644
  async function buildRider(onProgress) {
    const [g, outline] = await buildBody(onProgress), root = rider.root; root.scale.setScalar(RIDER_SCALE);
    const m = toon();
-@@ -1503,11 +1531,11 @@ async function buildRider(onProgress) {
+@@ -1503,11 +1532,11 @@ async function buildRider(onProgress) {
    const [top, edge, hull] = boardGeo(), deckInk = inkMaterial(1.15), deck = new THREE.Mesh(top, rich(toon({ map: boardTexture() }))), rim = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), bg = bindingsGeo(), bind = new THREE.Mesh(bg, rich(toon({ vertexColors: true })));
    deck.castShadow = true; deck.material.defines.SHADE = 'max(pow(diffuseColor.rgb, vec3(1.9)) * .90, diffuseColor.rgb * .46)';   // il giallo in ombra diventa arancio, non oliva
    deckInk.defines = { INK_SN: 1 };
@@ -421,7 +429,7 @@ index d42cb1f..86ce810 100644
    scene.add(root);
  }
  
-@@ -1521,72 +1549,68 @@ function applyRig(rig) {
+@@ -1521,72 +1550,68 @@ function applyRig(rig) {
  }
  
  /* ==================== MONDO ====================
@@ -535,7 +543,7 @@ index d42cb1f..86ce810 100644
        #include <common>
        #include <shadowmap_pars_vertex>
        void main(){
-@@ -1596,11 +1620,15 @@ function buildSnow() {
+@@ -1596,11 +1621,15 @@ function buildSnow() {
          #include <project_vertex>
          #include <worldpos_vertex>
          #include <shadowmap_vertex>
@@ -554,7 +562,7 @@ index d42cb1f..86ce810 100644
        #include <common>
        #include <bsdfs>
        #include <lights_pars_begin>
-@@ -1609,70 +1637,98 @@ function buildSnow() {
+@@ -1609,70 +1638,106 @@ function buildSnow() {
        float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
        float stripe(float x, float c, float w){ float f = fwidth(x); return smoothstep(-f, f, w - abs(x - c)); }
@@ -564,7 +572,7 @@ index d42cb1f..86ce810 100644
 +      float shadeOf(vec4 k, vec3 q){
 +        float sx = -uSun.x / uSun.y, sz = -uSun.z / uSun.y, dx = vW.x - q.x, h = max(max(0., (dx - k.w) / sx), (vW.z - k.z) / sz);
 +        float f = rise(k, q, vW.z - sz * h) - (vW.y - Y0) - h, fw = fwidth(vW.x) + fwidth(vW.z) + 1e-3;
-+        return smoothstep(-fw, fw, f) * step(-k.w, dx - sx * h) * step(k.x, vW.z);
++        return smoothstep(0., 2. * fw, f - .01) * step(-k.w, dx - sx * h) * step(k.x, vW.z);
 +      }
 +      // piede scuro dove la parete incontra la neve
 +      float foot(vec4 k, vec3 q){
@@ -614,13 +622,8 @@ index d42cb1f..86ce810 100644
 +        bool isM = vW.x < GAP; vec4 K = isM ? kM : kL; float ax = abs(vW.x), fx = fwidth(vW.x), dist = length(vW - cameraPosition), far = smoothstep(60., 420., dist), kind = floor(vP.x + .5), wall = step(1.5, kind), ramp = step(.5, kind) - wall;
 +        float line = smoothstep(.62, .80, sin(vW.x * 12.)), fine = 1. - smoothstep(.03, .20, fx), off = 0.;
 +        vec3 col = snow;
-+        if (kind < .5 || ramp > .5 && vP.w < .12) {                      // l'attacco della rampa, ancora in piano, è pista come il resto
++        if (kind < .5 || ramp > .5 && vP.w < .8) {                       // l'attacco della rampa è pista come il resto: il kicker ne esce sfumando
 +          float edge = (vn(vW.xz * .5) - .5) * 1.1 * (1. - smoothstep(30., 90., dist)), ef = fwidth(edge) + fx; off = smoothstep(-ef, ef, ax - EDGE - .2 + edge);
-+          // fuori pista: gobbe morbide a bordo netto
-+          float w = vn(vW.xz * vec2(.10, .055)) * .65 + vn(vW.xz * vec2(.27, .16) + 7.) * .35, fw = fwidth(w) + .002;
-+          col = mix(col, soft, off * .55);
-+          col = mix(col, tint, off * smoothstep(.53 - fw, .53 + fw, w) * .75);
-+          col = mix(col, shade, off * smoothstep(.70 - fw, .70 + fw, w) * .55);
 +          // pista battuta: passate larghe del battipista, una sì e una no più chiara, con il cordolo fra l'una e l'altra e le righe fitte da vicino
 +          float pq = (vW.x + 2.3) / 4.6, pf = fract(pq), pw = fwidth(pq), alt = step(.5, fract(floor(pq) * .5)), on = 1. - off, d = vW.z - ZK, table = smoothstep(-1.5, 1.5, vW.z - ${(TM.z0 + 1).toFixed(1)}) * step(d, 0.);
 +          col = mix(col, soft, on * (.30 * alt + .55 * table));
@@ -634,18 +637,31 @@ index d42cb1f..86ce810 100644
 +          float m3 = (fract(d / 3. + .5) - .5) * 3., big = step(.5, fract(floor(d / 3. + .5) * .5)), tick = smoothstep(-fd, fd, mix(.10, .18, big) - abs(m3));
 +          col = mix(col, blue, tick * step(2., d) * step(d, 28.) * step(ax, mix(9.4, 10.6, big)));
 +          col = mix(col, blue, stripe(ax, 10.6, .14) * step(3., d) * step(d, 27.) * step(.30, fract(d / 3. + .15)));
-+          // pendenza: la neve in ombra vira all'azzurro
-+          float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - smoothstep(.28, .30, nl)) * .8);
-+        } else if (ramp > .5) {
-+          // rampa: più azzurra dove si impenna, righe del battipista e qualche traccia; lati bianchi con la riga blu, labbro blu
-+          float x = vP.y, r = vP.w, w = K.w, e = w - abs(x), up = K.z - vP.z, f = fwidth(r) + .004;
++          // fuori pista: gobbe morbide a bordo netto; da vicino il vento le spezza in lingue lungo la massima pendenza, mai una tinta piatta
++          if (ax > EDGE - 1.) {
++            float close = 1. - smoothstep(22., 60., dist), g = vn(vW.xz * vec2(.70, .20) + 7.) * .50 + vn(vW.xz * vec2(1.9, .52) + 3.) * .32 + vn(vW.xz * vec2(4.6, 1.2)) * .18;
++            float w = mix(vn(vW.xz * vec2(.10, .055)) * .65 + vn(vW.xz * vec2(.27, .16) + 7.) * .35, g, close * .8), fw = fwidth(w) + .002, fg = fwidth(g) + .002;
++            col = mix(col, soft, off * mix(.55, .30 + .45 * smoothstep(.36 - fg, .36 + fg, g), close));
++            col = mix(col, tint, off * smoothstep(.53 - fw, .53 + fw, w) * mix(.75, .50, close));
++            col = mix(col, shade, off * smoothstep(.70 - fw, .70 + fw, w) * mix(.55, .30, close));
++            float rp = vW.z * 1.3 + vn(vW.xz * vec2(.7, .45)) * 2.6, rf = fwidth(rp), rl = abs(fract(rp) - .5), rm = vn(vW.xz * vec2(1.1, .4) + 20.);                                // increspature del vento, a tratti
++            col = mix(col, tint, off * close * smoothstep(rf * 1.2, 0., rl - .07 * smoothstep(.44, .72, rm)) * step(.44, rm) * .85);
++            // pendenza: la neve in ombra vira all'azzurro
++            float nl = dot(normalize(vN), uSun); col = mix(col, col * vec3(.80, .89, 1.), off * (1. - smoothstep(.28, .30, nl)) * .8 * mix(1., .55 * smoothstep(.47 - fg, .47 + fg, g), close));
++            float berm = ax - EDGE - .2 + edge; col = mix(col, tint, close * stripe(berm, .10, .09) * .9); col = mix(col, snow, close * stripe(berm, .42, .20) * .9);   // il cordolo lasciato dal battipista
++          }
++        }
++        if (ramp > .5) {
++          // rampa: più azzurra dove si impenna, righe del battipista e qualche traccia; lati bianchi con la riga blu che nascono a punta dalla neve, labbro blu
++          vec3 flat0 = col; float x = vP.y, r = vP.w, w = K.w, e = w - abs(x), up = K.z - vP.z, f = fwidth(r) + .004, grow = smoothstep(.10, 1.1, r);
 +          col = mix(snow, soft, 1.); col = mix(col, tint, .22 + smoothstep(1.35 - f, 1.35 + f, r + (vn(vec2(vW.x * .8, 3.)) - .5) * .5) * .55);
 +          col = mix(col, tint, line * fine * .55 + (1. - fine) * .10);
 +          for (int i = 0; i < 4; i++) { float k = float(i), c = (h2(vec2(k, 3.)) - .5) * w * 1.5 + (h2(vec2(k, 9.)) - .5) * up * up * .035; col = mix(col, i == 1 ? shade : tint, stripe(x, c, .05) * .8 * step(.3, r)); }
-+          col = mix(col, snow, smoothstep(-fx, fx, .62 - e) * step(.12, r)); col = mix(col, blue, stripe(e, .56, max(.07, fx * .8)) * step(.12, r));
-+          col = mix(col, deep, (1. - smoothstep(fx * .9, fx * 1.9, e)) * step(.12, r));                 // spigolo
++          col = mix(flat0, col, smoothstep(.08, .8, r));
++          col = mix(col, snow, smoothstep(-fx, fx, .62 - e) * grow); col = mix(col, blue, stripe(e, .56, max(.07, fx * .8) * grow) * smoothstep(.10, .40, r));
++          col = mix(col, deep, (1. - smoothstep(fx * .9, fx * 1.9, e)) * smoothstep(.10, .5, r));                 // spigolo
 +          col = mix(col, blue, band(up, .46, 2.6)); col = mix(col, snow, band(up - .46, .12, .8) * .9);
-+        } else {
++        } else if (wall > .5) {
 +          // pareti tagliate con la pala: due strati di neve pressata a bordo ondulato, qualche colpo di lama obliquo, orlo bianco in alto e neve smossa al piede. Verso il sole sono chiare
 +          float y = vP.z, r = vP.w, lit = step(vN.x, -.5), t = r - y, fy = fwidth(y) + 1e-3, u = vP.y, near = 1. - smoothstep(.05, .22, fy), wob = (vn(vec2(u * .5, 1.)) - .5) * .5;
 +          col = mix(shade, mix(soft, tint, .72), lit); vec3 dk = mix(deep, shade, lit);
@@ -706,7 +722,7 @@ index d42cb1f..86ce810 100644
  /* ---------- abeti innevati (istanze) ---------- */
  function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const p = [], n = [], c = [], add = (a, b, d, col) => { for (const v of [a, b, d]) { p.push(...v.p); n.push(...v.n); c.push(col.r, col.g, col.b); } };
-@@ -1692,22 +1748,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+@@ -1692,22 +1757,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
  }
  // niente alberi dentro gatto delle nevi, rifugio e seggiovia
@@ -733,11 +749,11 @@ index d42cb1f..86ce810 100644
 +    const h = mix(3.4, 8.4, rnd()) * (Math.abs(x) < EDGE + 9 ? .72 : 1), y = heightAt(x, z);
 +    if (keepOut(x, z, h * 1.18) || x > 0 && x < HUT.x && Math.abs(z - HUT.z) < 11 || shadows.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6) || !clear(x, y, y + h * 1.18, z, h * .3)) continue; drop(x, z, h);
    }
-+  for (let i = 0; i < 40; i++) { const x = -80 + rnd() * 160; drop(x, TM.zOut + 78 + Math.abs(x) * .1 + rnd() * 46, 5 + rnd() * 5); }
++  for (let i = 0; i < 40; i++) { const u = -1 + rnd() * 2, x = Math.sign(u) * (EDGE + 9) + u * 56; drop(x, TM.zOut + 78 + Math.abs(x) * .1 + rnd() * 46, 5 + rnd() * 5); }
    const m = toon({ vertexColors: true, side: THREE.DoubleSide }), o = new THREE.Object3D(), col = new THREE.Color();
    spots.forEach((list, k) => {
      const im = new THREE.InstancedMesh(kinds[k], m, list.length); im.frustumCulled = false;
-@@ -1734,59 +1786,69 @@ function buildSky() {
+@@ -1734,59 +1795,69 @@ function buildSky() {
    });
    const s = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 16), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s);
  }
@@ -840,7 +856,7 @@ index d42cb1f..86ce810 100644
    }
    // nuvole: gruppi di dischi con pancia azzurra
    const wh = lin('#ffffff'), sh = lin('#cfe6ff'), puff = (a, R, y, s) => {
-@@ -1794,114 +1856,89 @@ function buildFar() {
+@@ -1794,114 +1865,87 @@ function buildFar() {
      for (const [c, dy, dr, r] of [[sh, -s * .10, 0, 1], [wh, 0, -2, .94]]) for (const [x, yy, rr] of parts) { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14 * Math.PI; pts.push([x + Math.cos(t) * rr * r, Math.max(-s * .1, yy * .7 + Math.sin(t) * rr * .8 * r) + dy]); } pts.push([x - rr * r, -s * .14 + dy], [x + rr * r, -s * .14 + dy]); tri(R + dr, a, y, pts, c); }
    };
    for (let i = 0; i < 15; i++) puff(i / 15 * Math.PI * 2 + rnd() * .3, 900, 150 + rnd() * 190, 26 + rnd() * 30);
@@ -902,7 +918,7 @@ index d42cb1f..86ce810 100644
 +}
 +function buildSign(id) {
 +  const s = signs[id], [x, z] = START_SIGNS[id], R = .98, H = 2.5, r = new THREE.Group(), k = new Kit(), halo = new Kit().add(disc(R + .13, .06), '#ffd21f', 0, H, .03);
-+  signKit(k, id, R, H); s.x = x; s.z = z; s.r = R; s.w = s.h = 2 * R; s.center = V(x, heightAt(x, z) + H, z); s.on = 1; s.pop = 9; s.view = 1; s.dull = { value: 0 };
++  signKit(k, id, R, H); s.x = x; s.z = z; s.r = R; s.w = s.h = 2 * R; s.center = V(x, heightAt(x, z) + H, z); s.on = 1; s.pop = 9; s.sunk = 1; s.dull = { value: 0 };
 +  s.root = r; r.position.set(x, heightAt(x, z), z); r.rotation.y = id === 'M' ? .10 : -.10; scene.add(r);
 +  const [m] = inkedKit(k, 1.2, r); s.halo = inkedKit(halo, 1.2, r);
    m.material.onBeforeCompile = (p) => { p.uniforms.dull = s.dull; p.fragmentShader = 'uniform float dull;\n' + p.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,mix(vec3(dot(outgoingLight,vec3(.3,.55,.15))),vec3(.55,.68,.86),.55),dull);\n#include <opaque_fragment>'); };
@@ -911,22 +927,20 @@ index d42cb1f..86ce810 100644
 -  const dt = clamp(t - glow.t, 0, .05), still = calm(), lit = glow.id; glow.t = t;
 -  if (glow.line !== line.id) lightSign(glow.line = line.id);
 -  for (const id in own) for (const m of own[id]) m.visible = line.id === id;
-+const _toRider = V(), _toSign = V();
-+function tickSigns(t) {                                  // rimbalzo del cartello scelto; un cartello che finirebbe fra la camera e il rider si abbassa nella neve
++function tickSigns(t) {                                  // rimbalzo del cartello scelto; quando il rider arriva i cartelli affondano dritti nella neve, prima che la camera li raggiunga, e tornano solo con Riprova
 +  const dt = clamp(t - glow.t, 0, .05), still = calm(), lit = glow.id, e = still ? 1 : damp(9, dt); glow.t = t;
 +  if (glow.id !== stage.choice) lightSign(stage.choice); const halo = lit || (used && canPick() ? picked : null);   // prima della scelta sono accesi tutti e due, l'alone segna l'ultima linea usata
-+  const eye = camera.position; _toRider.copy(anim.pos).setY(anim.pos.y + 1).sub(eye); const far = _toRider.length(); _toRider.divideScalar(far || 1);
    for (const id in signs) {
 -    const s = signs[id], on = lit ? +(lit === id) : .5, far = +(camera.position.z < GATE_Z - 11), e = still ? 1 : damp(9, dt); s.pop += dt;
 -    s.on += (on - s.on) * e; s.view += (far - s.view) * (still ? 1 : damp(14, dt)); s.dull.value = lit && lit !== id ? (1 - s.on) * .55 : 0;
 -    for (const m of s.halo) m.visible = lit === id;
 -    const k = Math.max(.001, s.view * (.90 + .14 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on))); s.root.visible = s.view > .02;
 -    const a = still ? 0 : Math.sin(t * 1.2 + s.x) * .018; s.root.scale.setScalar(k); s.root.rotation.z = a; s.root.position.set(s.x - a * 3.4, s.y, GATE_Z);
-+    const s = signs[id], on = lit ? +(lit === id) : .5, along = _toSign.copy(s.center).sub(eye).dot(_toRider), off = _toSign.addScaledVector(_toRider, -along).length();
-+    const free = !started || eye.distanceTo(s.center) > 6.5 && (along > far - 1 || along < -3 || off > s.r + 1 + 1.3 * clamp(1 - along / 6, 0, 1)); s.pop += dt;
-+    s.on += (on - s.on) * e; s.view += (+free - s.view) * (still ? 1 : damp(12, dt)); s.dull.value = lit && lit !== id ? (1 - s.on) * .45 : 0;
++    const s = signs[id], on = lit ? +(lit === id) : .5, down = stage.id === 'title' || stage.id === 'scene' && stage.t < .5 || started && anim.pos.z > s.z - 8.5, was = s.sunk; s.pop += dt;   // nel titolo le punte spunterebbero dal ciglio
++    s.sunk = cam.snap ? +down : clamp(s.sunk + (down ? dt : -dt) / .55, 0, 1); if (started && was < .7 && s.sunk >= .7) softPuff(s.x, s.z, 12, .16, 1.5, .3);
++    s.on += (on - s.on) * e; s.dull.value = lit && lit !== id ? (1 - s.on) * .45 : 0;
 +    for (const m of s.halo) m.visible = halo === id;
-+    const k = Math.max(.001, s.view * (.94 + .10 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on))); s.root.visible = s.view > .12;
++    const k = .94 + .10 * s.on + (still ? 0 : .16 * Math.exp(-s.pop * 5) * Math.sin(s.pop * 17) * s.on); s.root.visible = s.sunk < 1; s.root.position.y = heightAt(s.x, s.z) - 4 * s.sunk * s.sunk;
 +    s.root.scale.setScalar(k); s.root.rotation.z = still ? 0 : Math.sin(t * 1.2 + s.x) * .012;
    }
  }
@@ -966,12 +980,7 @@ index d42cb1f..86ce810 100644
 -  for (let z = X0; z < TL.zOut + 30; z += 8) flag('L', EDGE + .4, z, 1.8, 1);
 -  for (let z = SPLIT + 12; ledge(z).up === 0 && z < TM.zKnuckle + 2; z += 6) flag('M', MID[0] + .1, z, 1.7, 1);
 -  // il labbro ha un segnale verticale sul bordo lontano, e una vela con la lettera della linea all'attacco del kicker
-+  const k = new Kit(), NAVY = '#1d2b4f', WOOD = '#a8623c', WOOD2 = '#7f452b', RED = '#e8452c', SUNY = '#ffc81a', WHITE = '#ffffff', GREY = '#8b9bb8';   // dietro al rider niente rosso, arancio o blu notte: sono i colori di guanti, casco e pantaloni
-+  buildSign('M'); buildSign('L');
-+  // accanto a ogni kicker, sul lato esterno: il suo cartello all'attacco della rampa e due vele dietro il labbro. Quelli della M stanno dal lato della camera:
-+  // le distanze sono misurate sul suo percorso, così in volo restano sempre staccati dal rider
-+  const sails = [];
-   for (const l of [LINES.M, LINES.L]) {
+-  for (const l of [LINES.M, LINES.L]) {
 -    const T = l.PHYS.T, id = l.id, x = l.x + KICK_W[id], K = poles[id]; flag(id, x + .28, T.zLip - .2, 2.0, 1.25, T.yLip - .4); for (const h of [.55, 1.05]) K.add(rod(.06, .24, 6), LINE_COL[id], x + .28, T.yLip - .4 + h, T.zLip - .2);   // palo a fasce: è un segnale, non una gamba
 -    const H = 3.0 + T.lipH * .42, vx = x + kickSkirt(l, T.z1 + 1) + .55, vz = T.z1 + 1, vy = baseY(l, vz), at = (g, c, a, b, d) => { const p = V(a, 0, d).applyAxisAngle(AY, Math.PI + .75); K.add(g, c, vx + p.x, vy + b, vz + p.z, 0, Math.PI + .75, 0); };
 -    at(rod(.06, H + .5, 6), NAVY, -.62, H / 2 + .1, 0); at(slab(shape([-.62, .55, -.62, H + .3, -.30, H + .3, .30, H - .05, .58, H - .8, .62, .8, .3, .55]), .06), LINE_COL[id], 0, 0, -.03); at(slab(glyph(id, .84, 1.15), .05), WHITE, .02, H * .56, .03);
@@ -1003,14 +1012,20 @@ index d42cb1f..86ce810 100644
 -  // manica a vento, pala piantata nella neve, rete arancione
 -  k.add(rod(.07, 4.6, 6), NAVY, 20.2, TL.y0 + 2.2, TL.zLip - 1); flags.L.push([20.2, TL.y0 + 4.1, TL.zLip - 1, '#ff8a1f', 2.6]);
 -  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(19.6, TL.y0 + .12, TL.zLip - 4.5).addScaledVector(ax, t).toArray();
-+    const T = l.PHYS.T, id = l.id, e = Math.sign(l.x), out = l.x + e * KICK_W[id], sx = e * 15, sz = T.z1 + 4; signKit(k, id, 1.45, 3.5, sx, heightAt(sx, sz), sz);
-+    for (const [dx, dz, h, a, b] of [[1.2, .8, 3.0 + T.lipH * .5, LINE_COL[id], WHITE], [2.6, 1.9, 2.3 + T.lipH * .42, WHITE, LINE_COL[id]]]) { const x = out + e * (dx + (id === 'M' ? 2.4 : .4)), z = T.zLip + dz, y = heightAt(x, z); k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
++  const k = new Kit(), NAVY = '#1d2b4f', WOOD = '#a8623c', WOOD2 = '#7f452b', RED = '#e8452c', SUNY = '#ffc81a', WHITE = '#ffffff', GREY = '#8b9bb8';   // dietro al rider niente rosso, arancio o blu notte: sono i colori di guanti, casco e pantaloni
++  buildSign('M'); buildSign('L');
++  // accanto a ogni kicker, sul lato esterno: il suo cartello e due vele. I posti sono misurati sul percorso della camera a 375, 390, 1280 e 1920: in volo nessuna vela
++  // entra nel quadro, in rincorsa niente passa davanti al rider. Dal lato della M passa la camera stessa: lì sta tutto più in fuori
++  const sails = [], BESIDE = { M: { sign: [-23.2, 180], sails: [[-21.7, 198, 4.3], [-22.8, 200, 3.4]] }, L: { sign: [15.8, 173.6], sails: [[11.2, 173.4, 5.0], [12.7, 174.2, 4.0]] } };
++  for (const id in BESIDE) {
++    const [sx, sz] = BESIDE[id].sign, e = Math.sign(sx); signKit(k, id, 1.45, 3.5, sx, heightAt(sx, sz), sz);
++    for (const [i, [x, z, h]] of BESIDE[id].sails.entries()) { const y = heightAt(x, z), a = i ? WHITE : LINE_COL[id], b = i ? LINE_COL[id] : WHITE; k.add(rod(.055, h * .97, 7), NAVY, x, y + h * .485, z); k.add(new THREE.SphereGeometry(.5, 10, 6).scale(.8, .5, .8), WHITE, x, y, z); sails.push([x, y, z, h, e, a, b]); }
 +  }
 +  // bandierine basse lungo i bordi della rincorsa, reti arancioni, pala piantata nella neve
 +  const flags = [], flag = (x, z, h, s, c, y = heightAt(x, z)) => { k.add(rod(.045, h, 6), WHITE, x, y + h / 2 - .1, z); flags.push([x, y + h - .1 - .22 * s, z, c, s]); };
-+  for (let z = 98, i = 0; z < TM.z0 + 8; z += 12, i++) for (const s of [-1, 1]) flag(s * (EDGE + .5), z, 2.2, 1.2, i % 2 ? SUNY : '#3f8ff0');
-+  buildNets(k, [[EDGE + 1.1, 116, 167], [-EDGE - 1.1, 128, 152]]);
-+  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(12.4, TL.y0 + .12, TL.z1 - 2).addScaledVector(ax, t).toArray();
++  for (let z = 98, i = 0; z < TM.z0 + 8; z += 12, i++) for (const x of [z < 105 ? -EDGE - .5 : -20, EDGE + .5]) flag(x, z, 2.2, 1.2, i % 2 ? SUNY : '#3f8ff0');   // a sinistra passa la camera: più in fuori
++  buildNets(k, [[EDGE + 1.1, 116, 167], [-20.6, 128, 152]]);
++  { const e = [.15, 0, .22], ax = V(0, 1, 0).applyEuler(new THREE.Euler(...e, 'YXZ')), at = (t) => V(10.1, TL.y0 + .12, TL.z1 + 5).addScaledVector(ax, t).toArray();
      k.add(rod(.035, 1.2, 6), WOOD, ...at(.70), ...e); k.add(box(.34, .42, .05), GREY, ...at(0), ...e); k.add(box(.26, .07, .07), WOOD2, ...at(1.30), ...e); }
 -  for (let z = TL.zKnuckle + 14; z < TL.zKnuckle + 50; z += 3) { const x = 14.6 + EX, y = heightAt(x, z), y2 = heightAt(x, z + 3), an = Math.atan2(y2 - y, 3); k.add(rod(.05, 1.4, 6), STEEL, x, y + .55, z); for (const h of [.55, 1.05]) k.add(box(.03, .2, 3 / Math.cos(an)), h > 1 ? '#4fb0f5' : WHITE, x, (y + y2) / 2 + h, z + 1.5, -an, 0, 0); }
 -  // gatto delle nevi accanto al tavolo
@@ -1020,7 +1035,7 @@ index d42cb1f..86ce810 100644
      for (const s of [-1, 1]) { at(box(1.0, .85, 4.4), '#2a3552', s * 1.35, .5, 0); for (let i = -1; i <= 1; i++) at(rod(.27, 1.06, 10), GREY, s * 1.35, .5, i * 1.3, 0, 0, Math.PI / 2); }
      at(box(2.3, .9, 3.8), RED, 0, 1.25, -.1); at(box(2.1, 1.35, 1.9), RED, 0, 2.2, .55); at(box(2.14, .75, 1.94), '#aee3ff', 0, 2.38, .58); at(box(2.3, .16, 2.1), WHITE, 0, 2.95, .55); at(box(.5, .18, .3), SUNY, 0, 3.1, .5);
      at(box(4.4, .95, .18), SUNY, 0, .55, 3.1, -.2); for (const s of [-1, 1]) at(box(.16, .16, 1.2), NAVY, s * .8, .65, 2.6); at(box(3.8, .4, .7), NAVY, 0, .4, -2.7); }
-@@ -1915,20 +1952,29 @@ function buildProps() {
+@@ -1915,20 +1959,29 @@ function buildProps() {
      k.add(box(1.8, .2, 7), WOOD, x - 3.7, y + .72, z); k.add(box(1.7, 2.4, 6.8), WOOD2, x - 3.7, y - .55, z); }
    // seggiovia
    for (const z of LIFT.zs) { const y = heightAt(LIFT.x, z); k.add(rod(.26, 10, 8, .2), GREY, LIFT.x, y + 4.4, z); k.add(box(5.2, .3, .3), GREY, LIFT.x, y + 9.3, z); for (const s of [-1, 1]) k.add(box(.3, .3, 1.7), NAVY, LIFT.x + s * 2.4, y + 9.1, z); }
@@ -1060,7 +1075,7 @@ index d42cb1f..86ce810 100644
  }
  const _o = new THREE.Object3D();
  function tickWorld(t) {
-@@ -1939,24 +1985,173 @@ function tickWorld(t) {
+@@ -1939,24 +1992,173 @@ function tickWorld(t) {
    chairs.instanceMatrix.needsUpdate = true;
  }
  
@@ -1135,9 +1150,9 @@ index d42cb1f..86ce810 100644
 +        float hh = vK.x * vK.y, sl = fract(hh * 1.55), bl = fract(vW.z * .7 + floor(hh * 1.55) * .5);
 +        vec3 wall = mix(tint, shade, .75); wall = mix(wall, deep, step(.88, sl) * .5 + inside(bl - .5, .02) * step(sl, .88) * .4); wall = mix(wall, soft, smoothstep(.74, .78, vK.x + (vn(vec2(vW.z * 1.4, 3.)) - .5) * .22));
 +        col = mix(col, wall, bank * step(.12, vK.y)); col = mix(col, vec3(1.), inside(vK.x - .02, .05) * step(.12, vK.y));
-+        // soglia della postazione: tappeto scuro a filo di neve con le frecce gialle verso valle
-+        float q = vW.z - ${(GATE.z + 1.34).toFixed(3)}, th = inside(q, .30) * inside(vW.x, 1.30), ax = abs(fract(vW.x / .52 + .5) - .5) * .52;
-+        col = mix(col, plank, th); col = mix(col, sunny, th * inside(q - .10 + ax * .9, .075) * inside(ax, .19) * step(abs(vW.x), 1.29));
++        // soglia della postazione: due tappeti scuri a filo di neve con le frecce gialle verso valle; in mezzo passa la tavola, sulla neve
++        float q = vW.z - ${(GATE.z + 1.34).toFixed(3)}, ox = abs(vW.x) - .37, th = inside(q, .30) * inside(ox - .37, .37), ax = abs(fract(ox / .37) - .5) * .37;
++        col = mix(col, plank, th); col = mix(col, sunny, th * inside(q - .10 + ax * .9, .075) * inside(ax, .135));
 +        // la corsia della postazione è lisciata dalle tavole passate prima
 +        float lane = inside(vW.x, .30 + .05 * vn(vec2(vW.z * 2., 1.))) * inside(vW.z - ${(GATE.z + .1).toFixed(2)}, 1.12); col = mix(col, mix(soft, tint, .45 * line), lane * (1. - th) * .8);
 +        float sh = getShadowMask(); col = mix(vec3(.12, .22, .50), col, mix(1., sh, .80));
@@ -1188,7 +1203,7 @@ index d42cb1f..86ce810 100644
 +  bag(2.75, 72.1, .5, '#3c4f86'); bag(3.35, 71.5, -.3, '#ff5fa2', .85); bag(-2.9, 73.2, .9, '#3c4f86'); bag(-3.5, 72.6, .2, SUNY, .9); bag(6.4, 72.7, 1.2, TEAL);
 +  for (const [x, z, a, s, c] of [[2.45, 72.75, .3, .42, '#d9a05e'], [-3.3, 73.6, -.2, .46, '#d9a05e'], [-3.25, 73.6, .15, .32, '#c48a49']]) { const y = s === .32 ? .46 : 0, at = frame(x, z, a); at(box(s * 1.3, s, s), c, 0, y + s / 2, 0); at(box(s * 1.32, .05, s * .24), WHITE, 0, y + s - .02, 0); if (!y) shade(x + .05, z, s * .85, s * .6, a); }
 +  // pala piantata
-+  { const at = frame(-1.78, 73.4, .5), e = .16; at(rod(.03, 1.25, 6), BRONZE, 0, .78, .12, e); at(box(.36, .46, .05), STEEL, 0, .12, .02, e); at(box(.24, .06, .06), NAVY, 0, 1.40, .22, e); shade(-1.73, 73.45, .3, .16, 0, 1); }
++  { const at = frame(-2.62, 73.95, .5), e = .16; at(rod(.03, 1.25, 6), BRONZE, 0, .78, .12, e); at(box(.36, .46, .05), STEEL, 0, .12, .02, e); at(box(.24, .06, .06), NAVY, 0, 1.40, .22, e); shade(-2.57, 74.0, .3, .16, 0, 1); }
 +  // transenna davanti al gazebo della squadra
 +  for (const [x, z, a] of [[-6.2, 74.35, .05], [-8.35, 74.2, .12]]) { const at = frame(x, z, a); for (const h of [.24, 1.02]) at(rod(.035, 1.95, 6), STEEL, 0, h, 0, 0, 0, Math.PI / 2); for (let i = 0; i <= 8; i++) at(rod(i % 8 ? .016 : .035, .80, 5), STEEL, -.96 + i * .24, .63, 0); for (const e of [-.7, .7]) at(box(.06, .06, .6), STEEL, e, .05, 0); }
 +  // postazione: due cavalletti ad A con la sbarra da impugnare, longheroni a terra e due bandierine basse
@@ -1197,7 +1212,7 @@ index d42cb1f..86ce810 100644
 +      const T = (z) => [s * GRIP.x, GRIP.y - .045, zc + z], F = (z) => [s * (GRIP.x + .17), dy(zc + z) - .05, zc + z];
 +      bar(at, BRONZE, .085, F(-.66), T(-.17)); bar(at, BRONZE, .085, F(.66), T(.17)); bar(at, BRONZE2, .06, [s * (GRIP.x + .10), .40, zc - .47], [s * (GRIP.x + .10), .38, zc + .47]);
 +      at(rod(.042, .62, 10).rotateX(Math.PI / 2), NAVY, s * GRIP.x, GRIP.y, zc); for (const e of [-1, 1]) at(new THREE.SphereGeometry(.058, 9, 7), SUNY, s * GRIP.x, GRIP.y, zc + e * .32);
-+      bar(at, BRONZE2, .11, F(-.80), F(1.02)); shade(GATE.x + s * (GRIP.x + .12), GATE.z + zc, .10, .75, 0); for (const e of [-.66, .66]) at(new THREE.SphereGeometry(.14, 8, 5).scale(1.2, .5, 1.2), WHITE, ...F(e).map((v, i) => v + (i === 1 ? .06 : 0)));
++      bar(at, BRONZE2, .11, F(-.80), F(1.02)); shade(GATE.x + s * (GRIP.x + .12), GATE.z + zc, .10, .75, 0); for (const e of [-.66, .66]) at(new THREE.SphereGeometry(.12, 8, 5).scale(1.1, .5, 1.2), WHITE, ...F(e).map((v, i) => v + (i === 1 ? .06 : 0)));
 +    } }
 +  // rete arancione sul ciglio, ai due lati dello scivolo: nasconde il vuoto e la pista sotto
 +  { const pts = [], add = (s) => { const L = []; for (let z = 77.0, x; z > 74.3; z -= .55) { x = padHalf(z) - .22; L.push([s * x, z]); } for (let x = padHalf(74.3) - .22; x > 0; x -= 1.8) if (L.length < 9) L.push([s * (padHalf(74.3) - .25), 74.3 - (L.length - 4) * 1.6]); return L; };
@@ -1239,7 +1254,7 @@ index d42cb1f..86ce810 100644
  
  // Vista interpolata tra due passi della SIM: movimento fluido a qualunque frame rate, senza toccare lo stato.
  const FIELDS = ['x', 'laneV', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
-@@ -1995,7 +2190,7 @@ const puffs = (() => {
+@@ -1995,7 +2197,7 @@ const puffs = (() => {
          life[i] -= dt; const j = i * 3, u = 1 - life[i] / max[i], d = Math.exp(-drag[i] * dt);
          vel[j] *= d; vel[j + 1] = vel[j + 1] * d - grav[i] * dt; vel[j + 2] *= d;
          pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
@@ -1248,7 +1263,7 @@ index d42cb1f..86ce810 100644
          sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u));
        }
        g.attributes.position.needsUpdate = g.attributes.sz.needsUpdate = true;
-@@ -2048,7 +2243,7 @@ const tracks = (() => {
+@@ -2048,7 +2250,7 @@ const tracks = (() => {
      add(x, z, yaw, active) {
        const d = Math.hypot(x - lx, z - lz); if (active === on && d < .22) return; if (!active && !on) return;
        const n = cur.n; if (n >= N) return; const hw = .20 * Math.abs(Math.cos(yaw)) + .88 * Math.abs(Math.sin(yaw));
@@ -1257,7 +1272,7 @@ index d42cb1f..86ce810 100644
        cur.n++; on = active; lx = x; lz = z; cur.g.setDrawRange(0, Math.max(0, cur.n - 1) * 6); cur.g.attributes.position.needsUpdate = cur.g.attributes.uv.needsUpdate = true;
      },
      next() { [cur, old] = [old, cur]; cur.n = 0; cur.g.setDrawRange(0, 0); cur.m.material.uniforms.k.value = 1; old.m.material.uniforms.k.value = .4; on = false; lz = -1e9; },
-@@ -2078,8 +2273,8 @@ const ring = (() => {
+@@ -2078,8 +2280,8 @@ const ring = (() => {
    const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = ORDER.ring; fill.renderOrder = ORDER.ring + .1; G.add(ink, fill); G.visible = false; scene.add(G);
    const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = ORDER.ring; scene.add(wave); let wt = 9;
    return {
@@ -1268,7 +1283,7 @@ index d42cb1f..86ce810 100644
      update(dt) { wt += dt; wave.visible = wt < .5; if (wave.visible) { const u = 1 - (1 - wt / .5) ** 3; wave.scale.setScalar(.6 + u * 4); wave.material.opacity = 1 - wt / .5; } },
    };
  })();
-@@ -2092,16 +2287,16 @@ const flakes = (() => {
+@@ -2092,16 +2294,16 @@ const flakes = (() => {
    const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); return m;
  })();
  let smokeT = 0;
@@ -1289,7 +1304,7 @@ index d42cb1f..86ce810 100644
    for (let i = 0; i < puffs.n((14 + 26 * q) * (big ? 1 : .55)); i++) puffs.emit(x + (Math.random() - .5) * 1.3, y + .08, z - Math.random() * 1.2, (Math.random() - .5) * 3.4 * k, (.8 + Math.random() * 3.2) * k, view.s * (.25 + Math.random() * .35), (.14 + Math.random() * .30) * (big ? 1 : .55), .45 + Math.random() * .4 * k);
  };
  
-@@ -2138,7 +2333,7 @@ function groundQuat(dt) {
+@@ -2138,7 +2340,7 @@ function groundQuat(dt) {
    const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
    const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
    const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
@@ -1298,7 +1313,7 @@ index d42cb1f..86ce810 100644
    const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
    if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
    if (st.switch) q.multiply(quat(AY, Math.PI));
-@@ -2191,6 +2386,7 @@ function placeRider(dt, still) {
+@@ -2191,6 +2393,7 @@ function placeRider(dt, still) {
    if (skip) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
    z += a.lag; if (dt > 0) a.shownV = still || a.shownZ === undefined ? 0 : (z - a.shownZ) / dt; a.shownZ = z;
    let y = air ? view.y + a.lag * view.vy / Math.max(1, view.vz) : a.coast || a.lag ? groundY(z) : view.y;
@@ -1306,7 +1321,7 @@ index d42cb1f..86ce810 100644
    // se la SIM scende di colpo dal labbro mentre scivola, la discesa si vede
    if (!air && !still && a.lastY !== undefined && a.lastPhase === a.phase) { const jump = a.lastY - y; if (jump > 1.2) { a.drop += jump; a.dropV = 0; } }
    if (a.drop > 0) { a.dropV += 9.8 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); y += a.drop; } a.lastY = y - a.drop; a.lastPhase = a.phase;
-@@ -2212,7 +2408,7 @@ function placeRider(dt, still) {
+@@ -2212,7 +2415,7 @@ function placeRider(dt, still) {
    const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(a.errD, a.errD + .15, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
    a.q.copy(q); a.pos.set(px, y, z);
    rider.root.position.copy(a.pos).add(off); rider.root.quaternion.copy(q); rider.root.updateMatrixWorld();
@@ -1315,7 +1330,7 @@ index d42cb1f..86ce810 100644
    bodyPose(dt, t); groundFx(dt, z, px, y);
  }
  
-@@ -2229,7 +2425,7 @@ function tumble(off) {
+@@ -2229,7 +2432,7 @@ function tumble(off) {
  // quota del punto più basso del corpo sopra la neve, con la posa del fotogramma prima
  const LOWS = [['hip', .17], ['chest', .17], ['head', .20], ['knee', .10], ['el', .08], ['wr', .08], ['ha', .08]], _low = V(), _tip = V();
  function bodyLow(q, y, z, board) {
@@ -1324,7 +1339,7 @@ index d42cb1f..86ce810 100644
    if (board) for (const s of [-1, 1]) test(_tip.set(0, boardRise(.78), s * .78), 0);
    for (const [k, r] of LOWS) if (Array.isArray(R[k])) { test(R[k][0], r); test(R[k][1], r); } else test(R[k], r);
    return low;
-@@ -2241,8 +2437,8 @@ function bodyPose(dt, t) {
+@@ -2241,8 +2444,8 @@ function bodyPose(dt, t) {
    const qi = _qi.copy(a.q).invert(), fwdL = V(0, 0, 1).applyQuaternion(qi); if (!crash && (!air || a.tGround < .5 && a.upL.y > .5)) a.sw += ((fwdL.z < 0 ? 1 : 0) - a.sw) * damp(8, dt);   // anche negli ultimi istanti di volo: chi atterra in switch guarda già a valle
    a.upL.set(0, 1, 0).applyQuaternion(qi);
    let w = 11, lookDir = null; toward('ride', 1);
@@ -1335,7 +1350,7 @@ index d42cb1f..86ce810 100644
      toward('brake', a.brake);
      const off = input.barOff, m = Math.min(1, Math.abs(off)), s = Math.sign(off);
      if (held) { toward('charge', 1 - .4 * a.brake); if (Math.abs(off) >= CFG.DEAD) { const k = .25 + .75 * m; g[TW] = -s * .95 * k; g[PYAW] = -s * .30 * k; const lead = s > 0 ? H0 : H1, trail = s > 0 ? H1 : H0; g[lead] = .44; g[lead + 1] = .20; g[lead + 2] = -.12; g[trail] = -.20; g[trail + 1] = .46; g[trail + 2] = -.06; g[trail + POLE] = -.5; g[trail + POLE + 1] = .1; g[trail + POLE + 2] = -.8; } w = 12; }
-@@ -2289,7 +2485,6 @@ function bodyPose(dt, t) {
+@@ -2289,7 +2492,6 @@ function bodyPose(dt, t) {
    if (crash) { const k = smooth(.6, 1, a.t / 1.12); g[FWD] -= clamp(Math.asin(clamp(a.upL.x, -1, 1)) * .75, -.8, .8) * k; g[LEAN] += clamp(a.upL.z * .6, -.5, .5) * k; }
    else { const up = a.upL, k = air ? smooth(.45, .1, a.tGround) * smooth(.4, .8, up.y) : 1; g[LEAN] += clamp(Math.asin(clamp(up.z, -1, 1)) * .62, -.6, .6) * k; g[FWD] -= clamp(Math.asin(clamp(up.x, -1, 1)) * .55, -.5, .5) * k; g[HZ] += up.z * .10 * k; }
    // sguardo
@@ -1343,7 +1358,7 @@ index d42cb1f..86ce810 100644
    if (lookDir) { const l = lookDir.normalize().applyQuaternion(qi).applyQuaternion(rider.rig.q[3].clone().invert()); let yw = Math.atan2(l.z, -l.x); const pt = Math.atan2(l.y, Math.hypot(l.x, l.z)), lim = 1.15; if (Math.abs(yw) > 2.1) yw = (sp && sp.dir && air ? sp.dir : Math.sign(a.x[LY]) || 1) * lim; g[LY] = clamp(yw, -lim, lim); g[LP] = clamp(pt, -.62, .78); } else g[LY] = g[LP] = 0;
    springs(w, dt);
    // presa: la mano raggiunge il punto esatto sulla tavola e ci resta; se il grab cambia in volo si apre, si stacca e scorre sul nuovo punto
-@@ -2324,20 +2519,218 @@ function groundFx(dt, z, x, y) {
+@@ -2324,20 +2526,218 @@ function groundFx(dt, z, x, y) {
    if (!started && !a.coast) return;
    const sp = st.phase === 'done' ? a.coastV : view.s, side = Math.abs(Math.sin(yaw)); if (!onSnow || sp < 1.5) return;
    a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 130 * smooth(1.5, 10, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
@@ -1569,7 +1584,21 @@ index d42cb1f..86ce810 100644
  const titleFit = { dist: 8.7, lift: 0 };                 // nel titolo il rider sta nello spazio libero tra il logo e la scritta
  const aim = { fly: 0, run: 0, pick: 0, max: 11 };        // altezza del rider sullo schermo (-1..1) in volo, in rincorsa e durante la scelta; zoom massimo
  function fitTitle() {
-@@ -2465,7 +2858,7 @@ function aimCamera(pitch) {                              // mette la camera in m
+@@ -2348,10 +2748,10 @@ function fitTitle() {
+   const a = $('logo').getBoundingClientRect().bottom, b = $('title').querySelector('p').getBoundingClientRect().top, free = Math.max(120, b - a - 14);
+   titleFit.dist = Math.max(8.2, H * 2.7 / (free * .728)); titleFit.lift = .5 - (a + b) / 2 / H;
+ }
+-// quanto la camera deve stare dietro perché un punto più a valle (dz avanti, dy sotto) entri nell'inquadratura: il meno possibile tra lo e hi
+-function yawToSee(dz, dy, lo, hi) {
++// da dove guardare perché un punto più a valle (dx di lato, dz avanti, dy sotto) cada in at sullo schermo (-1..1): più la camera sta dietro, più il punto va verso il centro. Tra lo e hi
++function yawToPut(at, dx, dz, dy, lo, hi) {
+   const t = Math.tan(cam.fov * DEG / 2), hx = t * camera.aspect, d = cam.view / t, sp = Math.sin(cam.pitch), cp = Math.cos(cam.pitch);
+-  for (let y = lo; y < hi; y += .02) if (cam.nx * hx * d + dz * Math.cos(y) < .80 * hx * (d + dy * sp + dz * Math.sin(y) * cp)) return y;
++  for (let i = 0; i < 12; i++) { const y = (lo + hi) / 2, c = Math.cos(y), s = Math.sin(y); if (cam.nx * hx * d + dz * c - dx * s < at * hx * (d + dy * sp + (dz * s + dx * c) * cp)) hi = y; else lo = y; }
+   return hi;
+ }
+ /* ---------- la mano in vista ----------
+@@ -2465,7 +2865,7 @@ function aimCamera(pitch) {                              // mette la camera in m
  }
  function snowBetween() {                                 // c'è neve tra la camera e il rider, o la camera è troppo bassa?
    const f = cam.look, c = cam.pos, foot = anim.pos.y + .2;                 // due sguardi: al busto e alla tavola
@@ -1578,12 +1607,12 @@ index d42cb1f..86ce810 100644
    return false;
  }
  function placeCamera(dt) {
-@@ -2473,15 +2866,18 @@ function placeCamera(dt) {
+@@ -2473,15 +2873,20 @@ function placeCamera(dt) {
    if (!air) cam.seek = null;
    const g = { yaw: 1, pitch: .27, view: wide ? 7.4 : 10.3, fov: wide ? 48 : 64, nx: wide ? -.34 : Math.max(-.25, 292 / innerWidth - 1), ny: wide ? .04 : aim.fly, lift: 0, side: 0, follow: .5 }; let w = 4.4;
    if (cam.snap) cam.swung = false;
 -  if (!started && !done) { Object.assign(g, { yaw: wide ? -.50 : -.36, pitch: .10, view: (wide ? 7.2 : titleFit.dist) * T40, fov: 40, nx: wide ? .33 : 0, ny: 0, lift: wide ? 0 : titleFit.lift }); w = 60; }
-+  if (stage.id === 'title') { Object.assign(g, { yaw: Math.PI / 2 + (wide ? .10 : .05), pitch: .115, view: (wide ? 7.2 : titleFit.dist) * T40, fov: wide ? 40 : 48, nx: wide ? .30 : .07, ny: wide ? 0 : -.09, lift: wide ? 0 : titleFit.lift, follow: 1 }); w = 60; }   // verso valle: il ciglio della spianata nasconde pista e salti
++  if (stage.id === 'title') { Object.assign(g, { yaw: Math.PI / 2 + (wide ? .07 : .097), pitch: .115, view: (wide ? 7.2 : titleFit.dist) * T40, fov: wide ? 40 : 48, nx: wide ? .30 : .07, ny: wide ? 0 : -.09, lift: wide ? 0 : titleFit.lift, follow: 1 }); w = 60; }   // verso valle: il ciglio della spianata nasconde pista e salti
 +  else if (stage.id !== 'run') {                         // il rider si gira e va: la camera resta alle sue spalle e si alza, così quando butta la tavola si scoprono i due salti e i cartelli
 +    const up = stage.id === 'scene' ? smooth(.5, CUE.drop - .1, stage.t) : 1; Object.assign(g, { yaw: Math.PI / 2, pitch: mix(.17, .44, up), view: mix(3.6, wide ? 4.4 : 5.1, up), fov: mix(48, wide ? 50 : 64, up), nx: 0, ny: wide ? -.22 : mix(-.05, -.16, up), follow: 1 }); w = stage.id === 'scene' ? 3.6 : 4;
 +  }
@@ -1598,11 +1627,13 @@ index d42cb1f..86ce810 100644
      else {
        const plan = st.pending || (input.barHeld ? { off: input.barOff, axis: input.axis } : null), side = !still && plan && Math.abs(plan.off) >= CFG.DEAD && plan.axis < -CFG.AXIS_DEAD ? .4 * smooth(.30, .55, Math.abs(plan.off)) * smooth(20, 6, T.zLip - a.pos.z) : 0;   // misty e rodeo si leggono di lato: la camera comincia a girare già sul kicker. Quelli lenti no: lì la mano si vede da dietro
 -      g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
-+      g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = aim.run; w = 2.3; }
++      // in rincorsa il salto scelto sta poco a destra del rider, intero; i tre quarti arrivano quando il kicker è sotto
++      const dz = T.zLip - a.pos.z, at = mix(mix(.80, wide ? .34 : .44, smooth(10, 24, dz)), wide ? .16 : .20, smooth(24, 72, dz));
++      g.nx = mix(g.nx, wide ? (line.id === 'L' ? -.22 : .02) : -.02, wide ? smooth(16, 34, dz) : smooth(18, 52, dz)); g.yaw = yawToPut(at, line.x - a.pos.x, dz, a.pos.y - T.yLip, still ? 1.05 : .95, 1.62) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = aim.run; w = mix(2.9, 2.3, smooth(10, 30, dz)); }
    } else if (air) {
      // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
      const left = a.tGround - .30, apex = still ? 0 : Math.exp(-((view.vy / 2.8) ** 2)), high = smooth(1.2, 2.2, view.airT + a.tGround), steepAt = a.land ? Math.atan(-slopeAt(a.land.z)) : .8;
-@@ -2497,18 +2893,20 @@ function placeCamera(dt) {
+@@ -2497,18 +2902,20 @@ function placeCamera(dt) {
    // l'inseguimento usa il tempo del rider: nel rallentatore, col tempo vero, lo raggiungeva e poi lo riperdeva con un sobbalzo
    cam.y = cam.snap ? a.pos.y : clamp(cam.y + (a.pos.y - cam.y) * damp(26, a.dt), a.pos.y - .7, a.pos.y + .7);
    cam.x = cam.snap ? a.pos.x : clamp(cam.x + (a.pos.x - cam.x) * damp(5, a.dt), a.pos.x - 1.6, a.pos.x + 1.6);
@@ -1627,7 +1658,7 @@ index d42cb1f..86ce810 100644
    const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
    inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
  }
-@@ -2523,15 +2921,20 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
+@@ -2523,38 +2930,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
  const BAR_HALF = PX_FULL + 22;
  bar.style.width = (BAR_HALF * 2) + 'px';
  let L = null;
@@ -1652,8 +1683,11 @@ index d42cb1f..86ce810 100644
 +  if (!canPick()) return null;
    let best = null, dist = 1e9; const k = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)), p = V();
    for (const id in signs) {
-     const s = signs[id]; if (!s.center || s.view < .5) continue; const depth = -p.copy(s.center).applyMatrix4(camera.matrixWorldInverse).z; if (depth < .5) continue;
-@@ -2541,20 +2944,27 @@ function signAt(px, py) {                                // cartello sotto il di
+-    const s = signs[id]; if (!s.center || s.view < .5) continue; const depth = -p.copy(s.center).applyMatrix4(camera.matrixWorldInverse).z; if (depth < .5) continue;
++    const s = signs[id]; if (!s.center || s.sunk > .5) continue; const depth = -p.copy(s.center).applyMatrix4(camera.matrixWorldInverse).z; if (depth < .5) continue;
+     p.copy(s.center).project(camera); const dx = Math.abs(px - (p.x + 1) / 2 * innerWidth), dy = Math.abs(py - (1 - p.y) / 2 * innerHeight);
+     if (dx <= Math.max(32, s.w * k / depth / 2 + 8) && dy <= Math.max(32, s.h * k / depth / 2 + 8) && dx + dy < dist) { dist = dx + dy; best = id; }
+   }
    return best;
  }
  const tapSign = (e) => { const id = signAt(e.clientX, e.clientY); return !!id && choose(id); };
@@ -1687,7 +1721,7 @@ index d42cb1f..86ce810 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,7 +2972,7 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,7 +2981,7 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -1696,7 +1730,7 @@ index d42cb1f..86ce810 100644
  zoneL.addEventListener('pointerup', upL); zoneL.addEventListener('pointercancel', upL);
  
  // Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
-@@ -2583,7 +2993,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
+@@ -2583,7 +3002,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
  const simInput = {};
@@ -1706,7 +1740,26 @@ index d42cb1f..86ce810 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2601,11 +3012,21 @@ function holdBtn(el, on, off) {
+@@ -2593,6 +3013,18 @@ function applyGrab() {
+   if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
+   else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
+ }
++// Con un dito già giù (pollice sulla barra, grab tenuto) il browser non genera il click del secondo: i pulsanti ascoltano la fine del tocco,
++// e annullandola il click non arriva più, quindi non scatta due volte e non cade su quello che sta sotto. Mouse e tastiera passano dal click
++let ghost = -1e9; window.addEventListener('click', (e) => { if (e.detail && e.timeStamp - ghost < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
++function onTap(el, fn, own) {                            // own: vale solo un tocco cominciato sull'elemento stesso, non sui suoi figli
++  el.addEventListener('touchend', (e) => {
++    if (own && e.target !== el || el.disabled) return;
++    const p = e.changedTouches[0], r = el.getBoundingClientRect(); if (e.cancelable) e.preventDefault(); else ghost = e.timeStamp;   // se il pollice sulla barra si è mosso il browser non lascia più annullare
++    if (own || p.clientX > r.left - 10 && p.clientX < r.right + 10 && p.clientY > r.top - 10 && p.clientY < r.bottom + 10) fn(p);
++  });
++}
++const onPress = (el, fn) => { onTap(el, fn); el.addEventListener('click', (e) => { if (e.detail) el.blur(); fn(e); }); };   // dopo un clic col mouse il fuoco non resta sul pulsante: Spazio serve al gioco
++for (const id of ['zoneL', 'stick', 'brakeBtn', ...Object.keys(GRAB)]) $(id).addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); });   // il dito che lascia un comando non deve premere la scheda o il pannello comparsi nel frattempo
+ function holdBtn(el, on, off) {
+   el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
+   const up = () => { el.classList.remove('on'); off(); };
+@@ -2601,11 +3033,23 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -1716,9 +1769,11 @@ index d42cb1f..86ce810 100644
  window.addEventListener('keydown', (e) => {
 -  keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 -  if (!e.repeat && e.code === 'ArrowLeft') choose('L'); else if (!e.repeat && e.code === 'ArrowRight') choose('M');   // L sta a sinistra di chi scende
++  if (!$('settings').hidden) { if (e.code === 'Escape') openSettings(false); return; }   // a pannello aperto i tasti servono al pannello
++  const go = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space', on = document.activeElement, free = !on || on === document.body || on === $('start') || on === $('retry') || on.classList.contains('lb');
++  if (go && !free && on.matches('.ib,.cta')) return;     // col fuoco su Impostazioni, ? o un pulsante della guida, Invio e Spazio premono quello
 +  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 +  if (e.repeat) return;                                  // un tasto tenuto giù conta una volta sola: chi conferma con Spazio non si ritrova a caricare
-+  const go = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space', on = document.activeElement, free = !on || on === document.body || on === $('start') || on === $('retry') || on.classList.contains('lb');
 +  if (st.phase === 'done' && shown) { if (e.code === 'KeyR' || go && free) { e.preventDefault(); retry(); } return; }   // sulla scheda: R, Invio o Spazio = Riprova
 +  if (go && free && $('intro').hidden) {
 +    if (stage.id === 'title') { e.preventDefault(); if (!$('start').disabled) play(); return; }
@@ -1731,7 +1786,7 @@ index d42cb1f..86ce810 100644
  });
  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
  let kbBar = 0, kbUsed = false, kbCentre = 0;
-@@ -2615,7 +3036,8 @@ function keyboard(dt) {
+@@ -2615,7 +3059,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -1741,7 +1796,7 @@ index d42cb1f..86ce810 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2687,29 +3109,40 @@ function showResult(r) {
+@@ -2687,29 +3132,52 @@ function showResult(r) {
    const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
    $('retry').focus({ preventScroll: true });
  }
@@ -1752,9 +1807,16 @@ index d42cb1f..86ce810 100644
 +// ai cavalletti, già allacciato: si arriva da "Riprova", dalla guida o subito se chi gioca vuole meno animazioni
 +function toGate() {
 +  started = paused = false; Object.assign(stage, { choice: null, r: 0, rv: 0, u: 0 }); enterWait();
-+  st = newRun(); shown = false; acc = 0; slowT = 0; early = null; snapshot(); interpolate(1);
++  st = newRun(); shown = false; acc = 0; slowT = 0; early = L && { id: L.id, x: L.x0 + L.dx, y: L.y0 + L.dy }; if (L) { L = null; input.barHeld = false; bar.hidden = true; } snapshot(); interpolate(1);
    $('result').hidden = true; document.body.classList.remove('done'); put($('trick'), '');
 -  resetAnim(); puffs.clear(); ribbons.clear(); tracks.next(); cam.snap = true; cam.shake = 0;
+-}
+-function play() { $('title').hidden = true; $('intro').hidden = true; document.body.classList.remove('menu'); started = true; wipe(); restart(); }
+-$('retry').addEventListener('click', () => { wipe(); restart(); });
+-$('start').addEventListener('click', play); $('start2').addEventListener('click', play);
+-$('howBtn').addEventListener('click', () => { $('intro').hidden = false; });
+-$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; started = false; });
+-$('intro').addEventListener('click', (e) => { if (e.target === $('intro') && !$('title').hidden) $('intro').hidden = true; });
 +  resetAnim(); anim.x.set(FLAT.gate); puffs.clear(); ribbons.clear(); tracks.next(); cam.snap = true; cam.shake = 0;
 +}
 +function retry() { wipe(); toGate(); document.activeElement?.blur?.(); }
@@ -1763,17 +1825,27 @@ index d42cb1f..86ce810 100644
 +  $('title').hidden = true; document.body.classList.remove('menu'); document.activeElement?.blur?.();
 +  if (calm()) { wipe(); toGate(); return; }
 +  fired.clear(); prints.n = 0; stamps.count = 0; Object.assign(stage, { id: 'scene', t: 0, from: stage.clock, rate: 1, fast: false, choice: null, r: 0, rv: 0 });
- }
--function play() { $('title').hidden = true; $('intro').hidden = true; document.body.classList.remove('menu'); started = true; wipe(); restart(); }
--$('retry').addEventListener('click', () => { wipe(); restart(); });
-+$('retry').addEventListener('click', retry);
- $('start').addEventListener('click', play); $('start2').addEventListener('click', play);
- $('howBtn').addEventListener('click', () => { $('intro').hidden = false; });
--$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; started = false; });
-+$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; paused = stage.id !== 'title'; $('start2').textContent = stage.id === 'title' ? 'Gioca' : stage.id === 'run' ? 'Riparti' : 'Riprendi'; });
- $('intro').addEventListener('click', (e) => { if (e.target === $('intro') && !$('title').hidden) $('intro').hidden = true; });
++}
++onPress($('retry'), retry); onPress($('start'), play); onPress($('start2'), play);
++onPress($('howBtn'), () => { $('intro').hidden = false; });
++onPress($('helpBtn'), () => { $('intro').hidden = false; paused = stage.id !== 'title'; $('start2').textContent = stage.id === 'title' ? 'Gioca' : stage.id === 'run' ? 'Riparti' : 'Riprendi'; });
++const leaveIntro = () => { if (!$('title').hidden) $('intro').hidden = true; };
++onTap($('intro'), leaveIntro, true); $('intro').addEventListener('click', (e) => { if (e.target === $('intro')) leaveIntro(); });
  const setPanel = $('settings');
- $('setBtn').addEventListener('click', () => { setPanel.hidden = !setPanel.hidden; });
+-$('setBtn').addEventListener('click', () => { setPanel.hidden = !setPanel.hidden; });
++// aperte a metà scena o in discesa fermano il gioco, che alla chiusura riprende dal punto esatto
++function openSettings(on) {
++  if (setPanel.hidden === !on) return;
++  tapOut = false; setPanel.hidden = !on; paused = on && stage.id !== 'title'; $('setBtn').setAttribute('aria-expanded', on);
++  if (!on) { for (const c in keys) keys[c] = false; if (!L) { input.barHeld = false; if (st.phase === 'ground') st.barWasHeld = false; } }   // un pollice o un tasto tolti durante la pausa non valgono come ollie
++}
++onPress($('setBtn'), () => openSettings(setPanel.hidden));
++for (const l of setPanel.querySelectorAll('label')) onTap(l, () => l.querySelector('input').click());
++const outside = (e) => { const r = setPanel.getBoundingClientRect(); return (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
++let tapOut = false;                                      // il tocco deve anche cominciare fuori: un pollice già giù che si stacca non chiude
++setPanel.addEventListener('pointerdown', (e) => { tapOut = e.target === setPanel && outside(e); });
++setPanel.addEventListener('click', (e) => { if (tapOut && outside(e)) openSettings(false); });
++onTap(setPanel, (p) => { if (outside(p)) openSettings(false); }, true);
  for (const k of ['slowmo', 'tolerance', 'indicators']) { const el = $('opt-' + k); el.checked = !!assist[k]; el.addEventListener('change', () => { assist[k] = el.checked; saveAssist(); }); }
  
 -// linea in uso: cartelli da premere finché si può cambiare, poi resta la targhetta accanto alla velocità
@@ -1794,7 +1866,7 @@ index d42cb1f..86ce810 100644
  }
  
  let shownAir = null, toastT = 0, buzzed = null;
-@@ -2739,7 +3172,7 @@ function hud(dt) {
+@@ -2739,7 +3207,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -1803,7 +1875,7 @@ index d42cb1f..86ce810 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2752,7 +3185,7 @@ function hud(dt) {
+@@ -2752,7 +3220,7 @@ function hud(dt) {
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto; il pallino rosso è la mano sulla tavola
@@ -1812,7 +1884,7 @@ index d42cb1f..86ce810 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3200,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3235,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -1821,7 +1893,7 @@ index d42cb1f..86ce810 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2782,20 +3215,20 @@ function resize() {
+@@ -2782,20 +3250,20 @@ function resize() {
  window.addEventListener('resize', resize); document.fonts?.ready.then(fitTitle);
  
  function frame(now) {
@@ -1847,7 +1919,7 @@ index d42cb1f..86ce810 100644
    placeCamera(real);
    streaks.update(anim.pos, anim.vel, dt);
    hud(real);
-@@ -2807,7 +3240,7 @@ function frame(now) {
+@@ -2807,7 +3275,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -1856,7 +1928,7 @@ index d42cb1f..86ce810 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3248,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3283,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;

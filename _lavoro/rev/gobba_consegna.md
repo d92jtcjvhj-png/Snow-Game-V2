@@ -1,6 +1,6 @@
 # Consegna "gobba" (ramo lavoro/f2-gobba)
 
-Immagini: `confronto.jpg` (sopra prima, sotto adesso), `giro.png` (giro intero col codice unito a "partenza"), `viste.png` (camera libera: kicker, rifugio, dall'alto), `schermo_375.png`, `schermo_1280.png`, `meno_animazioni.png`. `unito.html` = prova di unione con lavoro/f2-partenza (0 conflitti). Il ramo di "partenza" contiene il mio solo fino a 798ef6c: mancano gli ultimi due commit, 7f068d2 e 775f49b (solo aspetto).
+Immagini: `confronto.jpg` (sopra prima, sotto adesso), `giro.png` (giro intero col codice unito a "partenza"), `viste.png` (camera libera: kicker, rifugio, dall'alto), `schermo_375.png`, `schermo_1280.png`, `meno_animazioni.png`. Il ramo contiene già lavoro/f2-partenza fino a f7fb1eb.
 
 ## 1. Fisica
 Una sola pista (rincorsa 15° e 20°, tavolo da z 166, bordo a z 205, atterraggio 35°-46°-57°, uscita) e due kicker appoggiati sopra. Corsie M -4,6 e L +4,6, partenza da x 0.
@@ -46,7 +46,8 @@ Una sola pista (rincorsa 15° e 20°, tavolo da z 166, bordo a z 205, atterraggi
 ## Ritocchi (dopo il verdetto di v-gobba, su f7fb1eb)
 1. Vele: M a x -21,7/-22,8 z 198/200, L a x 11,2/12,7 z 173/174. Contate sulla geometria vera, 18 salti per formato (`vele.cjs`): 0 fotogrammi in aria con una vela nel quadro a 375, 390, 1280 e 1920, su M e su L.
 2. Fuori pista: da vicino lingue di neve al vento, increspature e cordolo del battipista; il triangolo azzurro piatto non c'è più.
-3. Bandierine e rete dal lato della camera spostate da x -16,5/-17,1 a -20/-20,6. Pixel del rider coperti: vedi `lavoro/pixel.txt`.
+3. Bandierine e rete dal lato della camera spostate da x -16,5/-17,1 a -20/-20,6. Pixel del rider coperti (30 salti per formato sulle due linee, un fotogramma ogni 5, soglia 7%): 0 su 5337 a 390 e a 1280. Era già 0 su f7fb1eb, grazie alla nuova camera di rincorsa.
 4. Cartello M più in fuori: al massimo 23% dello schermo a 1280 e 27% a 1920 (prima oltre il 100%). Abeti di fondo tutti oltre 25 m dalla mezzeria. Attacco dei kicker sfumato nella pista, riga blu rastremata.
-5. Freno tenuto fino al labbro: è fisica, non toccata. Traiettoria identica in dc86aa7 (`freno_prima_adesso.png`): a 1,8 km/h il rider cade a 0,35 m (M) e 0,45 m (L) dalla parete, e la tavola sporge di più. Per arrivarci bisogna tenere il freno per minuti.
+5. Freno tenuto fino al labbro: è fisica, non toccata. Traiettoria identica in dc86aa7 (`freno_prima_adesso.png`): a 1,8 km/h il rider cade a 0,35 m (M) e 0,45 m (L) dalla parete, e la tavola sporge di più. Con il freno tenuto dall'inizio ci vogliono 3,5-4 minuti; succede anche frenando solo negli ultimi 20 m.
+Fisica: testo identico a f7fb1eb e stesso risultato su 5 salti. Draw call 27-41, triangoli 217-243 mila (il massimo è alla scelta del salto), console pulita, tempo per fotogramma come prima. Immagini: `ritocchi_390.png`, `ritocchi_1280.png`.
 Strumenti nuovi: `quadri.cjs` (registra la camera), `postazioni.cjs` (quanto si vede un oggetto in un posto), `vele.cjs`, `foto.cjs`.

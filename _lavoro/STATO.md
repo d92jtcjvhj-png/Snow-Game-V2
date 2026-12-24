@@ -35,3 +35,4 @@ Ripresa delle 04:47 UTC del 24/12: riavviati i tre correttori (camera in volo ->
 05:58 UTC: index.html sul ramo principale = gioco completo (finale1), artifact "Big Air Lab" AGGIORNATO (versione 1798091864-eed4). In corso: revisori fin1-fin4 sui 131 fogli (REVISIONE_FINALE.md, out/finale/rev_*.json) e controprova della cura sulle prese (correttore presa). Dopo: eventuali correzioni sopra lavoro/f2-unito, secondo aggiornamento, pulizia di _lavoro e worktree, rapporto finale.
 Trovato difetto grave da fin3: scatti in tweakGain in circa 121 trick; correttore presa al lavoro su lavoro/f3-presa (da 1c53dda).
 fin2 finito: nessun grave; giri piatti con presa troppo inclinati (11 trick), passato allo stesso correttore. Mancano fin1 e fin4.
+fin1 finito: conferma gli scatti; 4 cork con casco coperto a lungo, passati al correttore. Manca fin4.

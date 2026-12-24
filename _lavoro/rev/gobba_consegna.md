@@ -19,7 +19,7 @@ Una sola pista (rincorsa 15° e 20°, tavolo da z 166, bordo a z 205, atterraggi
 - Via gradone, sassi, staccionata, portale, lettere su neve, fianchi e vele. `heightAt` e `groundY` coincidono sotto i due salti (scarto 0 su tutta la corsa).
 - Kicker: rampa azzurra con spigoli bianchi e blu, labbro blu, pareti quasi a piombo di neve pressata, ombra netta calcolata. Solco di circa 1,2 m.
 - Una zona di atterraggio e una riga rossa del bordo in comune.
-- Cartelli tondi: due alla partenza (`START_SIGNS`, x ±6,6 z 92) e uno accanto a ogni kicker (x ±15). M rosso, L nero; `--lm`, `--ll`, `LINE_COL`.
+- Cartelli tondi: due alla partenza (`START_SIGNS`, x ±6,6 z 92) e uno accanto a ogni kicker (M x -23,2 z 180; L x 15,8 z 173,6). M rosso, L nero; `--lm`, `--ll`, `LINE_COL`.
 - Montagne vere (maglia unica, creste, roccia, boschi e abeti sparsi), colline boscose, reti arancioni, vele rosse e nere. Seggiovia e gatto delle nevi dal lato della camera.
 
 ## 5. Trick
@@ -39,7 +39,14 @@ Una sola pista (rincorsa 15° e 20°, tavolo da z 166, bordo a z 205, atterraggi
 - L stacca 3 km/h più forte di prima: serve per avere la stessa aria con l'atterraggio in comune.
 - Durante la rincorsa (non in volo) rete e alberi passano dietro al rider, a 30-80 m; su schermo largo più spesso. Sono voluti (reti e bosco della foto).
 - A 375x667, col codice unito, la barra tra i cavalletti copre i piedi del rider per 3-4 fotogrammi alla partenza (zona di "partenza").
-- Sulla M, appena staccati, la vela rossa passa grande in basso a sinistra: non tocca il rider.
 - `copre.cjs` segna "neve" sui piedi dopo l'atterraggio nei formati verticali: succedeva anche prima (sulla L), è lo sguardo radente al pendio. Nelle foto rider e tavola si vedono interi.
 - Non provato su un telefono vero.
 - START_SIGNS non è a x ±3,4 z 90 come nel contratto: lì il rider ci passava addosso.
+
+## Ritocchi (dopo il verdetto di v-gobba, su f7fb1eb)
+1. Vele: M a x -21,7/-22,8 z 198/200, L a x 11,2/12,7 z 173/174. Contate sulla geometria vera, 18 salti per formato (`vele.cjs`): 0 fotogrammi in aria con una vela nel quadro a 375, 390, 1280 e 1920, su M e su L.
+2. Fuori pista: da vicino lingue di neve al vento, increspature e cordolo del battipista; il triangolo azzurro piatto non c'è più.
+3. Bandierine e rete dal lato della camera spostate da x -16,5/-17,1 a -20/-20,6. Pixel del rider coperti: vedi `lavoro/pixel.txt`.
+4. Cartello M più in fuori: al massimo 23% dello schermo a 1280 e 27% a 1920 (prima oltre il 100%). Abeti di fondo tutti oltre 25 m dalla mezzeria. Attacco dei kicker sfumato nella pista, riga blu rastremata.
+5. Freno tenuto fino al labbro: è fisica, non toccata. Traiettoria identica in dc86aa7 (`freno_prima_adesso.png`): a 1,8 km/h il rider cade a 0,35 m (M) e 0,45 m (L) dalla parete, e la tavola sporge di più. Per arrivarci bisogna tenere il freno per minuti.
+Strumenti nuovi: `quadri.cjs` (registra la camera), `postazioni.cjs` (quanto si vede un oggetto in un posto), `vele.cjs`, `foto.cjs`.

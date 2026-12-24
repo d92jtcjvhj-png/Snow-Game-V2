@@ -8,6 +8,7 @@ Parte da `lavoro/f2-unito` (b8fe18c, gobba fino a 775f49b). Correzioni dopo il v
 - Titolo: niente punte dei cartelli, cavalletti nascosti dietro il rider sul telefono (`titolo.png`).
 - Partenza: il tappeto scuro ora si apre in mezzo e non passa più sotto i piedi (`partenza_piedi.png`).
 - Impostazioni: fermano scena, discesa e volo; alla chiusura si riprende dal punto esatto. Si chiudono anche toccando fuori o con Esc.
+- Pulsanti (Impostazioni, ?, Riprova, Gioca, Riprendi, caselle): rispondono anche con un altro dito già giù; un solo scatto, niente tocchi che attraversano. Prove: `strumenti/due_dita.cjs` (tocchi veri con due dita) e `strumenti/tasti_pulsanti.cjs` (Invio, Spazio, mouse).
 
 ## Immagini
 - `scena_390.png`: scena intera, un fotogramma ogni 12 (390x844, linea M)

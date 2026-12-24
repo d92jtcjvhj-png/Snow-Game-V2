@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..fcb4d45 100644
+index d42cb1f..e83a446 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -1731,7 +1731,26 @@ index d42cb1f..fcb4d45 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2601,11 +3013,22 @@ function holdBtn(el, on, off) {
+@@ -2593,6 +3005,18 @@ function applyGrab() {
+   if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
+   else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
+ }
++// Con un dito già giù (pollice sulla barra, grab tenuto) il browser non genera il click del secondo: i pulsanti ascoltano la fine del tocco,
++// e annullandola il click non arriva più, quindi non scatta due volte e non cade su quello che sta sotto. Mouse e tastiera passano dal click
++let ghost = -1e9; window.addEventListener('click', (e) => { if (e.detail && e.timeStamp - ghost < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
++function onTap(el, fn, own) {                            // own: vale solo un tocco cominciato sull'elemento stesso, non sui suoi figli
++  el.addEventListener('touchend', (e) => {
++    if (own && e.target !== el || el.disabled) return;
++    const p = e.changedTouches[0], r = el.getBoundingClientRect(); if (e.cancelable) e.preventDefault(); else ghost = e.timeStamp;   // se il pollice sulla barra si è mosso il browser non lascia più annullare
++    if (own || p.clientX > r.left - 10 && p.clientX < r.right + 10 && p.clientY > r.top - 10 && p.clientY < r.bottom + 10) fn(p);
++  });
++}
++const onPress = (el, fn) => { onTap(el, fn); el.addEventListener('click', (e) => { if (e.detail) el.blur(); fn(e); }); };   // dopo un clic col mouse il fuoco non resta sul pulsante: Spazio serve al gioco
++for (const id of ['zoneL', 'stick', 'brakeBtn', ...Object.keys(GRAB)]) $(id).addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); });   // il dito che lascia un comando non deve premere la scheda o il pannello comparsi nel frattempo
+ function holdBtn(el, on, off) {
+   el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
+   const up = () => { el.classList.remove('on'); off(); };
+@@ -2601,11 +3025,23 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -1742,9 +1761,10 @@ index d42cb1f..fcb4d45 100644
 -  keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 -  if (!e.repeat && e.code === 'ArrowLeft') choose('L'); else if (!e.repeat && e.code === 'ArrowRight') choose('M');   // L sta a sinistra di chi scende
 +  if (!$('settings').hidden) { if (e.code === 'Escape') openSettings(false); return; }   // a pannello aperto i tasti servono al pannello
++  const go = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space', on = document.activeElement, free = !on || on === document.body || on === $('start') || on === $('retry') || on.classList.contains('lb');
++  if (go && !free && on.matches('.ib,.cta')) return;     // col fuoco su Impostazioni, ? o un pulsante della guida, Invio e Spazio premono quello
 +  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 +  if (e.repeat) return;                                  // un tasto tenuto giù conta una volta sola: chi conferma con Spazio non si ritrova a caricare
-+  const go = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space', on = document.activeElement, free = !on || on === document.body || on === $('start') || on === $('retry') || on.classList.contains('lb');
 +  if (st.phase === 'done' && shown) { if (e.code === 'KeyR' || go && free) { e.preventDefault(); retry(); } return; }   // sulla scheda: R, Invio o Spazio = Riprova
 +  if (go && free && $('intro').hidden) {
 +    if (stage.id === 'title') { e.preventDefault(); if (!$('start').disabled) play(); return; }
@@ -1757,7 +1777,7 @@ index d42cb1f..fcb4d45 100644
  });
  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
  let kbBar = 0, kbUsed = false, kbCentre = 0;
-@@ -2615,7 +3038,8 @@ function keyboard(dt) {
+@@ -2615,7 +3051,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -1767,7 +1787,7 @@ index d42cb1f..fcb4d45 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2687,29 +3111,50 @@ function showResult(r) {
+@@ -2687,29 +3124,52 @@ function showResult(r) {
    const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
    $('retry').focus({ preventScroll: true });
  }
@@ -1778,9 +1798,16 @@ index d42cb1f..fcb4d45 100644
 +// ai cavalletti, già allacciato: si arriva da "Riprova", dalla guida o subito se chi gioca vuole meno animazioni
 +function toGate() {
 +  started = paused = false; Object.assign(stage, { choice: null, r: 0, rv: 0, u: 0 }); enterWait();
-+  st = newRun(); shown = false; acc = 0; slowT = 0; early = null; snapshot(); interpolate(1);
++  st = newRun(); shown = false; acc = 0; slowT = 0; early = L && { id: L.id, x: L.x0 + L.dx, y: L.y0 + L.dy }; if (L) { L = null; input.barHeld = false; bar.hidden = true; } snapshot(); interpolate(1);
    $('result').hidden = true; document.body.classList.remove('done'); put($('trick'), '');
 -  resetAnim(); puffs.clear(); ribbons.clear(); tracks.next(); cam.snap = true; cam.shake = 0;
+-}
+-function play() { $('title').hidden = true; $('intro').hidden = true; document.body.classList.remove('menu'); started = true; wipe(); restart(); }
+-$('retry').addEventListener('click', () => { wipe(); restart(); });
+-$('start').addEventListener('click', play); $('start2').addEventListener('click', play);
+-$('howBtn').addEventListener('click', () => { $('intro').hidden = false; });
+-$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; started = false; });
+-$('intro').addEventListener('click', (e) => { if (e.target === $('intro') && !$('title').hidden) $('intro').hidden = true; });
 +  resetAnim(); anim.x.set(FLAT.gate); puffs.clear(); ribbons.clear(); tracks.next(); cam.snap = true; cam.shake = 0;
 +}
 +function retry() { wipe(); toGate(); document.activeElement?.blur?.(); }
@@ -1789,15 +1816,12 @@ index d42cb1f..fcb4d45 100644
 +  $('title').hidden = true; document.body.classList.remove('menu'); document.activeElement?.blur?.();
 +  if (calm()) { wipe(); toGate(); return; }
 +  fired.clear(); prints.n = 0; stamps.count = 0; Object.assign(stage, { id: 'scene', t: 0, from: stage.clock, rate: 1, fast: false, choice: null, r: 0, rv: 0 });
- }
--function play() { $('title').hidden = true; $('intro').hidden = true; document.body.classList.remove('menu'); started = true; wipe(); restart(); }
--$('retry').addEventListener('click', () => { wipe(); restart(); });
-+$('retry').addEventListener('click', retry);
- $('start').addEventListener('click', play); $('start2').addEventListener('click', play);
- $('howBtn').addEventListener('click', () => { $('intro').hidden = false; });
--$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; started = false; });
-+$('helpBtn').addEventListener('click', () => { $('intro').hidden = false; paused = stage.id !== 'title'; $('start2').textContent = stage.id === 'title' ? 'Gioca' : stage.id === 'run' ? 'Riparti' : 'Riprendi'; });
- $('intro').addEventListener('click', (e) => { if (e.target === $('intro') && !$('title').hidden) $('intro').hidden = true; });
++}
++onPress($('retry'), retry); onPress($('start'), play); onPress($('start2'), play);
++onPress($('howBtn'), () => { $('intro').hidden = false; });
++onPress($('helpBtn'), () => { $('intro').hidden = false; paused = stage.id !== 'title'; $('start2').textContent = stage.id === 'title' ? 'Gioca' : stage.id === 'run' ? 'Riparti' : 'Riprendi'; });
++const leaveIntro = () => { if (!$('title').hidden) $('intro').hidden = true; };
++onTap($('intro'), leaveIntro, true); $('intro').addEventListener('click', (e) => { if (e.target === $('intro')) leaveIntro(); });
  const setPanel = $('settings');
 -$('setBtn').addEventListener('click', () => { setPanel.hidden = !setPanel.hidden; });
 +// aperte a metà scena o in discesa fermano il gioco, che alla chiusura riprende dal punto esatto
@@ -1806,11 +1830,13 @@ index d42cb1f..fcb4d45 100644
 +  tapOut = false; setPanel.hidden = !on; paused = on && stage.id !== 'title'; $('setBtn').setAttribute('aria-expanded', on);
 +  if (!on) { for (const c in keys) keys[c] = false; if (!L) { input.barHeld = false; if (st.phase === 'ground') st.barWasHeld = false; } }   // un pollice o un tasto tolti durante la pausa non valgono come ollie
 +}
-+$('setBtn').addEventListener('click', () => openSettings(setPanel.hidden));
-+const outside = (e) => { const r = setPanel.getBoundingClientRect(); return e.target === setPanel && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
++onPress($('setBtn'), () => openSettings(setPanel.hidden));
++for (const l of setPanel.querySelectorAll('label')) onTap(l, () => l.querySelector('input').click());
++const outside = (e) => { const r = setPanel.getBoundingClientRect(); return (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
 +let tapOut = false;                                      // il tocco deve anche cominciare fuori: un pollice già giù che si stacca non chiude
-+setPanel.addEventListener('pointerdown', (e) => { tapOut = outside(e); });
++setPanel.addEventListener('pointerdown', (e) => { tapOut = e.target === setPanel && outside(e); });
 +setPanel.addEventListener('click', (e) => { if (tapOut && outside(e)) openSettings(false); });
++onTap(setPanel, (p) => { if (outside(p)) openSettings(false); }, true);
  for (const k of ['slowmo', 'tolerance', 'indicators']) { const el = $('opt-' + k); el.checked = !!assist[k]; el.addEventListener('change', () => { assist[k] = el.checked; saveAssist(); }); }
  
 -// linea in uso: cartelli da premere finché si può cambiare, poi resta la targhetta accanto alla velocità
@@ -1831,7 +1857,7 @@ index d42cb1f..fcb4d45 100644
  }
  
  let shownAir = null, toastT = 0, buzzed = null;
-@@ -2739,7 +3184,7 @@ function hud(dt) {
+@@ -2739,7 +3199,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -1840,7 +1866,7 @@ index d42cb1f..fcb4d45 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2752,7 +3197,7 @@ function hud(dt) {
+@@ -2752,7 +3212,7 @@ function hud(dt) {
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto; il pallino rosso è la mano sulla tavola
@@ -1849,7 +1875,7 @@ index d42cb1f..fcb4d45 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3212,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3227,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -1858,7 +1884,7 @@ index d42cb1f..fcb4d45 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2782,20 +3227,20 @@ function resize() {
+@@ -2782,20 +3242,20 @@ function resize() {
  window.addEventListener('resize', resize); document.fonts?.ready.then(fitTitle);
  
  function frame(now) {
@@ -1884,7 +1910,7 @@ index d42cb1f..fcb4d45 100644
    placeCamera(real);
    streaks.update(anim.pos, anim.vel, dt);
    hud(real);
-@@ -2807,7 +3252,7 @@ function frame(now) {
+@@ -2807,7 +3267,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -1893,7 +1919,7 @@ index d42cb1f..fcb4d45 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3260,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3275,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;

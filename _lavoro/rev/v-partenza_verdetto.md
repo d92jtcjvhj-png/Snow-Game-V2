@@ -1,3 +1,12 @@
+# Secondo giro, out/capo/partenza2.html (f7fb1eb): APPROVATO
+1. Kicker scelto: RISOLTO. Centro 54-66 % da z 105 a 175 (M e L, 375/390/768/1280). Giro camera negli ultimi 15 m: massimo 22 gradi/s sul telefono, 18 a 768, 16 a 1280; nel volo sono 17-21. Immagini q390.png, q1280.png.
+2. Cartelli: RISOLTO. Affondano in 0,55 s, scala costante, non tornano fino a Riprova (k390.png, k1280.png, vp2_cartelli.cjs).
+3. Titolo: RISOLTO (t2.png, t2z.png).
+4. Piedi e tappeto: RISOLTO (p1.png.png, p2.png.png, p3.png).
+5. Impostazioni in pausa: RISOLTO (vp2_imp.cjs). Con un dito già giù il secondo tocco non genera il click: apertura simulata via codice.
+Non bloccanti: con pollice o grab tenuti l'ingranaggio non risponde al tocco (listener su click); a 1280, linea M, il cartello accanto al kicker diventa molto grande a z 185-190 (s12.png), uguale in partenza1.
+
+---
 # Verdetto v-partenza su out/capo/partenza1.html (0f19055): DA RIFARE, due correzioni piccole
 Scena, animazione, tempi, comandi e fisica passano. Le due cose da correggere riguardano solo la discesa subito dopo la partenza.
 

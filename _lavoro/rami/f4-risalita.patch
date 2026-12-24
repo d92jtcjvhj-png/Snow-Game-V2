@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..5d3db68 100644
+index d42cb1f..ff39752 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -158,7 +158,7 @@ index d42cb1f..5d3db68 100644
  @keyframes wipe{from{transform:translateX(0) skewX(-14deg)}to{transform:translateX(130%) skewX(-14deg)}}
 -#result .card{animation:rise .34s .28s cubic-bezier(.2,.9,.3,1) both}
 +#result .card{animation:rise .34s cubic-bezier(.2,.9,.3,1) both}
-+#result.out .card{animation:sink .3s cubic-bezier(.5,0,.8,.4) both}
++#result.out{z-index:3}#result.out .card{animation:sink .3s cubic-bezier(.5,0,.8,.4) both}
 +@keyframes sink{from{transform:none}to{transform:translateY(110vh)}}
  @keyframes rise{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
  #msg.big,#read.hit{animation:pop .22s cubic-bezier(.2,1.6,.4,1) both}
@@ -2213,7 +2213,7 @@ index d42cb1f..5d3db68 100644
 +  if (!sat || seated < 1) { const f = up * (1 - seated); g[LEAN] += clamp(Math.asin(clamp(a.upL.z, -1, 1)) * .62, -.6, .6) * f; g[FWD] -= clamp(Math.asin(clamp(a.upL.x, -1, 1)) * .55, -.5, .5) * f * (Math.abs(roll) > .2 ? .35 : 1); g[HZ] += clamp(a.upL.z * .10 - along * .006, -.14, .14) * f; }
 +  if (look) gazeAt(look); springs(w, dt); const x = a.x;
 +  // ---- tavola e piedi: seduto le gambe pendono dal ginocchio e restano indietro quando la fune accelera ----
-+  const hang = sat ? k(T.sit + .35, T.sit + 1.3) * (1 - k(T.top - 2.05, T.top - 1.3)) : 0, tips = sat ? .08 * k(T.top - 2, T.top - 1.5) * (1 - k(T.top - 1.1, T.top - .3)) : 0; let foot = null;   // prima della cima la neve sale: raccoglie le gambe e alza la tavola B.position.set(0, 0, 0); B.quaternion.identity();
++  const hang = sat ? k(T.sit + .35, T.sit + 1.3) * (1 - k(T.top - 2.05, T.top - 1.3)) : 0, tips = sat ? .08 * k(T.top - 2, T.top - 1.5) * (1 - k(T.top - 1.1, T.top - .3)) : 0; let foot = null; B.position.set(0, 0, 0); B.quaternion.identity();   // prima della cima la neve sale: raccoglie le gambe e alza la tavola
 +  if (sat && live) { const acc = (rideAt(ride + .05) - 2 * rideAt(ride) + rideAt(Math.max(0, ride - .05))) / .0025, goal = clamp(Math.atan2(acc, 9.8) * .5, -.38, .42) + _ch.swing * .5 + .05 * Math.sin(clock * 2.3); b.legV += ((goal - b.leg) * 30 - b.legV * 3.2) * dt; b.leg += b.legV * dt; } else if (!sat) b.leg = b.legV = 0;
 +  const kneeX = SEAT.hx - .46, kneeY = SEAT.hy + .02;
 +  if (hang + tips > 0) {
@@ -2421,8 +2421,8 @@ index d42cb1f..5d3db68 100644
 +  const b = back, T = b.T, t = b.t, C = T.skid - .55, up1 = T.top - .8, home = T.end - .4, slow = wide ? 5.8 : 7.8, near = wide ? 2.7 : Math.max(3.25, 1.28 * innerHeight / (cardTop - 14)), high = 1 - 2 * (54 + (cardTop - 54) * .50) / innerHeight, sat = wide ? -.50 : -.30, whole = wide ? sat : anim.quality === 'perfect' ? .12 : -.14;   // seduto sta sopra la scheda, o di fianco sugli schermi larghi; finché ha il pugno in aria sta al centro, intero
 +  if (calm()) {                                          // meno animazioni: cinque inquadrature ferme sul rider e quattro stacchi, senza spazzate
 +    if (t < T.sit - 2.1) { Object.assign(g, { yaw: .28, pitch: .36, view: wide ? 7.1 : 9, fov: wide ? 48 : 64, nx: wide ? -.20 : -.10, ny: wide ? 0 : aim.fly, follow: 1 }); return 4; }
-+    if (t < T.sit + 3.9) Object.assign(g, { yaw: 2.4, pitch: .22, view: near * 1.06, fov: wide ? 46 : 56, nx: wide ? sat : anim.quality === 'perfect' ? -.02 : -.15, ny: wide ? -.05 : high + .04 });
-+    else if (t < T.top) Object.assign(g, { yaw: wide ? 1.95 : 1.9, pitch: .30, view: near, fov: wide ? 40 : 35, nx: sat, ny: wide ? -.05 : high });   // da qui dietro di lui ci sono i due kicker
++    if (t < T.sit + 4.6) Object.assign(g, { yaw: 2.4, pitch: .22, view: near * 1.06, fov: wide ? 46 : 56, nx: wide ? sat : anim.quality === 'perfect' ? -.02 : -.15, ny: wide ? -.05 : high + .04 });
++    else if (t < T.top) Object.assign(g, { yaw: wide ? 1.84 : 1.76, pitch: .30, view: near * 1.03, fov: wide ? 36 : 31, nx: sat, ny: wide ? -.05 : high });   // da qui dietro di lui ci sono i due kicker
 +    else if (t < T.top + 1.36) Object.assign(g, { yaw: 2, pitch: .17, view: wide ? 2.2 : 2.6, fov: wide ? 52 : 62, nx: 0, ny: -.10 });
 +    else Object.assign(g, { yaw: Math.PI / 2, pitch: .44, view: wide ? 4.4 : 5.1, fov: wide ? 50 : 64, nx: 0, ny: wide ? -.22 : -.16 });
 +    g.follow = 1; return 60;
@@ -2813,7 +2813,7 @@ index d42cb1f..5d3db68 100644
 -  put($('speed'), String(Math.round((st.phase === 'air' ? Math.hypot(st.vx, st.vy, st.vz) : st.s) * 3.6)));
 +  const lineMsg = lineHud(), over = landed();
 +  if (over !== wasOver) { wasOver = over; document.body.classList.toggle('done', over); if (over) { const [label, cls] = QUAL[st.result.quality]; $('lName').textContent = st.result.name; $('lQual').textContent = label; $('lQual').className = cls; } }
-+  show($('land'), over && !(stage.id === 'back' && back.t > back.T.stop - .1));
++  show($('land'), over && !(stage.id === 'back' && back.carded));
 +  const on = stage.id === 'back' && holding(); if ($('fast').classList.contains('on') !== on) { $('fast').classList.toggle('on', on); $('fast').setAttribute('aria-pressed', on); $('fastTxt').textContent = on ? 'Più veloce!' : 'Tieni premuto: più veloce'; }
 +  const kmh = Math.round((st.phase === 'air' ? Math.hypot(st.vx, st.vy, st.vz) : st.s) * 3.6), ten = Math.floor(kmh / 10); put($('speed'), String(kmh));
 +  if (ten !== shownTen) { if (started && ten > shownTen && !calm()) $('speed').animate([{ transform: 'skewX(8deg) scale(1.28)' }, { transform: 'skewX(8deg)' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' }); shownTen = ten; $('spd').dataset.v = kmh >= 60 ? 2 : kmh >= 35 ? 1 : 0; }   // un colpetto a ogni decina e il numero si scalda

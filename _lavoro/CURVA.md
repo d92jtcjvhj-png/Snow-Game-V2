@@ -20,3 +20,7 @@ Qui la FISICA CAMBIA, con il permesso dell'utente. Tutto quello che non e' scrit
 - Anticipo enorme (carica dai cavalletti): finita la S il rider va dritto e la curva in piu' parte solo nell'ultimo tratto. Mai fuori dal kicker, mai oltre 12 gradi.
 - La S si somma allo spostamento verso la corsia. Freno: la S segue la velocita' vera. Cambio lato durante la carica: la S riparte dall'altro lato, senza scatti (di solito = tardi). Rilascio prima del kicker: rientra morbido.
 - Deterministica, nella SIM a passo fisso 1/120: la grafica legge lo stato e non inventa piu' la curva (via la curva finta degli ultimi 26 m in groundQuat).
+
+## Aggiunte, decise con l'utente il 24/12 sera
+9. Pop perso nel passo esatto del labbro (errore gia' nella v8): CORREGGERE, pop pieno (ipotesi_pop.diff).
+10. Senza la S (curva "Assente") oltre a girare meno il massimo e' PULITO: per il Perfetto serve la curva. Vale solo per i trick con carica laterale: Straight air e flip senza carica restano come oggi.

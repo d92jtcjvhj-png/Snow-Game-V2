@@ -1,6 +1,6 @@
 # CURVA PRESALTO (la "S"), decisa con l'utente il 24/12
 
-Schizzo approvato: `schema_curva_S_2.png` (formule in `out/fase3/curva/linee2.cjs`). Origine: vecchio Snow Game, `vecchio/snow-game/src/physics/approach.ts` e FEATURES.md A4 (sola lettura).
+Schizzo approvato: `schema_curva_S.png`. Origine: vecchio Snow Game, `vecchio/snow-game/src/physics/approach.ts` e FEATURES.md A4 (sola lettura).
 Qui la FISICA CAMBIA, con il permesso dell'utente. Tutto quello che non e' scritto sotto resta identico.
 
 ## Decisioni dell'utente

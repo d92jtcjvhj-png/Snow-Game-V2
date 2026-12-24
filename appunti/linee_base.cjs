@@ -1,7 +1,7 @@
 // motore di prova: rifà il salto coi soli comandi, senza browser. Stessa sequenza di jump.cjs (2 passi SIM per fotogramma)
 // come lib/sim.cjs ma con new Function invece di vm: dieci volte più svelto
 const fs=require('fs');const load=(file,edit)=>{const s=fs.readFileSync(file,'utf8'),a=s.indexOf('// Snow prototype physics'),b=s.indexOf('</script>',a);return new Function('const module={};'+edit(s.slice(a,b))+';return LINES')()};
-const GAME=process.env.GAME||'/tmp/claude-0/s/750120663453/scratchpad/wt/r2-rotazione/index.html';
+const GAME=process.env.GAME||__dirname+'/../index.html';
 const DT=1/120,GR={gNose:[1,0,1],gMute:[1,0,0],gIndy:[0,0,0],gTail:[0,1,0]};
 const clone=(o)=>{const c={...o};c.takeoff=o.takeoff&&{...o.takeoff};c.grabTimes={...o.grabTimes};c.spin=o.spin&&{...o.spin};c.pending=o.pending&&{...o.pending};return c};
 const pxOff=(px)=>{const a=Math.max(0,Math.abs(px)-10)/110;return a<=0?0:Math.sign(px)*Math.min(1,.1+.9*a)};

@@ -1,1 +1,0 @@
-const {game}=require('./drive.cjs'),{jump}=require('./jump.cjs');(async()=>{const g=await game({touch:true});for(const [line,px,ax,g1] of [['M',40,0,1.2],['L',60,.6,1.9],['L',-60,-.6,1.9]])console.log(line,await jump(g,{line,px,ax,grab:'gMute',g1}));console.log(await g.info(),g.logs.filter(l=>!/GL Driver|GPU stall/.test(l)));await g.br.close()})();

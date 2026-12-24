@@ -1,5 +1,5 @@
 // fattibilità: linee di salto generate da un numero (il giorno), giudicate dalla SIM. Non tocca il gioco.
-const B=require('../gobba/base.cjs'),GAME=process.argv[2],N=+process.argv[3]||60;
+const B=require('./linee_base.cjs'),GAME=process.argv[2],N=+process.argv[3]||60;
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const q={},t0=Date.now();let ok=0,perG=[],air=[],top=[],scar={};const rows=[];
 for(let d=0;d<N;d++){const r=rng(20261224+d),u=(a,b)=>a+(b-a)*r();

@@ -1,5 +1,0 @@
-// lati speculari e prese equivalenti: stesso esito per Frontside/Backside (Misty<->Rodeo) e per i quattro grab
-const {make}=require('./base.cjs'),{rng}=require('./cerca.cjs');const m=make(),r=rng(3);let n=0,bad=0,cork=0;const sp=x=>x.replace('Frontside','@').replace('Backside','Frontside').replace('@','Backside').replace(/Misty|Rodeo/,'MR');const no=x=>x.replace(/ (Nose|Mute|Indy|Tail)$/,'');
-for(let i=0;i<4000;i++){const g={line:r()<.5?'M':'L',px:11+r()*112,ax:r()<.3?0:r()*2-1,g0:.2+r()*.5,g1:.6+r()*2.6,early:r()*2.5,grab:'gNose'};const a=m.jump(g);for(const v of [{...g,px:-g.px},{...g,grab:'gMute'},{...g,grab:'gIndy'},{...g,grab:'gTail'}]){const b=m.jump(v);n++;if((v.px<0?no(sp(b.name)):no(b.name))!==(v.px<0?no(a.name.replace(/Misty|Rodeo/,'MR')):no(a.name))||a.quality!==b.quality||Math.abs(a.errYaw-b.errYaw)>1e-3)bad++}
- const c=m.jump({...g,ax:-g.ax});if(g.ax&&Math.abs(c.errYaw-a.errYaw)<1e-3&&c.quality===a.quality)cork++;else if(g.ax&&cork<0)console.log(a,c)}
-console.log('confronti',n,'diversi',bad);

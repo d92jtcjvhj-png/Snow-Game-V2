@@ -63,3 +63,4 @@ Curva corretta: 31e7002 (copia out/capo/curva2.html), di nuovo ad abc48f2e7f30e7
 RISPOSTE UTENTE: pop del labbro SI' correggere; senza S massimo Pulito. Al correttore ad894203248ae6d06 su f4-curva.
 Curva 31e7002 A POSTO (abc48f2e7f30e774b). Per il pop preferire pop_mia.diff (toglie anche il lampo di un fotogramma).
 Curva 96755f1 completa (pop, max Pulito senza S). Manca: fine seggiovia, poi unione dei due rami e verifica finale.
+UNIONE FATTA: ramo lavoro/f4-finale 3a91733, copia _lavoro/unito2.html. In corso: a4863cfef6eac7eee ritocca la seggiovia su PC (in wt/f4-finale), a6104af27b71f490e verifica il telefono, abc48f2e7f30e774b i 655 trick nel browser. Poi: index.html, push, artifact, pulizia.

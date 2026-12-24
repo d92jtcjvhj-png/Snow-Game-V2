@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..068c173 100644
+index d42cb1f..44563ea 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -68,15 +68,25 @@ index d42cb1f..068c173 100644
  
  #groundPad,#grabsPad{position:fixed;z-index:4;right:calc(16px + var(--sr));bottom:calc(20px + var(--sb));width:150px}
  #groundPad{display:flex;flex-direction:column;align-items:center;gap:24px}
-@@ -138,6 +149,7 @@ kbd,.pc{display:none}
+@@ -138,7 +149,8 @@ kbd,.pc{display:none}
  .cta:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
  .cta:disabled{background:var(--ink);cursor:default}
  body.menu #top,body.menu #lines,body.menu #read,body.menu #msg,body.menu .hint,body.menu #groundPad,body.menu #grabsPad,body.menu #compass,body.menu #toast{visibility:hidden}
+-body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint,body.done #groundPad,body.done #grabsPad,body.done #compass{visibility:hidden}
 +body.gate #spd,body.gate #lineTag,body.gate #read,body.gate .hint,body.gate #groundPad,body.gate #compass{visibility:hidden}
- body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint,body.done #groundPad,body.done #grabsPad,body.done #compass{visibility:hidden}
++body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint,body.done #groundPad,body.done #grabsPad,body.done #compass,body.done.tight #icons{visibility:hidden}
  
  /* ---- pannelli ---- */
-@@ -181,13 +193,16 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+ .panel{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + var(--st)) calc(10px + var(--sr)) calc(12px + var(--sb)) calc(10px + var(--sl))}
+@@ -147,6 +159,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+ .scroll{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:18px 18px 4px;-webkit-overflow-scrolling:touch}
+ .foot{padding:6px 16px 18px}
+ .card h1,.card h2{margin:0;font:italic 800 38px/.95 var(--disp);text-transform:uppercase;text-wrap:balance}
++#result{z-index:5}                                       /* sotto le icone: fra un salto e l'altro impostazioni e guida restano a portata */
+ #result h2{font-size:35px;margin-top:6px}
+ .card ul{padding:0;margin:12px 0;list-style:none}
+ .card li{margin:0 0 8px;padding-left:18px;position:relative}
+@@ -181,13 +194,16 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
    .rbtn{position:relative}.rbtn kbd{position:absolute;top:-11px;right:-7px}
    .hint kbd{margin-right:3px}
    .pc{display:inline}
@@ -95,7 +105,7 @@ index d42cb1f..068c173 100644
  </style>
  </head>
  <body class="menu">
-@@ -222,8 +237,8 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -222,8 +238,8 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
  <div class="zone" id="zoneL"></div>
  <div id="bar" hidden><div id="barTicks"></div><div id="barFill"></div><div id="barKnob"></div></div>
  <div id="lines" class="off" role="group" aria-label="Scegli la linea">
@@ -106,7 +116,7 @@ index d42cb1f..068c173 100644
  </div>
  <div id="groundPad">
    <button class="rbtn" id="brakeBtn">Freno<kbd>B</kbd></button>
-@@ -264,7 +279,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -264,7 +280,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
      <h1>Big Air Lab</h1>
      <p class="sub">Due linee, un salto, risultato dettagliato.</p>
      <ul>
@@ -115,7 +125,7 @@ index d42cb1f..068c173 100644
        <li><b>Discesa</b>: il rider scende da solo. Tieni <b>Freno</b> (a destra) per rallentare: più veloce = salto più lungo.</li>
        <li><b>Pollice sinistro</b>, ovunque nella metà sinistra: tieni premuto e trascina di lato per caricare la <b>potenza</b> della rotazione (in %). Il lato decide il verso. La curva prima del salto la fa il rider da solo.</li>
        <li><b>Levetta destra</b>: impostala quando vuoi, resta dove la lasci. Con la carica: su = cork, giù = misty o rodeo. Senza: su = frontflip, giù = backflip. Al centro = salto in asse.</li>
-@@ -273,7 +288,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -273,7 +289,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
        <li><b>Controrotazione</b>: in aria trascina il pollice sinistro dal lato opposto per frenare la rotazione (dallo stesso lato spingi).</li>
        <li>I gradi non sono fissi: dipendono da carica e tempo in aria. Atterra con la tavola in linea (o al contrario, in switch).</li>
      </ul>
@@ -124,7 +134,7 @@ index d42cb1f..068c173 100644
      </div>
      <div class="foot"><button class="cta" id="start2">Gioca</button></div>
    </div>
-@@ -289,55 +304,51 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
+@@ -289,55 +305,51 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
      <div class="diagRow"><div class="diag" id="rDiag"><div class="wedge up"></div><div class="wedge dn"></div><div class="travel"></div><div class="cb" id="rBoard"></div></div><div id="rDiagTxt"></div></div>
      <dl id="rRows"></dl>
      </div>
@@ -202,7 +212,7 @@ index d42cb1f..068c173 100644
      return this;
    };
    // rincorsa: pendenza costante, più un tratto ripido raccordato su 8 m
-@@ -345,43 +356,46 @@ const makePHYS = (shape) => {
+@@ -345,43 +357,46 @@ const makePHYS = (shape) => {
      const u = z - T.steepZ;
      return -Math.tan(T.runAng) * z - (u <= 0 ? 0 : (Math.tan(T.steepAng) - Math.tan(T.runAng)) * (u < 8 ? u * u / 16 : u - 4));
    }
@@ -263,7 +273,7 @@ index d42cb1f..068c173 100644
        y -= Math.tan(ang) * LT.step;
      }
    }
-@@ -409,7 +423,7 @@ const makePHYS = (shape) => {
+@@ -409,7 +424,7 @@ const makePHYS = (shape) => {
      return vPerp < 0 ? (vPerp * vPerp) / (2 * g) : 0;
    }
  
@@ -272,7 +282,7 @@ index d42cb1f..068c173 100644
  };
  
  // Snow prototype: rider simulation (deterministic, fixed step, no rendering).
-@@ -481,7 +495,8 @@ const makeSIM = (PHYS, tune) => {
+@@ -481,7 +496,8 @@ const makeSIM = (PHYS, tune) => {
      START_SPEED: 3,
      START_Z: 75,            // run-in start: natural lip speed ~50 km/h (sweet spot), brake to fine-tune
      LANE_LOCK: 114,         // m: oltre questo punto la linea non si cambia più
@@ -282,7 +292,7 @@ index d42cb1f..068c173 100644
      REACT: 0.18,            // s: tempo di reazione contato da openHint()
      BIGGER: '',             // nome della linea con più aria, per i consigli
      ...tune,
-@@ -490,7 +505,7 @@ const makeSIM = (PHYS, tune) => {
+@@ -490,7 +506,7 @@ const makeSIM = (PHYS, tune) => {
    function create(assist) {
      return {
        phase: 'ground', t: 0,
@@ -291,7 +301,7 @@ index d42cb1f..068c173 100644
        vx: 0, vy: 0, vz: 0,
        barWasHeld: false, barOff: 0, crouch: 0,
        launchedHeld: false, airT: 0, apex: false, maxY: -1e9, takeoffZ: 0,
-@@ -625,7 +640,7 @@ const makeSIM = (PHYS, tune) => {
+@@ -625,7 +641,7 @@ const makeSIM = (PHYS, tune) => {
      // carve memory (signed: + = turning left = heel edge for a regular rider)
      st.carve = clamp(st.carve * Math.exp(-dt / 0.9) + (st.psiDot / CFG.TURN) * dt * 1.5, -1, 1);
      const pose = st.crouch > 0.5 ? 'tuck' : 'normal';
@@ -300,7 +310,7 @@ index d42cb1f..068c173 100644
        - CFG.CARVE_DRAG * Math.abs(st.psiDot) * st.s - (inp.brake && st.phase === 'ground' ? CFG.BRAKE : 0);
      st.s = Math.max(st.phase === 'crash' ? 0 : 0.5, st.s + a * dt);
      st.x += st.s * Math.sin(st.psi) * dt;
-@@ -633,11 +648,13 @@ const makeSIM = (PHYS, tune) => {
+@@ -633,11 +649,13 @@ const makeSIM = (PHYS, tune) => {
      st.y = groundY(st.z);
    }
  
@@ -318,7 +328,7 @@ index d42cb1f..068c173 100644
      st.x += st.laneV * dt;
    }
  
-@@ -959,12 +976,12 @@ const makeSIM = (PHYS, tune) => {
+@@ -959,12 +977,12 @@ const makeSIM = (PHYS, tune) => {
    return { CFG, barDegrees, create, step, worldQuat, airQuat, predict, openHint, qAxis, qMul, qRot };
  };
  
@@ -335,7 +345,7 @@ index d42cb1f..068c173 100644
  if (typeof module !== 'undefined') module.exports = LINES;
  </script>
  <script>
-@@ -1106,7 +1123,7 @@ const SIDE = [1, -1];
+@@ -1106,7 +1124,7 @@ const SIDE = [1, -1];
  
  const BONE = { board: 0, pelvis: 1, spine: 2, chest: 3, neck: 4, head: 5 };
  const LIMB = (i) => ({ hipM: 6 + i * 9, thigh: 7 + i * 9, kneeM: 8 + i * 9, shin: 9 + i * 9, shM: 10 + i * 9, uarm: 11 + i * 9, elbM: 12 + i * 9, farm: 13 + i * 9, hand: 14 + i * 9, fing: 24 + i * 3, tip: 25 + i * 3, thumb: 26 + i * 3 });
@@ -344,7 +354,7 @@ index d42cb1f..068c173 100644
  
  const basis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (dir, hinge, out) => { Y.copy(dir).normalize(); Z.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize(); X.crossVectors(Y, Z); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
  const lookBasis = (() => { const m = new THREE.Matrix4(), X = V(), Y = V(), Z = V(); return (f, up, out) => { X.copy(f).normalize().negate(); Z.crossVectors(X, up).normalize(); Y.crossVectors(Z, X); return out.setFromRotationMatrix(m.makeBasis(X, Y, Z)); }; })();
-@@ -1149,7 +1166,7 @@ class Rig {
+@@ -1149,7 +1167,7 @@ class Rig {
      for (let k = 0; k < 9; k++) {
        this.torso(p); let far = 0;
        for (const i of [0, 1]) {
@@ -353,7 +363,7 @@ index d42cb1f..068c173 100644
          if (!(pull[i] > 0)) continue;
          const d = p.wrist[i].clone().sub(this.sh[i]), ex = (d.length() - arm * 1.04) * pull[i]; if (ex <= .002) continue;
          d.normalize(); far = ex; p.hx += d.x * ex * .35; p.hy = Math.max(.44, p.hy + d.y * ex * .45); p.hz += d.z * ex * .5; p.side = clamp(p.side + d.z * ex * 1.1, -1.25, 1.25); p.fwd = clamp(p.fwd - d.x * ex * 1.1 + ex * .25, -.4, 1.45);
-@@ -1166,11 +1183,12 @@ class Rig {
+@@ -1166,11 +1184,12 @@ class Rig {
      this.head.set(-.035, .175, 0).applyQuaternion(q[4]).add(this.neck);
      pos[1].copy(this.hip); pos[2].copy(this.hip).lerp(this.chest, .5); pos[3].copy(this.chest); pos[4].copy(this.neck); pos[5].copy(this.head);
      for (const i of [0, 1]) {
@@ -370,7 +380,7 @@ index d42cb1f..068c173 100644
        // mano: bersaglio nel riferimento del petto (avanti, fuori, su) oppure polso già calcolato sulla tavola
        const h = p.hand[i], e = p.pole[i], g = p.grab[i], c = p.curl[i];
        const target = V(-h[0], h[2], s * h[1]).applyQuaternion(q[3]).add(this.sh[i]);
-@@ -1215,6 +1233,17 @@ const POSES = {
+@@ -1215,6 +1234,17 @@ const POSES = {
    stoked: pose({ hx: .10, hy: .92, pYaw: .2, fwd: .24, tw: .2, hand: [[.12, .20, .50], [.04, .36, -.30]], pole: [[-.3, .9, .2], [-.4, .5, -.6]] }),
    ball: pose({ hx: .24, hy: .60, fwd: 1.02, hand: [[.36, .30, .10], [.30, .34, -.12]], pole: [[0, 1, 0], [0, 1, 0]], knee: [.7, .3] }),
    sit: pose({ hx: .62, hy: .33, fwd: .10, hand: [[-.38, .22, -.34], [-.38, .22, -.26]], pole: [[-.9, .4, .1], [-.9, .4, .1]], knee: [.55, .40] }),
@@ -388,7 +398,7 @@ index d42cb1f..068c173 100644
    // grab: la mano "by" stringe la lamina nel punto edge (dita verso dir, poi sotto la tavola verso into; along = asse delle nocche), l'altra fa stile
    Indy: pose({ hx: .35, hy: .5, hz: -.19, pYaw: .15, fwd: 1.37, side: -.44, tw: .4, knee: [.85, .75], hand: [[-.18, .52, .22], [.22, .22, -.42]], pole: [[-.8, .3, -.3], [0, .9, -.2]],
      by: 1, edge: V(-.1415, .016, -.05), dir: V(.22, -.97, .05), into: V(1, 0, 0), along: V(0, 0, 1), elbow: V(-.1, .2, -.9), arc: V(-.4, .2, -.05), tweak: { flat: V(0, .26, .23), cork: V(.34, -.12, .07), misty: V(-.37, .13, .18), rodeo: V(-.35, .10, .17), flip: V(0, 0, 0) } }),
-@@ -1373,7 +1402,7 @@ function skinWeights(P) {
+@@ -1373,7 +1403,7 @@ function skinWeights(P) {
        for (const i of [0, 1]) {
          const lw = i ? 1 - l0 : l0, b = LIMB(i); if (lw < .002) continue;
          const [pe, hm, th] = split(p.clone().sub(P.hipJ[i]).dot(hipT[i]), .14), [t, m, s] = split(p.clone().sub(P.knee[i]).dot(kneeT[i]), .13), cuff = smooth(.32, .17, p.y) * .6;
@@ -397,7 +407,7 @@ index d42cb1f..068c173 100644
        }
      },
      jacket(p, w) {
-@@ -1395,7 +1424,7 @@ function skinWeights(P) {
+@@ -1395,7 +1425,7 @@ function skinWeights(P) {
        const t = smooth(-.006, .010, dF - dT) * smooth(-.012, .024, p.clone().sub(T0).dot(along(b.thumb))), [h, a, c] = [1 - smooth(-.016, .016, p.clone().sub(K).dot(along(b.hand).add(along(b.fing)).normalize())), 0, smooth(-.015, .015, p.clone().sub(J).dot(along(b.fing).add(along(b.tip)).normalize()))];
        w(b.farm, 1 - s); w(b.thumb, s * t); w(b.hand, s * (1 - t) * h); w(b.fing, s * (1 - t) * (1 - h) * (1 - c)); w(b.tip, s * (1 - t) * (1 - h) * c);
      },
@@ -406,7 +416,7 @@ index d42cb1f..068c173 100644
      helmet(p, w) { w(BONE.head, 1); },
      scarf(p, w) { const s = p.clone().sub(P.neck).dot(P.up), h = smooth(.02, .10, s), c = 1 - smooth(-.08, .03, s); w(BONE.head, h); w(BONE.neck, 1 - h - c); w(BONE.chest, c); },
    };
-@@ -1486,7 +1515,7 @@ function bindingsGeo() {
+@@ -1486,7 +1516,7 @@ function bindingsGeo() {
  }
  
  /* ---------- montaggio ---------- */
@@ -415,7 +425,7 @@ index d42cb1f..068c173 100644
  async function buildRider(onProgress) {
    const [g, outline] = await buildBody(onProgress), root = rider.root; root.scale.setScalar(RIDER_SCALE);
    const m = toon();
-@@ -1503,11 +1532,11 @@ async function buildRider(onProgress) {
+@@ -1503,11 +1533,11 @@ async function buildRider(onProgress) {
    const [top, edge, hull] = boardGeo(), deckInk = inkMaterial(1.15), deck = new THREE.Mesh(top, rich(toon({ map: boardTexture() }))), rim = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), bg = bindingsGeo(), bind = new THREE.Mesh(bg, rich(toon({ vertexColors: true })));
    deck.castShadow = true; deck.material.defines.SHADE = 'max(pow(diffuseColor.rgb, vec3(1.9)) * .90, diffuseColor.rgb * .46)';   // il giallo in ombra diventa arancio, non oliva
    deckInk.defines = { INK_SN: 1 };
@@ -429,7 +439,7 @@ index d42cb1f..068c173 100644
    scene.add(root);
  }
  
-@@ -1521,72 +1550,68 @@ function applyRig(rig) {
+@@ -1521,72 +1551,68 @@ function applyRig(rig) {
  }
  
  /* ==================== MONDO ====================
@@ -543,7 +553,7 @@ index d42cb1f..068c173 100644
        #include <common>
        #include <shadowmap_pars_vertex>
        void main(){
-@@ -1596,11 +1621,15 @@ function buildSnow() {
+@@ -1596,11 +1622,15 @@ function buildSnow() {
          #include <project_vertex>
          #include <worldpos_vertex>
          #include <shadowmap_vertex>
@@ -562,7 +572,7 @@ index d42cb1f..068c173 100644
        #include <common>
        #include <bsdfs>
        #include <lights_pars_begin>
-@@ -1609,70 +1638,106 @@ function buildSnow() {
+@@ -1609,70 +1639,106 @@ function buildSnow() {
        float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
        float stripe(float x, float c, float w){ float f = fwidth(x); return smoothstep(-f, f, w - abs(x - c)); }
@@ -722,7 +732,7 @@ index d42cb1f..068c173 100644
  /* ---------- abeti innevati (istanze) ---------- */
  function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const p = [], n = [], c = [], add = (a, b, d, col) => { for (const v of [a, b, d]) { p.push(...v.p); n.push(...v.n); c.push(col.r, col.g, col.b); } };
-@@ -1692,22 +1757,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
+@@ -1692,22 +1758,18 @@ function treeGeo(tiers, spread, height, snowy, seg = 9) {
    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
  }
  // niente alberi dentro gatto delle nevi, rifugio e seggiovia
@@ -753,7 +763,7 @@ index d42cb1f..068c173 100644
    const m = toon({ vertexColors: true, side: THREE.DoubleSide }), o = new THREE.Object3D(), col = new THREE.Color();
    spots.forEach((list, k) => {
      const im = new THREE.InstancedMesh(kinds[k], m, list.length); im.frustumCulled = false;
-@@ -1734,59 +1795,69 @@ function buildSky() {
+@@ -1734,59 +1796,69 @@ function buildSky() {
    });
    const s = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 16), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s);
  }
@@ -856,7 +866,7 @@ index d42cb1f..068c173 100644
    }
    // nuvole: gruppi di dischi con pancia azzurra
    const wh = lin('#ffffff'), sh = lin('#cfe6ff'), puff = (a, R, y, s) => {
-@@ -1794,114 +1865,87 @@ function buildFar() {
+@@ -1794,114 +1866,87 @@ function buildFar() {
      for (const [c, dy, dr, r] of [[sh, -s * .10, 0, 1], [wh, 0, -2, .94]]) for (const [x, yy, rr] of parts) { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14 * Math.PI; pts.push([x + Math.cos(t) * rr * r, Math.max(-s * .1, yy * .7 + Math.sin(t) * rr * .8 * r) + dy]); } pts.push([x - rr * r, -s * .14 + dy], [x + rr * r, -s * .14 + dy]); tri(R + dr, a, y, pts, c); }
    };
    for (let i = 0; i < 15; i++) puff(i / 15 * Math.PI * 2 + rnd() * .3, 900, 150 + rnd() * 190, 26 + rnd() * 30);
@@ -1035,7 +1045,7 @@ index d42cb1f..068c173 100644
      for (const s of [-1, 1]) { at(box(1.0, .85, 4.4), '#2a3552', s * 1.35, .5, 0); for (let i = -1; i <= 1; i++) at(rod(.27, 1.06, 10), GREY, s * 1.35, .5, i * 1.3, 0, 0, Math.PI / 2); }
      at(box(2.3, .9, 3.8), RED, 0, 1.25, -.1); at(box(2.1, 1.35, 1.9), RED, 0, 2.2, .55); at(box(2.14, .75, 1.94), '#aee3ff', 0, 2.38, .58); at(box(2.3, .16, 2.1), WHITE, 0, 2.95, .55); at(box(.5, .18, .3), SUNY, 0, 3.1, .5);
      at(box(4.4, .95, .18), SUNY, 0, .55, 3.1, -.2); for (const s of [-1, 1]) at(box(.16, .16, 1.2), NAVY, s * .8, .65, 2.6); at(box(3.8, .4, .7), NAVY, 0, .4, -2.7); }
-@@ -1915,20 +1959,29 @@ function buildProps() {
+@@ -1915,20 +1960,29 @@ function buildProps() {
      k.add(box(1.8, .2, 7), WOOD, x - 3.7, y + .72, z); k.add(box(1.7, 2.4, 6.8), WOOD2, x - 3.7, y - .55, z); }
    // seggiovia
    for (const z of LIFT.zs) { const y = heightAt(LIFT.x, z); k.add(rod(.26, 10, 8, .2), GREY, LIFT.x, y + 4.4, z); k.add(box(5.2, .3, .3), GREY, LIFT.x, y + 9.3, z); for (const s of [-1, 1]) k.add(box(.3, .3, 1.7), NAVY, LIFT.x + s * 2.4, y + 9.1, z); }
@@ -1075,7 +1085,7 @@ index d42cb1f..068c173 100644
  }
  const _o = new THREE.Object3D();
  function tickWorld(t) {
-@@ -1939,24 +1992,173 @@ function tickWorld(t) {
+@@ -1939,24 +1993,173 @@ function tickWorld(t) {
    chairs.instanceMatrix.needsUpdate = true;
  }
  
@@ -1254,7 +1264,7 @@ index d42cb1f..068c173 100644
  
  // Vista interpolata tra due passi della SIM: movimento fluido a qualunque frame rate, senza toccare lo stato.
  const FIELDS = ['x', 'laneV', 'y', 'z', 'psi', 's', 'vx', 'vy', 'vz', 'airT'], SPIN_FIELDS = ['phi', 'theta', 'shifty', 'tilt', 'parked'];
-@@ -1995,7 +2197,7 @@ const puffs = (() => {
+@@ -1995,7 +2198,7 @@ const puffs = (() => {
          life[i] -= dt; const j = i * 3, u = 1 - life[i] / max[i], d = Math.exp(-drag[i] * dt);
          vel[j] *= d; vel[j + 1] = vel[j + 1] * d - grav[i] * dt; vel[j + 2] *= d;
          pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
@@ -1263,7 +1273,7 @@ index d42cb1f..068c173 100644
          sz[i] = life[i] <= 0 ? 0 : s0[i] * (1 + grow[i] * u) * Math.sqrt(Math.max(0, 1 - u * u * u));
        }
        g.attributes.position.needsUpdate = g.attributes.sz.needsUpdate = true;
-@@ -2048,7 +2250,7 @@ const tracks = (() => {
+@@ -2048,7 +2251,7 @@ const tracks = (() => {
      add(x, z, yaw, active) {
        const d = Math.hypot(x - lx, z - lz); if (active === on && d < .22) return; if (!active && !on) return;
        const n = cur.n; if (n >= N) return; const hw = .20 * Math.abs(Math.cos(yaw)) + .88 * Math.abs(Math.sin(yaw));
@@ -1272,7 +1282,7 @@ index d42cb1f..068c173 100644
        cur.n++; on = active; lx = x; lz = z; cur.g.setDrawRange(0, Math.max(0, cur.n - 1) * 6); cur.g.attributes.position.needsUpdate = cur.g.attributes.uv.needsUpdate = true;
      },
      next() { [cur, old] = [old, cur]; cur.n = 0; cur.g.setDrawRange(0, 0); cur.m.material.uniforms.k.value = 1; old.m.material.uniforms.k.value = .4; on = false; lz = -1e9; },
-@@ -2078,8 +2280,8 @@ const ring = (() => {
+@@ -2078,8 +2281,8 @@ const ring = (() => {
    const ink = new THREE.Mesh(geo(.80, 1.36), new THREE.MeshBasicMaterial({ color: INK, ...o })), fill = new THREE.Mesh(geo(.90, 1.26), new THREE.MeshBasicMaterial({ color: '#1fa971', ...o, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })); ink.renderOrder = ORDER.ring; fill.renderOrder = ORDER.ring + .1; G.add(ink, fill); G.visible = false; scene.add(G);
    const wave = new THREE.Mesh(geo(.82, 1), new THREE.MeshBasicMaterial({ color: '#ffc81a', ...o })); wave.visible = false; wave.renderOrder = ORDER.ring; scene.add(wave); let wt = 9;
    return {
@@ -1283,7 +1293,7 @@ index d42cb1f..068c173 100644
      update(dt) { wt += dt; wave.visible = wt < .5; if (wave.visible) { const u = 1 - (1 - wt / .5) ** 3; wave.scale.setScalar(.6 + u * 4); wave.material.opacity = 1 - wt / .5; } },
    };
  })();
-@@ -2092,16 +2294,16 @@ const flakes = (() => {
+@@ -2092,16 +2295,16 @@ const flakes = (() => {
    const P = new THREE.Points(g, m); P.frustumCulled = false; scene.add(P); return m;
  })();
  let smokeT = 0;
@@ -1304,7 +1314,7 @@ index d42cb1f..068c173 100644
    for (let i = 0; i < puffs.n((14 + 26 * q) * (big ? 1 : .55)); i++) puffs.emit(x + (Math.random() - .5) * 1.3, y + .08, z - Math.random() * 1.2, (Math.random() - .5) * 3.4 * k, (.8 + Math.random() * 3.2) * k, view.s * (.25 + Math.random() * .35), (.14 + Math.random() * .30) * (big ? 1 : .55), .45 + Math.random() * .4 * k);
  };
  
-@@ -2138,7 +2340,7 @@ function groundQuat(dt) {
+@@ -2138,7 +2341,7 @@ function groundQuat(dt) {
    const lv = view.laneV || 0, la = dt > 0 ? clamp((lv - anim.laneV) / dt, -30, 30) : 0; anim.laneV = lv; anim.laneA += (la - anim.laneA) * damp(9, dt);
    const yaw = clamp(Math.atan2(anim.xVel, Math.max(4, view.s)) * 1.5, -.45, .45) + clamp(Math.atan2(lv, Math.max(3, view.s)) * 1.15, -.75, .75), lean = clamp((anim.xAcc + anim.laneA) * .022, -.42, .42);
    const braking = st.phase === 'ground' && input.brake && st.s > 2; anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
@@ -1313,7 +1323,7 @@ index d42cb1f..068c173 100644
    const q = quat(AY, view.psi + yaw).multiply(quat(AX, anim.slope)).multiply(quat(AZ, -st.psiDot * .28 - lean));
    if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
    if (st.switch) q.multiply(quat(AY, Math.PI));
-@@ -2191,6 +2393,7 @@ function placeRider(dt, still) {
+@@ -2191,6 +2394,7 @@ function placeRider(dt, still) {
    if (skip) { if (a.simPhase && a.shownV) a.lag = clamp(a.shownZ + a.shownV * dt - z, -.5, .5); a.simPhase = st.phase; } else a.lag *= Math.exp(-9 * dt);
    z += a.lag; if (dt > 0) a.shownV = still || a.shownZ === undefined ? 0 : (z - a.shownZ) / dt; a.shownZ = z;
    let y = air ? view.y + a.lag * view.vy / Math.max(1, view.vz) : a.coast || a.lag ? groundY(z) : view.y;
@@ -1321,7 +1331,7 @@ index d42cb1f..068c173 100644
    // se la SIM scende di colpo dal labbro mentre scivola, la discesa si vede
    if (!air && !still && a.lastY !== undefined && a.lastPhase === a.phase) { const jump = a.lastY - y; if (jump > 1.2) { a.drop += jump; a.dropV = 0; } }
    if (a.drop > 0) { a.dropV += 9.8 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); y += a.drop; } a.lastY = y - a.drop; a.lastPhase = a.phase;
-@@ -2212,7 +2415,7 @@ function placeRider(dt, still) {
+@@ -2212,7 +2416,7 @@ function placeRider(dt, still) {
    const lift = air || crash ? 1 : a.phase === 'ride' ? 1 - smooth(a.errD, a.errD + .15, a.t) : 0; if (lift > 0) off.y += lift * Math.max(0, -bodyLow(q, y + off.y, z + off.z, !crash));
    a.q.copy(q); a.pos.set(px, y, z);
    rider.root.position.copy(a.pos).add(off); rider.root.quaternion.copy(q); rider.root.updateMatrixWorld();
@@ -1330,7 +1340,7 @@ index d42cb1f..068c173 100644
    bodyPose(dt, t); groundFx(dt, z, px, y);
  }
  
-@@ -2229,7 +2432,7 @@ function tumble(off) {
+@@ -2229,7 +2433,7 @@ function tumble(off) {
  // quota del punto più basso del corpo sopra la neve, con la posa del fotogramma prima
  const LOWS = [['hip', .17], ['chest', .17], ['head', .20], ['knee', .10], ['el', .08], ['wr', .08], ['ha', .08]], _low = V(), _tip = V();
  function bodyLow(q, y, z, board) {
@@ -1339,7 +1349,7 @@ index d42cb1f..068c173 100644
    if (board) for (const s of [-1, 1]) test(_tip.set(0, boardRise(.78), s * .78), 0);
    for (const [k, r] of LOWS) if (Array.isArray(R[k])) { test(R[k][0], r); test(R[k][1], r); } else test(R[k], r);
    return low;
-@@ -2241,8 +2444,8 @@ function bodyPose(dt, t) {
+@@ -2241,8 +2445,8 @@ function bodyPose(dt, t) {
    const qi = _qi.copy(a.q).invert(), fwdL = V(0, 0, 1).applyQuaternion(qi); if (!crash && (!air || a.tGround < .5 && a.upL.y > .5)) a.sw += ((fwdL.z < 0 ? 1 : 0) - a.sw) * damp(8, dt);   // anche negli ultimi istanti di volo: chi atterra in switch guarda già a valle
    a.upL.set(0, 1, 0).applyQuaternion(qi);
    let w = 11, lookDir = null; toward('ride', 1);
@@ -1350,7 +1360,7 @@ index d42cb1f..068c173 100644
      toward('brake', a.brake);
      const off = input.barOff, m = Math.min(1, Math.abs(off)), s = Math.sign(off);
      if (held) { toward('charge', 1 - .4 * a.brake); if (Math.abs(off) >= CFG.DEAD) { const k = .25 + .75 * m; g[TW] = -s * .95 * k; g[PYAW] = -s * .30 * k; const lead = s > 0 ? H0 : H1, trail = s > 0 ? H1 : H0; g[lead] = .44; g[lead + 1] = .20; g[lead + 2] = -.12; g[trail] = -.20; g[trail + 1] = .46; g[trail + 2] = -.06; g[trail + POLE] = -.5; g[trail + POLE + 1] = .1; g[trail + POLE + 2] = -.8; } w = 12; }
-@@ -2289,7 +2492,6 @@ function bodyPose(dt, t) {
+@@ -2289,7 +2493,6 @@ function bodyPose(dt, t) {
    if (crash) { const k = smooth(.6, 1, a.t / 1.12); g[FWD] -= clamp(Math.asin(clamp(a.upL.x, -1, 1)) * .75, -.8, .8) * k; g[LEAN] += clamp(a.upL.z * .6, -.5, .5) * k; }
    else { const up = a.upL, k = air ? smooth(.45, .1, a.tGround) * smooth(.4, .8, up.y) : 1; g[LEAN] += clamp(Math.asin(clamp(up.z, -1, 1)) * .62, -.6, .6) * k; g[FWD] -= clamp(Math.asin(clamp(up.x, -1, 1)) * .55, -.5, .5) * k; g[HZ] += up.z * .10 * k; }
    // sguardo
@@ -1358,7 +1368,7 @@ index d42cb1f..068c173 100644
    if (lookDir) { const l = lookDir.normalize().applyQuaternion(qi).applyQuaternion(rider.rig.q[3].clone().invert()); let yw = Math.atan2(l.z, -l.x); const pt = Math.atan2(l.y, Math.hypot(l.x, l.z)), lim = 1.15; if (Math.abs(yw) > 2.1) yw = (sp && sp.dir && air ? sp.dir : Math.sign(a.x[LY]) || 1) * lim; g[LY] = clamp(yw, -lim, lim); g[LP] = clamp(pt, -.62, .78); } else g[LY] = g[LP] = 0;
    springs(w, dt);
    // presa: la mano raggiunge il punto esatto sulla tavola e ci resta; se il grab cambia in volo si apre, si stacca e scorre sul nuovo punto
-@@ -2324,20 +2526,218 @@ function groundFx(dt, z, x, y) {
+@@ -2324,20 +2527,218 @@ function groundFx(dt, z, x, y) {
    if (!started && !a.coast) return;
    const sp = st.phase === 'done' ? a.coastV : view.s, side = Math.abs(Math.sin(yaw)); if (!onSnow || sp < 1.5) return;
    a.puffed += dt * fxScale.value * (st.phase === 'ground' && a.brake > .3 ? 60 + sp * 14 : a.phase === 'crash' ? 130 * smooth(1.5, 10, sp) : side > .25 && a.phase === 'ride' ? 90 : Math.abs(a.xAcc) > 3 ? 55 : sp > 7 ? 16 : 0);
@@ -1584,7 +1594,7 @@ index d42cb1f..068c173 100644
  const titleFit = { dist: 8.7, lift: 0 };                 // nel titolo il rider sta nello spazio libero tra il logo e la scritta
  const aim = { fly: 0, run: 0, pick: 0, max: 11 };        // altezza del rider sullo schermo (-1..1) in volo, in rincorsa e durante la scelta; zoom massimo
  function fitTitle() {
-@@ -2348,10 +2748,10 @@ function fitTitle() {
+@@ -2348,10 +2749,10 @@ function fitTitle() {
    const a = $('logo').getBoundingClientRect().bottom, b = $('title').querySelector('p').getBoundingClientRect().top, free = Math.max(120, b - a - 14);
    titleFit.dist = Math.max(8.2, H * 2.7 / (free * .728)); titleFit.lift = .5 - (a + b) / 2 / H;
  }
@@ -1598,7 +1608,7 @@ index d42cb1f..068c173 100644
    return hi;
  }
  /* ---------- la mano in vista ----------
-@@ -2391,7 +2791,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
+@@ -2391,7 +2792,11 @@ const sightAt = (map, d) => {                            // bontà della vista g
    const e = clamp((Math.asin(clamp(d.y, -1, 1)) / DEG + 75) / 15, 0, 9.999), a = (Math.atan2(d.z, -d.x) / DEG + 360) % 360 / 15, i = Math.floor(e) * 24, j = Math.floor(a) % 24, k = (j + 1) % 24, u = e - Math.floor(e), v = a - Math.floor(a);
    return mix(mix(map[i + j], map[i + k], v), mix(map[i + 24 + j], map[i + 24 + k], v), u);
  };
@@ -1611,7 +1621,7 @@ index d42cb1f..068c173 100644
  const _eye = V(), _axis = V(), _turn = new THREE.Quaternion(), _board = new THREE.Quaternion();
  // la rotazione in aria è nota (asse fisso e velocità costante durante la presa): serve per sapere dove sarà la tavola fra poco
  function turning() {
-@@ -2408,11 +2812,11 @@ const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.a
+@@ -2408,11 +2813,11 @@ const horizon = (rate, from) => { const turn = Math.PI * 2 / Math.max(.1, Math.a
  function pickStyle(name, now) {
    const sp = view.spin, base = POSES[name].tweak[sp && sp.mode === 'spin' ? sp.tiltType : 'flip'] || NO_TWEAK, rate = turning(); anim.styleYaw = null; if (!rate || sp.mode === 'flip') return base;
    const from = .12, span = horizon(rate, from), dist = cam.view / Math.tan(cam.fov * DEG / 2), tip = V(), w = new THREE.Quaternion(), b0 = anim.q.clone(); let best = -9, out = base;
@@ -1625,7 +1635,7 @@ index d42cb1f..068c173 100644
        list.push(eyeFrom(yaw, .24, dist, V()).applyQuaternion(_turn.setFromAxisAngle(_axis, rate * t).multiply(b0).invert()));
      }
      return list;
-@@ -2421,36 +2825,34 @@ function pickStyle(name, now) {
+@@ -2421,36 +2826,34 @@ function pickStyle(name, now) {
    for (const dx of steps) for (const dy of steps) for (const dz of steps) {
      tip.set(around.x + dx, around.y + dy, around.z + dz); if (tip.length() > .85) continue;
      const real = tweakGain(sp, tip); w.setFromEuler(_eu.set(tip.x * real, tip.y * real, tip.z * real, 'YXZ')).invert(); let top = -9, at = 0;
@@ -1684,7 +1694,7 @@ index d42cb1f..068c173 100644
  }
  const _r = V(), _u = V();
  // dove sta la camera rispetto al rider, visto in (nx, ny), per yaw, pitch e distanza dati
-@@ -2465,23 +2867,28 @@ function aimCamera(pitch) {                              // mette la camera in m
+@@ -2465,23 +2868,30 @@ function aimCamera(pitch) {                              // mette la camera in m
  }
  function snowBetween() {                                 // c'è neve tra la camera e il rider, o la camera è troppo bassa?
    const f = cam.look, c = cam.pos, foot = anim.pos.y + .2;                 // due sguardi: al busto e alla tavola
@@ -1710,7 +1720,9 @@ index d42cb1f..068c173 100644
 -    if (!cam.swung) { const k = clamp(a.pos.x / 11, -1, 1); Object.assign(g, { yaw: Math.PI / 2 + k * .32, pitch: .40, view: wide ? 8.2 : 11, nx: k * (wide ? -.25 : -.42), ny: wide ? -.30 : aim.pick }); w = 5; }   // si sposta di lato e l'inquadratura resta sui due cartelli e sui due salti
 +    // finché curva la camera gli sta dietro; quando è in linea col salto parte la spazzata: zoom indietro e tre quarti. Non torna indietro
 +    if (st.z > CFG.LANE_LOCK || st.t > .8 && Math.abs(st.laneX - st.x) < .55 && Math.abs(st.laneV) < 1.1) cam.swung = true;
-+    if (!cam.swung) { Object.assign(g, { yaw: Math.PI / 2 - clamp((view.laneV || 0) * .035, -.16, .16), pitch: .43 + .07 * smooth(.6, 1.2, st.t) * smooth(3, 2.2, st.t), view: mix(5.2, wide ? 7 : 8.4, smooth(.2, 2, st.t)), fov: wide ? 50 : 62, nx: wide && line.id === 'L' ? -.30 : 0, ny: wide ? -.22 : aim.pick, follow: .7 }); w = 3; }   // largo, linea L: il rider a sinistra, così la camera resta al centro e non passa sotto il gazebo
++    // schermo corto: il rider sta più in alto nel quadro e lo sguardo verso di lui si appiattirebbe fino a far sparire la tavola dietro il ciglio. La camera si alza dello stesso angolo
++    const low = wide ? 0 : Math.max(0, Math.atan(aim.pick * .6) + .053) * smooth(3.6, 2.6, st.t);
++    if (!cam.swung) { Object.assign(g, { yaw: Math.PI / 2 - clamp((view.laneV || 0) * .035, -.16, .16), pitch: .43 + .07 * smooth(.6, 1.2, st.t) * smooth(3, 2.2, st.t) + low, view: mix(5.2, wide ? 7 : 8.4, smooth(.2, 2, st.t)), fov: wide ? 50 : 62, nx: wide && line.id === 'L' ? -.30 : 0, ny: wide ? -.22 : aim.pick, follow: .7 }); w = 3; }   // largo, linea L: il rider a sinistra, così la camera resta al centro e non passa sotto il gazebo
      else {
        const plan = st.pending || (input.barHeld ? { off: input.barOff, axis: input.axis } : null), side = !still && plan && Math.abs(plan.off) >= CFG.DEAD && plan.axis < -CFG.AXIS_DEAD ? .4 * smooth(.30, .55, Math.abs(plan.off)) * smooth(20, 6, T.zLip - a.pos.z) : 0;   // misty e rodeo si leggono di lato: la camera comincia a girare già sul kicker. Quelli lenti no: lì la mano si vede da dietro
 -      g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
@@ -1720,7 +1732,7 @@ index d42cb1f..068c173 100644
    } else if (air) {
      // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
      const left = a.tGround - .30, apex = still ? 0 : Math.exp(-((view.vy / 2.8) ** 2)), high = smooth(1.2, 2.2, view.airT + a.tGround), steepAt = a.land ? Math.atan(-slopeAt(a.land.z)) : .8;
-@@ -2497,18 +2904,20 @@ function placeCamera(dt) {
+@@ -2497,18 +2907,20 @@ function placeCamera(dt) {
    // l'inseguimento usa il tempo del rider: nel rallentatore, col tempo vero, lo raggiungeva e poi lo riperdeva con un sobbalzo
    cam.y = cam.snap ? a.pos.y : clamp(cam.y + (a.pos.y - cam.y) * damp(26, a.dt), a.pos.y - .7, a.pos.y + .7);
    cam.x = cam.snap ? a.pos.x : clamp(cam.x + (a.pos.x - cam.x) * damp(5, a.dt), a.pos.x - 1.6, a.pos.x + 1.6);
@@ -1745,7 +1757,7 @@ index d42cb1f..068c173 100644
    const tan2 = 2 * Math.tan(camera.fov * DEG / 2); puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / tan2;
    inkScale.value = tan2 / H * 2.0; flakes.uniforms.c.value.copy(camera.position); flakes.uniforms.t.value = still ? 0 : clock;
  }
-@@ -2523,38 +2932,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
+@@ -2523,38 +2935,50 @@ const bar = $('bar'), knob = $('barKnob'), zoneL = $('zoneL');
  const BAR_HALF = PX_FULL + 22;
  bar.style.width = (BAR_HALF * 2) + 'px';
  let L = null;
@@ -1808,7 +1820,7 @@ index d42cb1f..068c173 100644
    if (!L || e.pointerId !== L.id) return;
    L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
    const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-@@ -2562,7 +2983,7 @@ zoneL.addEventListener('pointermove', (e) => {
+@@ -2562,7 +2986,7 @@ zoneL.addEventListener('pointermove', (e) => {
    const q = Math.floor(Math.min(1, a) * 4);              // un tocco leggero ogni 25%
    if (q !== L.buzz) { L.buzz = q; vibrate(6); }
  });
@@ -1817,7 +1829,7 @@ index d42cb1f..068c173 100644
  zoneL.addEventListener('pointerup', upL); zoneL.addEventListener('pointercancel', upL);
  
  // Levetta fuori asse: resta dove la lasci, anche dopo "Riprova". Torna a zero solo riportandola al centro.
-@@ -2583,7 +3004,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
+@@ -2583,7 +3007,8 @@ const stickUp = (e) => { if (e.pointerId === stickPointer) stickPointer = null;
  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
  // L'asse impostato vale per il salto dal kicker: un piccolo ollie in rincorsa resta dritto.
  const simInput = {};
@@ -1827,7 +1839,7 @@ index d42cb1f..068c173 100644
  
  // freno e grab: si tengono premuti
  const GRAB = { gNose: ['Nose', 1, 0, 1], gMute: ['Mute', 1, 0, 0], gIndy: ['Indy', 0, 0, 0], gTail: ['Tail', 0, 1, 0] };
-@@ -2593,6 +3015,18 @@ function applyGrab() {
+@@ -2593,6 +3018,18 @@ function applyGrab() {
    if (g) { input.grabF = !!g[1]; input.grabR = !g[1]; input.stickX = g[2]; input.stickY = g[3]; input.grabPick = g[0]; }
    else { input.grabF = input.grabR = false; input.stickX = input.stickY = 0; input.grabPick = null; }
  }
@@ -1846,7 +1858,7 @@ index d42cb1f..068c173 100644
  function holdBtn(el, on, off) {
    el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add('on'); vibrate(5); on(); });
    const up = () => { el.classList.remove('on'); off(); };
-@@ -2601,11 +3035,23 @@ function holdBtn(el, on, off) {
+@@ -2601,11 +3038,23 @@ function holdBtn(el, on, off) {
  holdBtn($('brakeBtn'), () => { input.brake = true; }, () => { input.brake = false; });
  for (const id of Object.keys(GRAB)) holdBtn($(id), () => { grabHeld = id; applyGrab(); }, () => { if (grabHeld === id) { grabHeld = null; applyGrab(); } });
  
@@ -1873,7 +1885,7 @@ index d42cb1f..068c173 100644
  });
  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
  let kbBar = 0, kbUsed = false, kbCentre = 0;
-@@ -2615,7 +3061,8 @@ function keyboard(dt) {
+@@ -2615,7 +3064,8 @@ function keyboard(dt) {
    const any = !!(ky || z || x || sp || kg || keys.KeyB);
    if (!any && !kbUsed) return;
    kbUsed = any;
@@ -1883,13 +1895,23 @@ index d42cb1f..068c173 100644
      if (z) kbBar = Math.max(-1, kbBar - dt * 0.8); else if (x) kbBar = Math.min(1, kbBar + dt * 0.8);
      const held = !!(z || x || sp);
      input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
-@@ -2687,29 +3134,52 @@ function showResult(r) {
-   const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
+@@ -2683,33 +3133,60 @@ function showResult(r) {
+   ];
+   $('rRows').innerHTML = rows.map(([k, v, long]) => `<div${long ? ' class="long"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+   $('result').hidden = false; document.body.classList.add('done'); $('result').querySelector('.scroll').scrollTop = 0;
+-  // la camera porta il rider al centro dello spazio libero sopra la scheda
+-  const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
++  fitCard();
    $('retry').focus({ preventScroll: true });
  }
 -function wipe() { const w = $('wipe'); if (calm()) return; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 -function restart() {
 -  st = newRun(); shown = false; acc = 0; slowT = 0; snapshot(); interpolate(1);
++// la camera porta il rider al centro dello spazio libero sopra la scheda. Se la scheda arriva fino alle icone (schermo molto basso) le icone si tolgono
++function fitCard() {
++  const top = $('result').querySelector('.card').offsetTop, H = innerHeight; resultLift = clamp(.5 - (top * .5 - 2) / H, 0, .47); resultDist = clamp(H * 2.6 / (Math.max(40, top - 34) * .728), 15, 25);
++  document.body.classList.toggle('tight', top + $('rQual').offsetTop - 8 < $('icons').getBoundingClientRect().bottom);
++}
 +function wipe() { const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 +// ai cavalletti, già allacciato: si arriva da "Riprova", dalla guida o subito se chi gioca vuole meno animazioni
 +function toGate() {
@@ -1906,7 +1928,7 @@ index d42cb1f..068c173 100644
 -$('intro').addEventListener('click', (e) => { if (e.target === $('intro') && !$('title').hidden) $('intro').hidden = true; });
 +  resetAnim(); anim.x.set(FLAT.gate); puffs.clear(); ribbons.clear(); tracks.next(); cam.snap = true; cam.shake = 0;
 +}
-+function retry() { wipe(); toGate(); document.activeElement?.blur?.(); }
++function retry() { $('intro').hidden = true; wipe(); toGate(); document.activeElement?.blur?.(); }
 +function play() {
 +  $('intro').hidden = true; if (stage.id !== 'title') { paused = false; if (stage.id === 'run') retry(); return; }   // guida aperta a metà gioco: la scena riprende, una discesa riparte dai cavalletti
 +  $('title').hidden = true; document.body.classList.remove('menu'); document.activeElement?.blur?.();
@@ -1953,7 +1975,7 @@ index d42cb1f..068c173 100644
  }
  
  let shownAir = null, toastT = 0, buzzed = null;
-@@ -2739,7 +3209,7 @@ function hud(dt) {
+@@ -2739,7 +3216,7 @@ function hud(dt) {
    const msg = $('msg');
    if (ground) {
      const dl = T.zLip - st.z; msg.classList.remove('big');
@@ -1962,7 +1984,7 @@ index d42cb1f..068c173 100644
      put($('trick'), '');
    } else if (air && st.spin) {
      const hint = st.grabbing ? SIM.openHint(st) : '', open = hint === 'now';   // aprendosi adesso si atterra dritti
-@@ -2752,7 +3222,7 @@ function hud(dt) {
+@@ -2752,7 +3229,7 @@ function hud(dt) {
    if (st.hop && st.hop !== anim.seenHop) { anim.seenHop = st.hop; toastT = 1.5; put($('toast'), `${st.hop.deg ? st.hop.name : 'Ollie'}: ${QUAL[st.hop.quality][0].toLowerCase()}${st.hop.nowSwitch ? ' · ora in switch' : ''}`); }
    toastT = Math.max(0, toastT - dt); show($('toast'), toastT > 0 && !(ground && input.barHeld));   // mentre si carica la barra ha la precedenza
    // bussola: tavola rispetto alla direzione di marcia, vista dall'alto; il pallino rosso è la mano sulla tavola
@@ -1971,7 +1993,7 @@ index d42cb1f..068c173 100644
      const f = V(0, 0, 1).applyQuaternion(anim.qFlat), u = V(0, 1, 0).applyQuaternion(anim.q), head = Math.atan2(st.vx, st.vz), len = clamp(Math.hypot(f.x, f.z), .3, 1), hold = GRIP_AT[st.curGrab];
      let rel = (Math.atan2(f.x, f.z) - head) / DEG; rel = ((rel + 540) % 360) - 180; const off = Math.min(Math.abs(rel), 180 - Math.abs(rel));
      show(compass, true); cBoard.style.transform = `rotate(${-rel}deg) scaleY(${len.toFixed(2)})`;
-@@ -2767,7 +3237,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
+@@ -2767,7 +3244,7 @@ const TIERS = [[2, 1], [1.6, .75], [1.3, .55], [1, .4]];
  const quality = { tier: 0, sum: 0, n: 0, prev: 0, lock: false, capped: false };
  function applyTier() { const [pr, fx] = TIERS[quality.tier]; renderer.setPixelRatio(Math.min(pr, window.devicePixelRatio || 1)); fxScale.value = fx; resize(); }
  function watchFrameRate(ms) {                            // sotto i 48 fps abbassa risoluzione e particelle; se non serve (schermo a 30 Hz) torna indietro
@@ -1980,7 +2002,14 @@ index d42cb1f..068c173 100644
    quality.sum += ms; if (++quality.n < 70) return; const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
    if (quality.prev && avg > quality.prev * .93 && avg > 31 && avg < 36) { quality.capped = true; quality.tier = Math.max(0, quality.tier - 1); return applyTier(); }
    if (avg > 20.8 && quality.tier < TIERS.length - 1) { quality.prev = avg; quality.tier++; applyTier(); } else quality.prev = 0;
-@@ -2782,20 +3252,20 @@ function resize() {
+@@ -2776,26 +3253,26 @@ function resize() {
+   const w = window.innerWidth, h = window.innerHeight;
+   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+   puffs.m.uniforms.h.value = flakes.uniforms.h.value = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
+-  fitTitle();
++  fitTitle(); if (!$('result').hidden) fitCard();
+   $('rotate').hidden = !(w > h * 1.15 && matchMedia('(pointer: coarse)').matches);
+ }
  window.addEventListener('resize', resize); document.fonts?.ready.then(fitTitle);
  
  function frame(now) {
@@ -2006,7 +2035,7 @@ index d42cb1f..068c173 100644
    placeCamera(real);
    streaks.update(anim.pos, anim.vel, dt);
    hud(real);
-@@ -2807,7 +3277,7 @@ function frame(now) {
+@@ -2807,7 +3284,7 @@ function frame(now) {
  const pause = () => new Promise((r) => setTimeout(r, 0));
  (async () => {
    const btn = $('start'), step = async (p) => { btn.textContent = `Carico ${Math.round(p * 100)}%`; await pause(); };
@@ -2015,7 +2044,7 @@ index d42cb1f..068c173 100644
    await buildRider((p) => step(.4 + p * .55));
    snapshot(); interpolate(1); resetAnim(); applyTier();
    renderer.compile(scene, camera);
-@@ -2815,7 +3285,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
+@@ -2815,7 +3292,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
    last = performance.now(); requestAnimationFrame(frame);
  })();
  window.__st = () => st;

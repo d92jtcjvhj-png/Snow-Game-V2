@@ -1,6 +1,6 @@
 # Partenza (ramo `lavoro/f2-partenza`)
 
-Parte da `lavoro/f2-unito` (b8fe18c, gobba fino a 775f49b). Correzioni dopo il verdetto di v-partenza.
+Parte da `lavoro/f2-unito` (0b1b0f4). Correzioni dopo i verdetti di v-partenza.
 
 ## Correzioni
 - Rincorsa: il kicker scelto sta fra 55 e 66% della larghezza da z 105 a 175, il rider gli sta davanti; i tre quarti arrivano negli ultimi 25 m (`rincorsa_telefono.png`, `rincorsa_desktop.png`).
@@ -9,6 +9,8 @@ Parte da `lavoro/f2-unito` (b8fe18c, gobba fino a 775f49b). Correzioni dopo il v
 - Partenza: il tappeto scuro ora si apre in mezzo e non passa più sotto i piedi (`partenza_piedi.png`).
 - Impostazioni: fermano scena, discesa e volo; alla chiusura si riprende dal punto esatto. Si chiudono anche toccando fuori o con Esc.
 - Pulsanti (Impostazioni, ?, Riprova, Gioca, Riprendi, caselle): rispondono anche con un altro dito già giù; un solo scatto, niente tocchi che attraversano. Prove: `strumenti/due_dita.cjs` (tocchi veri con due dita) e `strumenti/tasti_pulsanti.cjs` (Invio, Spazio, mouse).
+- Schermi corti: dopo lo slancio la camera si alza quanto serve e la tavola non sparisce più dietro il ciglio (`avvio_corto.png`: prima, dopo, linea L a 360x640). Identica a 390x844, 768x1024, 1280x800.
+- Scheda finale: Impostazioni e ? restano sopra la scheda e rispondono; se la scheda arriva fino in cima (schermi sotto i 600 px circa) spariscono (`scheda_icone.png`). Prove: `strumenti/scheda_icone.cjs`.
 
 ## Immagini
 - `scena_390.png`: scena intera, un fotogramma ogni 12 (390x844, linea M)

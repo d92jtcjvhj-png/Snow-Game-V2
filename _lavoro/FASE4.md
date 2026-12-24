@@ -1,0 +1,8 @@
+# FASE 4, richieste dell'utente (24/12 sera), dopo la versione 061c6e4
+1. Seggiovia: il giallo NON piace. Altro colore (foglio con piu' colori da far scegliere all'utente).
+2. Quando sale in seggiovia il piede DIETRO si stacca dall'attacco. Quando scende in cima e' in piano: si spinge con il piede libero (skating) fino alla postazione, poi si riallaccia.
+3. Slancio alla postazione: deve fare un piccolo SALTO e atterrare nella discesa, come nelle gare di border cross, slopestyle, big air. Ricerca approfondita con la skill deep-research (reports/Slancio di partenza snowboard.md).
+4. Via i paletti sulla discesa: non piacciono, anche se danno velocita'.
+5. In seggiovia a volte il braccio passa attraverso il palo che regge il seggiolino: correggere.
+## Vincoli validi
+FISICA identica byte per byte (la partenza e' scena, la SIM parte dopo). Scelta L/M possibile appena scende. Tempi: salita 12-13 s, circa 4 premendo; dalla cima ai cavalletti pronto circa 6 s al massimo, 2 premendo. 150 disegni, 290.000 triangoli, console pulita, meno animazioni rispettate, telefono 320-430 e PC. Niente push, niente marchi.

@@ -33,3 +33,4 @@ NOTA: le immagini NON sono arrivate (solo testo). Risposte alle domande qui sott
 Ripresa delle 04:47 UTC del 24/12: riavviati i tre correttori (camera in volo -> lavoro/f2-camera sopra f2-partenza; ritocchi gobba -> lavoro/f2-gobba; pulsanti con dito giù -> lavoro/f2-partenza). Poi: unire i tre, verifica finale con agenti diversi, fogli dei 655 sul gioco completo, artifact.
 
 05:58 UTC: index.html sul ramo principale = gioco completo (finale1), artifact "Big Air Lab" AGGIORNATO (versione 1798091864-eed4). In corso: revisori fin1-fin4 sui 131 fogli (REVISIONE_FINALE.md, out/finale/rev_*.json) e controprova della cura sulle prese (correttore presa). Dopo: eventuali correzioni sopra lavoro/f2-unito, secondo aggiornamento, pulizia di _lavoro e worktree, rapporto finale.
+Trovato difetto grave da fin3: scatti in tweakGain in circa 121 trick; correttore presa al lavoro su lavoro/f3-presa (da 1c53dda).

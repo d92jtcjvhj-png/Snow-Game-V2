@@ -57,3 +57,4 @@ Segni sulla neve (3fb5cb1) uniti in f4-risalita; copia out/capo/giro2.html. CURV
 Curva presalto DECISA con l'utente: vedi _lavoro/CURVA.md. Ramo lavoro/f4-curva da 391409b, correttore ad894203248ae6d06. Poi: verificatore diverso (abc48f2e7f30e774b), unione con f4-risalita, 655 trick con carica al momento giusto.
 Seggiovia verificata (a6104af27b71f490e): DA RIFARE, 3 difetti medi + lievi, rimandati al correttore a4863cfef6eac7eee su f4-risalita (da 391409b); proposta del verificatore in scratchpad out/v-partenza/risalita.diff. Poi torna allo STESSO verificatore. Curva: primo commit 4d2367f, correttore al lavoro.
 Piano dopo la fase 3: vedi _lavoro/DOPO.md (tenerlo alla pulizia finale).
+Curva: scritta e provata dal correttore (f4-curva, 42c410e + soglia Sporco 8 gradi), diff in _lavoro/patch/curva.diff, trick ritarati in trick_curva.json (campo da = metri dal labbro). In verifica da abc48f2e7f30e774b su out/capo/curva1.html.

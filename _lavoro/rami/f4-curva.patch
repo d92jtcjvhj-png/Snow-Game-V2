@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index d42cb1f..d82be8d 100644
+index d42cb1f..543e77d 100644
 --- a/index.html
 +++ b/index.html
 @@ -15,7 +15,7 @@
@@ -406,7 +406,7 @@ index d42cb1f..d82be8d 100644
 +    S_CUT: 0.82,            // quota di S oltre cui il ritardo non la taglia più: da lì la S diventa più piccola
 +    S_NONE: 1,              // s: con meno tempo di così prima del labbro la S non c'è
 +    S_LESS: 0.25,           // quota di rotazione che si perde caricando proprio sul labbro
-+    S_BENT: 1.5, S_SKEW: 6, // gradi: uscendo più storti di così il salto è al massimo Pulito, al massimo Sporco
++    S_BENT: 1.5, S_SKEW: 8, // gradi: uscendo più storti di così il salto è al massimo Pulito, al massimo Sporco
      BIGGER: '',             // nome della linea con più aria, per i consigli
      ...tune,
    };
@@ -2674,7 +2674,7 @@ index d42cb1f..d82be8d 100644
 -      g.yaw = yawToSee(T.zLip - a.pos.z, a.pos.y - T.yLip, still ? 1.05 : .95, 1.2) - side; g.fov += still ? 0 : 3 * smooth(9, 16, st.s); g.pitch = still ? .38 : .32; if (!wide) g.ny = canPick() ? aim.pick : aim.run; w = 2.3; }
 +      // in rincorsa il salto scelto sta poco a destra del rider, intero; i tre quarti arrivano quando il kicker è sotto
 +      const at = mix(mix(.80, wide ? .34 : .46, smooth(10, 24, dz)), wide ? .20 : still ? .24 : .32, smooth(24, 72, dz));   // il rider sta ben a sinistra: grande com'è, più al centro coprirebbe l'altro kicker o il cartello L
-+      g.follow = still ? .5 : .8; g.nx = mix(g.nx, still ? (wide ? (line.id === 'L' ? -.22 : .02) : -.20) : wide ? -.27 : -.48, wide ? smooth(16, 34, dz) : smooth(18, 52, dz)); g.yaw = yawToPut(at, line.x - a.pos.x, dz, a.pos.y - T.yLip, still ? 1.05 : .95, 1.62) - side; g.view = mix(runView, lipView, wideOut); g.fov = mix(runFov, lipFov, wideOut); g.pitch = still ? .38 : mix(.27, .32, wideOut); if (!wide) g.ny = aim.run; w = mix(2.9, 2.3, smooth(10, 30, dz)); }
++      g.follow = still ? .5 : .8; g.nx = mix(g.nx, still ? (wide ? (line.id === 'L' ? -.22 : .02) : -.20) : wide ? -.27 : -.45, wide ? smooth(16, 34, dz) : smooth(18, 52, dz)); g.yaw = yawToPut(at, line.x - a.pos.x, dz, a.pos.y - T.yLip, still ? 1.05 : .95, 1.62) - side; g.view = mix(runView, lipView, wideOut); g.fov = mix(runFov, lipFov, wideOut); g.pitch = still ? .38 : mix(.27, .32, wideOut); if (!wide) g.ny = aim.run; w = mix(2.9, 2.3, smooth(10, 30, dz)); }
    } else if (air) {
      // in volo: da dietro allo stacco, poi gira di lato; nella discesa si alza, così oltre il knuckle si vede presto dove si atterra
      const left = a.tGround - .30, apex = still ? 0 : Math.exp(-((view.vy / 2.8) ** 2)), high = smooth(1.2, 2.2, view.airT + a.tGround), steepAt = a.land ? Math.atan(-slopeAt(a.land.z)) : .8;

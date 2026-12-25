@@ -35,3 +35,20 @@ Fisica del carving, S a tre curve, voto e bonus sullo spin, uscita dove punta la
 2. DUE STICK: destra = TAVOLA (di lato curva; giu' = freno di traverso), sinistra = SPALLE (di lato tira e carica la rotazione, lascia sul labbro = pop). In aria come adesso: destra i 4 grab, sinistra frena o spinge. Il fuori asse va trovato un posto: su/giu' della sinistra (la spalla che scende, come nella realta'), oppure la levetta di adesso in piccolo. Regola facile da ricordare: sinistra = busto, destra = tavola.
 3. Eventuale terzo schema se la ricerca o le prove ne mostrano uno migliore (per esempio spalle caricate dal lato opposto e lanciate sul labbro).
 Per ognuno: quanto e' realistico, quanto e' chiaro senza spiegazioni, quanto si fa bene con due pollici a 320-430 px, quanta pratica premia, quanto diverte, tastiera e mouse.
+
+# AGGIUNTA 2 (25/12, 2:35): tante possibilita', non solo uno o due stick
+Parole dell'utente: "non devi fare solo questa cosa. Prova a pensare a tante altre possibilita' e a cercare altri giochi come usano e applicarla alla nostra tipologia di gioco e vedere quella che e' migliore per le ragioni che abbiamo elencato".
+## Ragioni (criteri di scelta, nell'ordine)
+1. Fluido: la curva risponde subito e si sente vera. 2. Realistico: lamine, spalle, tre curve e uscita. 3. Difficile ma non troppo: la pratica si vede, chi inizia si diverte. 4. Giusto per una classifica con pochi tentativi: niente fortuna. 5. Due pollici in verticale a 320-430 px, schermo libero. 6. Si capisce senza leggere la guida. 7. Tastiera possibile.
+## Idee da valutare (elenco aperto)
+A. Uno stick: guida e carica insieme.
+B. Due stick: destra tavola, sinistra spalle.
+C. Fionda: le spalle si tirano dal lato OPPOSTO al giro e lasciando sul labbro si srotolano.
+D. Colpo di pollice (tipo flick): si carica e sul labbro si lancia dall'altra parte; velocita' e momento del lancio = rotazione e pop.
+E. Due piedi: ogni pollice e' un piede o un lato del peso; insieme si piega, uno solo mette sulla lamina, si lasciano sul labbro per il pop.
+F. Due lamine: meta' schermo sinistra e destra = talloni e punte, si tiene per curvare; ritmo tenuto-lasciato, potenza dal tempo tenuto nell'ultima curva.
+G. Disegnare la linea: si traccia la S col dito e il rider la segue.
+H. Inclinare il telefono per le lamine, pollici per spalle e pop (attenzione: permesso del telefono, non sempre disponibile).
+I. Quello che esce dalla ricerca sugli altri giochi.
+## Come si sceglie
+Prima una tabella ragionata su tutte le idee con i criteri, fatta da piu' agenti separati. Poi prototipo giocabile delle 3-4 migliori sulla STESSA fisica (steer, barOff, stacco), giocatori simulati, immagini. Al mattino l'utente trova i migliori nelle impostazioni, con un consiglio motivato.

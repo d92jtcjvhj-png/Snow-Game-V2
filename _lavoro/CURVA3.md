@@ -72,3 +72,6 @@ Disposizioni con misure in out/schemi/mani.md (1 = J con le mani dell'utente). M
 Corsa 56 px per lato (spalle in giu' 72), stick mobile che nasce dove tocchi e SEGUE il dito oltre il fondo corsa; zona morta 6 px senza scalino; bordi 24 px liberi; pointercancel e perdita di fuoco = neutro, MAI stacco; stacco giudicato con l'ora dell'evento; valore letto 40-80 ms prima dell'alzata (il polpastrello rotola). Sotto 360 px grab piu' piccoli. Nomi in switch: sinistra = Switch Backside, destra = Cab.
 ## Mai
 I 21 punti di realismo.md, sezione 6. In particolare: tavola che gira prima del labbro in un salto riuscito, corpo che gira in blocco, punte = caduta in avanti, talloni = caduta di schiena, mai cadute senza una causa vista prima.
+
+# VERIFICA 1 (25/12, 7:50): difetti dal verificatore indipendente
+Gravi: lamina che cambia lato da sola tenendo il pollice fermo (S regalata, verso sbagliato); consiglio della scheda che non guarda la causa. Medi: rilascio tardi a gradino, kbTurn che resta fra due salti, FRENO sopra il rider a 320/360, Mute involontario, lamina che gratta poco visibile. Mandati agli autori con le decisioni; poi nuova verifica (abc48) e 655 trick con gesti nuovi (agente diverso).

@@ -1,10 +1,13 @@
-# STATO FASE 4 (25/12, 1:51 ora italiana: agenti ripresi dopo il limite)
-Online (artifact Big Air Lab, versione 1798148123-e168) = index.html, commit 061c6e4. Non toccare finche' non e' tutto unito e verificato.
-Richieste: FASE4.md. Nuova S: CURVA2.md. Dopo: ../appunti/DOPO.md. Ricerca: fase4/ricerca/ (rapporto gia' mandato all'utente).
-Rami di lavoro (partono da 2628f1a, salvati in fase4/rami.bundle; per riaverli: git fetch _lavoro/fase4/rami.bundle 'refs/heads/lavoro/*:refs/heads/lavoro/*'):
-- lavoro/f5 (agente a4863cfef6eac7eee): FATTI antracite, braccio davanti al palo, via paletti. IN CORSO piede staccato, spinta, riallaccio, saltino di partenza.
-- lavoro/f5-neve (agente a524a3010aa484c62): tre varianti A B C, manca il foglio out/f5-neve/neve.png da mandare all'utente per scegliere.
-- lavoro/f5-curva (agente ad894203248ae6d06): S guidata col pollice, versione di prova out/f5-curva/prova.html con difficolta' facile, media, difficile.
-Quando la prova della S e' pronta: controllarla, artifact SEPARATO "Big Air Lab prova curva", avvisare l'utente con come si fa un 360 e un 1080. La scelta della difficolta' e' sua. Poi passo 2: 655 trick.
-Poi: unione f5 + neve scelta + curva, verifica con agenti diversi, artifact aggiornato, avviso, pulizia.
-Ripresa automatica chiesta dall'utente: 1:50 ora italiana (e 2:05 di riserva).
+# STATO (25/12, notte): da leggere per primo se si riparte
+Gioco online = index.html (061c6e4). NON toccare quel link finche' la fase 4 non e' unita e verificata. Prova curva: link separato.
+L'utente dorme: niente domande, decido io, al mattino messaggio breve in italiano con link e consiglio.
+## Rami (in rami.bundle; cartelle in scratchpad/wt)
+- f5: seggiovia antracite, piede, spinta, saltino (in verifica da un agente diverso)
+- f5-curva: guida libera, lamine, S a tre curve, comandi a moduli (SCHEMI). In corso: molla delle spalle e 4 schemi
+- f5-unito: f5 + curva vecchia + neve C; l'agente neve rifinisce traccia, bordo pista, ombre
+- f5-fluido: cause degli scatti (panorama dopo la neve, prima immagine completa)
+- f5-corpo: corpo, spalle, spruzzo, camera della curva (parte da f5-curva 84d3945)
+## Da fare dopo
+1. Verifica con agenti DIVERSI di ogni pezzo; difetti all'autore. 2. Unione in f5-unito. 3. 655 trick con gesti nuovi, tempo reale telefono e PC, limiti, 320/390/PC, meno animazioni. 4. Aggiornare il link di PROVA (anche con versioni intermedie buone), poi il link principale quando tutto e' a posto. 5. Continuare a migliorare la curva tutta la notte.
+## Regole e decisioni
+CURVA3.md (in fondo DECISIONE SUI COMANDI), FASE4.md, ricerca_curve/, schemi/. Futuro: appunti/DOPO.md.

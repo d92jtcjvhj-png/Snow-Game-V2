@@ -52,3 +52,23 @@ H. Inclinare il telefono per le lamine, pollici per spalle e pop (attenzione: pe
 I. Quello che esce dalla ricerca sugli altri giochi.
 ## Come si sceglie
 Prima una tabella ragionata su tutte le idee con i criteri, fatta da piu' agenti separati. Poi prototipo giocabile delle 3-4 migliori sulla STESSA fisica (steer, barOff, stacco), giocatori simulati, immagini. Al mattino l'utente trova i migliori nelle impostazioni, con un consiglio motivato.
+
+# DECISIONE SUI COMANDI (25/12, ore 2:35 UTC+1), dopo ricerca e tre giudizi separati (out/schemi/gara.md, mani.md, realismo.md)
+Punti su cui i tre giudizi concordano: (1) una mano guida la tavola, l'altra carica le spalle; (2) la rotazione la da' QUANTO E' CARICA LA MOLLA delle spalle (st.load), non dove sta il pollice nell'istante dello stacco; (3) chi inizia deve poter giocare con un pollice solo; (4) corsa di 120 px troppo lunga; (5) scartati: colpo di pollice (rumore del telefono = fortuna), disegnare la linea, inclinare il telefono, due piedi.
+## Fisica comune (vale per tutti gli schemi)
+- Molla: si riempie in circa 0,4 s, verso il tiro richiesto; tenuta oltre circa 1 s cala piano. Lasci sul labbro = pop + srotolamento.
+- La S decide QUANTO LA LAMINA REGGE la tirata: con la S buona le spalle arrivano a fondo, senza S si fermano prima (circa meta'/60%) anche col pollice tutto tirato. Cosi' il bonus SI VEDE sul corpo prima di saltare. Continuo, senza gradini.
+- Un errore = una sola conseguenza, visibile prima del salto (almeno 0,3 s): cambio di lamina fuori tempo -> meno tenuta; ultima curva finita male -> esci storto; lasci presto -> pop basso e giro cominciato sulla neve; lasci tardi -> pop debole.
+- Il meglio della lamina sta verso il 60-75% della corsa; oltre gratta, rallenta e la tenuta cala.
+- Il secondo cambio di lamina (ai piedi della rampa) e' il momento chiave ma si puo' correggere: 0,05 s Perfetto, 0,1 Pulito, 0,2 Sporco, 0,3 Caduta. L'unico tempo stretto e' il labbro.
+- Trick piu' grande = S piu' pulita, non piu' larga.
+## Schemi da costruire (impostazioni, scelta provvisoria "Comandi")
+1. DUE POLLICI (idea dell'utente, di partenza): DESTRA = tavola, di lato. SINISTRA = spalle, si TIRA IN GIU' come una fionda e si lascia sul labbro. Il verso del giro lo da' la lamina dell'ultima curva, quindi niente "va al contrario". Tiro dritto (cono di 20-25 gradi) = in asse; tiro storto da un lato = cork, dall'altro misty/rodeo (la spalla che scende); con il flip senza lamina. Se i cork involontari sono troppi, il fuori asse torna a una levetta piccola. Freno: destra in giu', solo se non parte da solo mentre si curva, altrimenti pulsante. Al labbro il pollice destro sta ancora curvando: i 4 grab si scelgono anche SCIVOLANDO dal punto in cui si trova il dito (su Nose, giu' Tail, sinistra Mute, destra Indy, 28 px), senza rialzarlo. Opzione "Inverti le mani" (sinistra tavola, destra fionda). Con un pollice solo (mai toccata la fionda) si salta lo stesso, con la rotazione di base dal lato dell'ultima curva.
+2. TORSIONE: come 1, ma la sinistra tira DI LATO, dal lato OPPOSTO al giro: le spalle seguono il pollice, lasci e la molla scatta dall'altra parte. Su/giu' = spalla che scende. E' il piu' realistico; rischio: sembra al contrario.
+3. UN POLLICE: il gesto di oggi, ma la molla si riempie durante l'ultima curva e RESTA mentre il pollice torna verso il centro per raddrizzare. Levetta e freno a destra come oggi.
+4. REDINI: tiri giu' a sinistra = curvi a sinistra, tiri giu' a destra = curvi a destra, insieme = freno; lamina = destra meno sinistra; rotazione da quanto e' tirata l'ultima; pop quando si alza l'ultimo dito sul kicker (dito che torna giu' entro 140 ms = cambio, non salto). Levetta del fuori asse al centro.
+Disposizioni con misure in out/schemi/mani.md (1 = J con le mani dell'utente). Mouse: un puntatore solo, quindi schema 3 oppure di lato la lamina e in giu' la carica.
+## Mani e schermo, per tutti
+Corsa 56 px per lato (spalle in giu' 72), stick mobile che nasce dove tocchi e SEGUE il dito oltre il fondo corsa; zona morta 6 px senza scalino; bordi 24 px liberi; pointercancel e perdita di fuoco = neutro, MAI stacco; stacco giudicato con l'ora dell'evento; valore letto 40-80 ms prima dell'alzata (il polpastrello rotola). Sotto 360 px grab piu' piccoli. Nomi in switch: sinistra = Switch Backside, destra = Cab.
+## Mai
+I 21 punti di realismo.md, sezione 6. In particolare: tavola che gira prima del labbro in un salto riuscito, corpo che gira in blocco, punte = caduta in avanti, talloni = caduta di schiena, mai cadute senza una causa vista prima.

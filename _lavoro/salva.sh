@@ -2,7 +2,7 @@
 # salva lo stato della fase 4 nel ramo: appunti + i commit dei rami di lavoro (che non si caricano) in un solo file
 S=/tmp/claude-0/s/750120663453/scratchpad; cd /home/user/Snow-Game-V2 || exit 1
 cp $S/FASE4.md $S/CURVA2.md $S/CURVA3.md _lavoro/
-git bundle create -q _lavoro/fase4/rami.bundle 2628f1a..lavoro/f5 2628f1a..lavoro/f5-neve 2628f1a..lavoro/f5-curva 2628f1a..lavoro/f5-unito
+git bundle create -q _lavoro/fase4/rami.bundle 2628f1a..lavoro/f5 2628f1a..lavoro/f5-neve 2628f1a..lavoro/f5-curva 2628f1a..lavoro/f5-unito lavoro/f5-fluido lavoro/f5-corpo
 cp "$S/reports/Slancio di partenza snowboard.md" _lavoro/fase4/ricerca/rapporto.md
 git add _lavoro; git diff --cached --quiet && exit 0
 git commit -qm "$1

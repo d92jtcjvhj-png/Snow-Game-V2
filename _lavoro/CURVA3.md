@@ -75,3 +75,6 @@ I 21 punti di realismo.md, sezione 6. In particolare: tavola che gira prima del 
 
 # VERIFICA 1 (25/12, 7:50): difetti dal verificatore indipendente
 Gravi: lamina che cambia lato da sola tenendo il pollice fermo (S regalata, verso sbagliato); consiglio della scheda che non guarda la causa. Medi: rilascio tardi a gradino, kbTurn che resta fra due salti, FRENO sopra il rider a 320/360, Mute involontario, lamina che gratta poco visibile. Mandati agli autori con le decisioni; poi nuova verifica (abc48) e 655 trick con gesti nuovi (agente diverso).
+
+# VERIFICA 2 (25/12, corpo e partenza, a6104 su 2c6d2d7)
+Partenza chiusa. Corpo: di punte in ginocchio (caviglia oltre 35°), sedere nella neve quando gratta, statua nella curva grande, poco alleggerimento, guanto sul casco, ultima curva frontside poco inclinata -> a4863. FRENO sopra la tavola a 390 sulla L e scritta Punte/Talloni sul viso a 320 -> ad894. Dopo: unione, nuova verifica incrociata (a6104 sulla guida, abc48 sul corpo), 655 trick.

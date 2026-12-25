@@ -18,3 +18,6 @@ CURVA3.md (in fondo DECISIONE SUI COMANDI), FASE4.md, ricerca_curve/, schemi/. F
 - In corso: ad894 (guida, consigli, freno; ramo lavoro/f5-curva, 5356ac3) e a4863 (corpo di punte; ramo lavoro/f5-corpo).
 - Dopo: unire in f5-unito, verifica incrociata (a6104 sulla guida, abc48 sul corpo), aggiornare la prova, 655 trick, poi il link principale.
 - Prossima ripresa automatica: 16:05 UTC.
+
+## 25/12, ~13:40 Roma: comando definitivo deciso dall'utente
+Vedi CURVA3.md, "STICK SINISTRO DEFINITIVO". L'utente si fida: finire tutto, compreso l'aggiornamento del link principale, dopo unione, verifica con agenti diversi e 655 trick. In corso: ad894 (stick polare, poi freno e consigli), a4863 (atterraggio, frenata in curva, spalle che si aprono).

@@ -88,3 +88,7 @@ Tengono lamina, verso, ripetizioni, scorciatoie. 7 medi mandati ad ad894: FRENO 
 
 # VERIFICA 4 (25/12, abc48 su 6390f41: corpo in curva): PROMOSSO in curva
 Restano: atterraggio non ammortizza più (regressione), frenata in curva con la tavola che si impenna, stacco in ritardo, cambio alto 0,1 s tardi, frenata switch, curva grande di punte ferma, carica 720/1080 simile, guanto sul casco quando gratta -> a4863.
+
+# DECISIONE DELL'UTENTE (25/12): STICK SINISTRO DEFINITIVO
+Sue parole: "Se io trascino da destra a sinistra io giro backside, quindi è come se aprissi le spalle verso sinistra e quando rilascio salto e chiudo le spalle per rotazione backside, opposto frontside [...]. In base a quanto lungo trascino, quella è la potenza [...] sopra e sotto per cork, misti, rodeo [...] rispetto all'asse X 15-20 gradi fa un cork, 45 doppio, 70 triplo, 90 front flip e back flip e basta. Fai così e poi inizia a sistemare tutto il resto [...] mi fido, continua e fai tutto quanto."
+Mie scelte: su = cork/frontflip, giù = misty/rodeo/backflip; senza S potenza in proporzione minore (M 720 contro 1080, L 1080 contro 1620-1800), mai un muro; nel gioco resta un solo schema.

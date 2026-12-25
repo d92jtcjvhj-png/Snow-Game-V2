@@ -1,4 +1,4 @@
-# STATO FASE 4 (24/12, 23:55 ora italiana)
+# STATO FASE 4 (25/12, 1:51 ora italiana: agenti ripresi dopo il limite)
 Online (artifact Big Air Lab, versione 1798148123-e168) = index.html, commit 061c6e4. Non toccare finche' non e' tutto unito e verificato.
 Richieste: FASE4.md. Nuova S: CURVA2.md. Dopo: ../appunti/DOPO.md. Ricerca: fase4/ricerca/ (rapporto gia' mandato all'utente).
 Rami di lavoro (partono da 2628f1a, salvati in fase4/rami.bundle; per riaverli: git fetch _lavoro/fase4/rami.bundle 'refs/heads/lavoro/*:refs/heads/lavoro/*'):

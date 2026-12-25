@@ -13,3 +13,8 @@
 3. Sistema dei punti: come si calcolano.
 4. Outfit, negozio, casse misteriose. Oggetti di varia rarita', premi per chi vince la classifica del giorno e della settimana, alcune cose da acquistare. Tutto modificabile, forme comprese: felpe con e senza cappuccio, giacche, pantaloni larghi, stretti e cargo, tavole di vario tipo, attacchi, guanti, casco, cappello o niente.
 Note: seggiovia scura e neutra perche' stia bene con ogni outfit. Punta e coda della tavola sempre di due colori diversi (servono a leggere la rotazione). Se le casse si pagano con soldi veri servono regole per eta' e paese: parlarne prima di farle.
+
+## Per la classifica (da risolvere col sistema dei punti)
+- Un salto dritto senza grab può ancora essere "Perfetto": deve valere pochissimo.
+- Lo stesso gesto ripetuto dà un voto della S che cambia di pochissimo (0,920-0,924), perché il tocco viene letto a ogni fotogramma. Per punteggi al millesimo va letto col suo tempo vero.
+- Uno schema di comandi solo e la stessa difficoltà per tutti.

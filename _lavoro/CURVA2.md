@@ -24,3 +24,4 @@ Controprova con giocatori simulati (errore casuale su tempi e ampiezze): princip
 - Barra del fuori asse: durante la discesa resta dove la metti (come adesso), ma si azzera a ogni nuovo salto.
 - Via le percentuali: da tutte e due le barre, dalla scheda (Carica, Fuori asse) e ovunque servano a imparare i valori a memoria. Restano i risultati (gradi girati, tempo in aria, distanza). Al loro posto parole: "Hai cambiato un po' tardi", "Hai aperto poco per tanta carica".
 - Aggiornare testi di aiuto e consigli. Niente segni sulla neve.
+VERSO (25/12): l'utente ha trovato che apriva a sinistra e il rider andava a destra. Corretto: pollice a sinistra = curva a sinistra e giro a sinistra (frontside in regular). In input.barOff + = sinistra, il segno si gira solo dove si legge il pollice (pointermove, keyboard) e nelle frecce dell'HUD. I gesti di prova con px>0 = destra ora fanno backside.

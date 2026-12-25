@@ -318,7 +318,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .hint
     <ul>
       <li><b>Partenza</b>: quando il rider butta la tavola scegli il salto, <b>L</b> a sinistra (più grande) o <b>M</b> a destra (più piccolo): tocca la freccia. Finisce di allacciarsi, si dà lo slancio e si allinea da solo; da lì non si cambia più. Un tocco altrove accelera la scena.</li>
       <li><b>Discesa</b>: il rider scende da solo. Tieni <b>Freno</b> (a destra) per rallentare: più veloce = salto più lungo.</li>
-      <li><b>La curva a S</b> la guidi tu con il <b>pollice sinistro</b>, ovunque nella metà sinistra, ma a un paio di centimetri dal bordo: serve spazio da tutti e due i lati. <b>Apri</b>: tieni premuto e trascina dal lato opposto al trick, il rider curva davvero. <b>Cambia</b>: passa dall’altro lato, lì carichi e scegli il verso. Più sei lontano dal centro quando stacchi, più giri.</li>
+      <li><b>La curva a S</b> la guidi tu con il <b>pollice sinistro</b>, ovunque nella metà sinistra, ma a un paio di centimetri dal bordo: serve spazio da tutti e due i lati. <b>Apri</b>: tieni premuto e trascina dal lato opposto al trick, il rider curva davvero. <b>Cambia</b>: passa dall’altro lato: lì curvi, carichi e giri, a sinistra o a destra. Più sei lontano dal centro quando stacchi, più giri.</li>
       <li>Dal labbro parti <b>dove punta la tavola</b>. Le due curve devono pareggiarsi: apri tanto quanto vuoi caricare, e quasi per lo stesso tempo. Cambi presto o tardi? Esci storto, voli di lato e puoi cadere. Più il trick è grande, meno errore è permesso.</li>
       <li><b>Levetta destra</b>: impostala durante la discesa, resta dove la lasci e a ogni nuovo salto riparte dal centro. Con la carica: su = cork, giù = misty o rodeo. Senza: su = frontflip, giù = backflip. Al centro = salto in asse.</li>
       <li><b>Stacca il pollice sinistro sul labbro</b> (linea blu): è il pop. Senza pollice, o tenuto al centro, vai dritto.</li>
@@ -602,7 +602,7 @@ CUT_EDGE: 0.6,          // m dal fianco del kicker: chi stacca più in là di co
       }
     } else {
       sp.mode = 'spin';
-      sp.dir = off < 0 ? -1 : 1;                         // bar left = spin to the left as the player sees it from behind
+      sp.dir = off < 0 ? -1 : 1;                         // + = giro a sinistra visto da dietro, come la curva
       sp.omega = ad * CFG.SPIN_MAX * qf * st.takeoff.turn;
       if (ay >= CFG.AXIS_DEAD) {
         const fs = sp.dir > 0, up = sy > 0, a = Math.min(1, (ay - CFG.AXIS_DEAD) / (1 - CFG.AXIS_DEAD));
@@ -3535,7 +3535,7 @@ zoneL.addEventListener('pointermove', (e) => {
   if (!L || e.pointerId !== L.id) return;
   L.dx = e.clientX - L.x0; L.dy = e.clientY - L.y0;
   const a = Math.max(0, Math.abs(L.dx) - PX_DEAD) / (PX_FULL - PX_DEAD);
-  input.barOff = a <= 0 ? 0 : Math.sign(L.dx) * Math.min(1, CFG.DEAD + (1 - CFG.DEAD) * a);
+  input.barOff = a <= 0 ? 0 : -Math.sign(L.dx) * Math.min(1, CFG.DEAD + (1 - CFG.DEAD) * a);   // per la fisica + è sinistra: pollice a sinistra = curva a sinistra e giro a sinistra
   const side = Math.sign(input.barOff);                  // un tocco leggero solo quando si passa dall'altra parte: è il cambio della S
   if (side && side !== L.side) { if (L.side) vibrate(10); L.side = side; }
 });
@@ -3619,7 +3619,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (paused) return;
   if (e.code === 'ArrowLeft') choose('L'); else if (e.code === 'ArrowRight') choose('M');   // L sta a sinistra di chi scende
-  keys[e.code] = true; if (e.code === 'KeyZ' || e.code === 'KeyX') kbLast = e.code === 'KeyZ' ? -1 : 1;
+  keys[e.code] = true; if (e.code === 'KeyZ' || e.code === 'KeyX') kbLast = e.code === 'KeyZ' ? 1 : -1;
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; pressKeys.delete(e.code); });
 let kbBar = 0, kbUsed = false, kbCentre = 0, kbLast = 0, kbGap = 0;
@@ -3633,7 +3633,7 @@ function keyboard(dt) {
   else if (!L) {
     // Tieni il tasto e la lamina affonda sempre di più; con l'altro torna subito al centro e riparte da quel lato: per uscire dritti i due tempi si devono pareggiare.
     // Fra un tasto e l'altro le dita lasciano un vuoto: lontano dal labbro la barra aspetta un attimo prima di staccare
-    const to = z && x ? kbLast : z ? -1 : x ? 1 : 0, ground = st.phase === 'ground', back = ground && to * kbBar < 0; kbGap = to || sp ? 0 : kbGap + dt;
+    const to = z && x ? kbLast : z ? 1 : x ? -1 : 0, ground = st.phase === 'ground', back = ground && to * kbBar < 0; kbGap = to || sp ? 0 : kbGap + dt;
     if (to) kbBar = back ? (Math.abs(kbBar) < dt * 6 ? 0 : kbBar + to * dt * 6) : clamp(kbBar + to * dt * (ground ? .7 : .8), -1, 1);
     const held = !!(z || x || sp) || input.barHeld && ground && kbBar !== 0 && kbGap < .12 && T.zLip - st.z > .3 * st.s;
     input.barHeld = held; input.barOff = held ? kbBar : 0; if (!held) kbBar = 0;
@@ -3768,7 +3768,7 @@ function hud(dt) {
   const axName = Math.abs(ax) < 0.2 ? '' : ax > 0 ? 'Cork' : ((input.barOff > 0) !== st.switch ? 'Misty' : 'Rodeo');
   const ground = st.phase === 'ground', air = st.phase === 'air';
   if (ground) {
-    put(barDeg, input.barHeld ? (turn ? `${turn < 0 ? '← ' : ''}${first ? 'Apri' : 'Carica'}${turn > 0 ? ' →' : ''}` : first ? 'Ollie' : 'Cambia') : '');
+    put(barDeg, input.barHeld ? (turn ? `${turn > 0 ? '← ' : ''}${first ? 'Apri' : 'Carica'}${turn < 0 ? ' →' : ''}` : first ? 'Ollie' : 'Cambia') : '');
     put(axisLbl, axName ? (!input.barHeld ? 'Fuori asse' : turn ? (first ? 'Fuori asse' : axName) : ax > 0 ? 'Frontflip' : 'Backflip') : '');
     bar.classList.toggle('charging', input.barHeld);
   } else if (input.barHeld && air) {
@@ -3776,7 +3776,7 @@ function hud(dt) {
     put(axisLbl, ''); bar.classList.add('charging');
   } else { put(barDeg, ''); put(axisLbl, ''); bar.classList.remove('charging'); }
   barDeg.style.fontSize = air ? '30px' : '';
-  show($('meter'), ground && input.barHeld); $('meterFill').style.transform = `scaleX(${input.barOff})`;
+  show($('meter'), ground && input.barHeld); $('meterFill').style.transform = `scaleX(${-input.barOff})`;
   if (air !== shownAir) {
     shownAir = air; $('grabsPad').hidden = !air;
     if (air) { stickPointer = null; input.brake = false; $('brakeBtn').classList.remove('on'); }

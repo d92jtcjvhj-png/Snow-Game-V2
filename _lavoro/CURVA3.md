@@ -85,3 +85,6 @@ Prima: non capiva la levetta sinistra (ventaglio, schema mandato: _lavoro/fase4/
 
 # VERIFICA 3 (25/12, 13:00 Roma, a6104 su b6ce7f3: guida e consigli)
 Tengono lamina, verso, ripetizioni, scorciatoie. 7 medi mandati ad ad894: FRENO nascosto che fa partire un 180; 900 sulla L con una curva sola; consiglio sulla prima curva corta; pollice alzato che cancella la S; cadute di rotazione spiegate con la curva; "carica di più" inutile; controrotazione che peggiora. Link di prova: 1798199813-8359 = f5-unito fb7dd33 (schema croce predefinito).
+
+# VERIFICA 4 (25/12, abc48 su 6390f41: corpo in curva): PROMOSSO in curva
+Restano: atterraggio non ammortizza più (regressione), frenata in curva con la tavola che si impenna, stacco in ritardo, cambio alto 0,1 s tardi, frenata switch, curva grande di punte ferma, carica 720/1080 simile, guanto sul casco quando gratta -> a4863.

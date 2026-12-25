@@ -92,3 +92,6 @@ Restano: atterraggio non ammortizza più (regressione), frenata in curva con la 
 # DECISIONE DELL'UTENTE (25/12): STICK SINISTRO DEFINITIVO
 Sue parole: "Se io trascino da destra a sinistra io giro backside, quindi è come se aprissi le spalle verso sinistra e quando rilascio salto e chiudo le spalle per rotazione backside, opposto frontside [...]. In base a quanto lungo trascino, quella è la potenza [...] sopra e sotto per cork, misti, rodeo [...] rispetto all'asse X 15-20 gradi fa un cork, 45 doppio, 70 triplo, 90 front flip e back flip e basta. Fai così e poi inizia a sistemare tutto il resto [...] mi fido, continua e fai tutto quanto."
 Mie scelte: su = cork/frontflip, giù = misty/rodeo/backflip; senza S potenza in proporzione minore (M 720 contro 1080, L 1080 contro 1620-1800), mai un muro; nel gioco resta un solo schema.
+
+# RICHIESTA (25/12): tavola e attacchi più realistici
+"quando finisci di fare tutto quello lì [...] cerca di modificare anche la tavola, quindi che l'attacco sia più realistico". Affidato ad a524 nel ramo lavoro/f5-attacchi (da fb7dd33). Se finisce l'usage, riprendere al reset.

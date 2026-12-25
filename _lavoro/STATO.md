@@ -21,3 +21,9 @@ CURVA3.md (in fondo DECISIONE SUI COMANDI), FASE4.md, ricerca_curve/, schemi/. F
 
 ## 25/12, ~13:40 Roma: comando definitivo deciso dall'utente
 Vedi CURVA3.md, "STICK SINISTRO DEFINITIVO". L'utente si fida: finire tutto, compreso l'aggiornamento del link principale, dopo unione, verifica con agenti diversi e 655 trick. In corso: ad894 (stick polare, poi freno e consigli), a4863 (atterraggio, frenata in curva, spalle che si aprono).
+
+## 25/12, 16:10 UTC (17:10 Roma): ripresa dopo il secondo stop
+- Link di prova aggiornato: stick definitivo "cerchio" (f5-unito 2d82fdc + guida riempita nella copia di prova).
+- In corso: ad894 (consigli, guida, via gli altri schemi), a4863 (stacco, carica, spalle), a524 (attacchi e tavola, ramo lavoro/f5-attacchi).
+- Dopo: unione, verifica incrociata (a6104, abc48, un agente nuovo per gli attacchi), 655 trick, link principale, pulizia.
+- Prossima ripresa automatica: 21:10 UTC.

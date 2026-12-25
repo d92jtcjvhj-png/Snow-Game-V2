@@ -71,7 +71,7 @@ kbd,.pc{display:none}
 #axisLbl{font:italic 800 27px/1.1 var(--disp);text-transform:uppercase;color:var(--sun)}
 #trick{font:italic 800 32px/1.05 var(--disp);text-transform:uppercase;font-variant-numeric:tabular-nums;padding:0 12px}
 #meter{position:relative;width:196px;height:18px;margin:4px 0 5px;background:var(--ink);border-radius:9px;overflow:hidden}
-#read.lato{justify-items:start;text-align:left;padding:0 10px}#read.lato.dx{justify-items:end;text-align:right}#read.lato #barDeg{font-size:28px}#read.lato #meter{width:92px;height:14px}#read.lato #axisLbl{font-size:17px}   /* la testa è sotto la scritta: piccola, dal lato libero */
+#read.lato{justify-items:start;text-align:left;padding:0 10px}#read.lato.dx{justify-items:end;text-align:right}#read.lato #barDeg{font-size:28px}#read.lato #meter{width:92px;height:14px}#read.lato #axisLbl{font-size:17px}#msg.lato{margin:0 auto 0 10px;max-width:124px;padding:4px 9px;font-size:14px;line-height:1.15}#msg.lato.dx{margin:0 10px 0 auto}@media (max-height:700px){#read.lato{top:calc(122px + var(--st))}}   /* la testa è sotto la scritta: piccola, dal lato libero */
 #meter i{position:absolute;top:4px;bottom:4px;width:2px;margin-left:-1px;background:rgba(255,255,255,.4)}
 #meterFill{position:absolute;top:3px;bottom:3px;left:50%;width:50%;border-radius:0 6px 6px 0;background:var(--sun);transform-origin:0 50%;transform:scaleX(0)}
 #toast{position:fixed;z-index:3;top:calc(170px + var(--st));left:50%;transform:translateX(-50%);padding:7px 16px;border-radius:10px;background:var(--paper);border:3px solid var(--ink);font:700 18px/1.2 var(--disp);white-space:nowrap;pointer-events:none}
@@ -85,7 +85,7 @@ kbd,.pc{display:none}
 
 /* ---- comandi ---- */
 .zone{z-index:2;position:fixed;top:calc(64px + var(--st));bottom:0;touch-action:none}
-#zoneL{left:0;width:50%}#zoneR{right:0;width:50%}@media (pointer:coarse){#zoneL{left:24px;width:calc(50% - 24px)}#zoneR{right:24px;width:calc(50% - 24px)}}   /* i bordi sono dei gesti del telefono */
+#zoneL{left:0;width:50%}#zoneR{right:0;width:50%}
 .rest{position:fixed;z-index:1;bottom:calc(122px + var(--sb));width:156px;height:44px;border-radius:22px;border:3px solid rgba(255,255,255,.8);background:rgba(20,33,58,.3);pointer-events:none}   /* disegno fermo: dove mettere le dita */
 #restL{left:19px}#restR{right:19px}
 .rest::before,.rest::after{content:"";position:absolute;top:50%;width:9px;height:9px;margin:-6px 0 0;border:solid #fff;border-width:3px 0 0 3px;transform:rotate(-45deg);left:17px}.rest::after{left:auto;right:17px;transform:rotate(135deg)}
@@ -116,17 +116,17 @@ kbd,.pc{display:none}
 .rest.arco{width:44px;height:44px;bottom:calc(132px + var(--sb))}#restL.arco{left:75px}#restR.arco{right:75px}.rest.arco::before,.rest.arco::after{display:none}
 .rest.arco span{text-align:center;font-size:14px;line-height:1.1}
 
-/* la croce: di lato quanto si gira, in su e in giù il fuori asse. A riposo sta dove va il pollice, poi gli nasce sotto */
-#croce{position:fixed;z-index:2;left:0;top:0;pointer-events:none}
-#croce svg{position:absolute;left:-90px;top:-90px;width:180px;height:180px}
-#croce .pista{fill:rgba(20,33,58,.62);stroke:#fff;stroke-width:3}#croce .frecce{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-#croce b{position:absolute;left:0;top:0;padding:2px 7px 3px;border-radius:7px;background:var(--ink);color:#fff;font:700 15px/1.05 var(--disp);white-space:nowrap;transition:opacity .12s}
-#croce.scelta b{opacity:.45}#croce.scelta b.on{opacity:1;background:var(--sun);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
-#croce.contro .pista{stroke:var(--hot)}#croce.contro b.on{background:var(--hot);color:#fff}
-.bar.croce{background:none;border-color:transparent}.bar.croce i{display:none}.bar.croce.contro{--k:var(--hot)}
-.bar.croce.contro .knob{background:var(--hot)}#meter.contro #meterFill{background:var(--hot)}
-.rest.croce{width:50px;height:50px;border-radius:50%;bottom:calc(129px + var(--sb));z-index:3;background:var(--ink)}#restL.croce{left:72px}#restR.croce{right:72px}.rest.croce::before,.rest.croce::after{display:none}
-.rest.croce span{inset:0;bottom:0;display:grid;place-content:center;padding:0;background:none;transform:none;font-size:14px}
+/* il cerchio delle spalle: gli spicchi dicono quanto fuori asse, la linea dal centro quanto si tira. A riposo sta dove va il pollice, poi gli nasce sotto */
+#cerchio{position:fixed;z-index:2;left:0;top:0;pointer-events:none;transition:opacity .15s}#cerchio.velo{opacity:.3}
+#cerchio svg{position:absolute;left:-90px;top:-90px;width:180px;height:180px}
+#cerchio .disco{fill:rgba(20,33,58,.46);stroke:#fff;stroke-width:3}#cerchio .raggi{fill:none;stroke:rgba(255,255,255,.6);stroke-width:1.5}
+#cerchio .fetta{fill:var(--sun);fill-opacity:.7;stroke:var(--sun);stroke-width:4;stroke-linejoin:round}#cerchio .tiro{stroke:#fff;stroke-width:4;stroke-linecap:round}#cerchio .molla{stroke:var(--sun);stroke-width:9;stroke-linecap:round}
+#cerchio text{fill:#fff;font:700 13px var(--disp);text-anchor:middle;dominant-baseline:central}#cerchio text.on{fill:var(--ink)}
+#cerchio b{position:absolute;left:0;top:0;padding:2px 6px 3px;border-radius:7px;background:var(--ink);color:#fff;font:700 14px/1.05 var(--disp);white-space:nowrap}#cerchio.scelta b,#cerchio:not(.giu) text{display:none}
+#cerchio.contro .disco{stroke:var(--hot)}#cerchio.contro .fetta{fill:var(--hot);stroke:var(--hot)}#cerchio.contro .molla{stroke:var(--hot)}#cerchio.contro text.on{fill:#fff}
+.bar.cerchio{background:none;border-color:transparent}.bar.cerchio i,.bar.cerchio .fill{display:none}
+.bar.cerchio.contro .knob{background:var(--hot)}#meter.contro #meterFill{background:var(--hot)}
+.rest.cerchio{width:34px;height:34px;border-radius:50%;z-index:3;bottom:calc(137px + var(--sb));background:none}#restL.cerchio{left:80px}#restR.cerchio{right:80px}.rest.cerchio::before,.rest.cerchio::after,.rest.cerchio span{display:none}
 
 /* scelta della linea ai cavalletti: due pulsanti freccia, L nero a sinistra e M rosso a destra come i cartelli accanto ai kicker */
 #lines{position:fixed;z-index:4;left:calc(14px + var(--sl));right:calc(14px + var(--sr));bottom:calc(34px + var(--sb));display:flex;justify-content:space-between;gap:14px;max-width:560px;margin:0 auto;pointer-events:none}
@@ -156,9 +156,9 @@ kbd,.pc{display:none}
 #lines.off #lineM{transform:translate(50px,16px)}
 
 #groundPad,#grabsPad{position:fixed;z-index:4;right:calc(16px + var(--sr));bottom:calc(20px + var(--sb));width:150px}
-#groundPad{transition:opacity .15s;display:flex;flex-direction:column;align-items:center;gap:24px}
+#groundPad{display:flex;flex-direction:column;align-items:center;gap:24px}
 body.inv #groundPad,body.inv #grabsPad{right:auto;left:calc(16px + var(--sl))}
-#groundPad{pointer-events:none}#groundPad>*{pointer-events:auto;transition:opacity .15s}#groundPad.via,#brakeBtn.via{opacity:0}#groundPad.via>*,#brakeBtn.via{pointer-events:none}body.senza #stick{display:none}body.due #groundPad{right:auto;left:calc(22px + var(--sl));bottom:calc(214px + var(--sb))}body.due.inv #groundPad{left:auto;right:calc(22px + var(--sr))}   /* con due pollici il freno sta sopra la mano delle spalle, libera a inizio discesa */
+#groundPad{pointer-events:none}#groundPad>*{pointer-events:auto}body.senza #stick{display:none}body.due #groundPad{right:auto;left:calc(22px + var(--sl));bottom:calc(290px + var(--sb))}body.due.inv #groundPad{left:auto;right:calc(22px + var(--sr))}   /* con due pollici il freno sta sopra la mano delle spalle, libera a inizio discesa */
 .rbtn{width:132px;height:54px;border-radius:14px;background:var(--hot);color:#fff;border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);font:italic 800 25px/1 var(--disp);text-transform:uppercase;touch-action:none}
 .rbtn.on{transform:translateY(4px);box-shadow:0 1px 0 var(--ink);background:#b92c17}
 #stick{position:relative;width:132px;height:132px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);touch-action:none;margin-bottom:14px}
@@ -176,8 +176,8 @@ body.inv #groundPad,body.inv #grabsPad{right:auto;left:calc(16px + var(--sl))}
 .gb.on{background:var(--sun);transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 #gNose{left:49px;top:0}#gTail{left:49px;bottom:4px}#gMute{left:0;top:59px}#gIndy{right:0;top:59px}
 @media (max-width:479px),(max-height:700px){body.due #groundPad,body.due.inv #groundPad{left:50%;right:auto;margin-left:-52px;bottom:calc(20px + var(--sb));width:104px}body .rbtn,body.due .rbtn{width:104px;height:48px;font-size:21px}body:not(.due) #brakeBtn{position:absolute;bottom:-6px;right:calc(100% + 6px)}body:not(.due).inv #brakeBtn{right:auto;left:calc(100% + 6px)}}   /* sui telefoni il freno sta in basso, fra le due mani (con un pollice solo accanto alla levetta): sotto dove passa il rider */
-@media (max-height:700px){.rest{bottom:calc(92px + var(--sb))}.rest.giu{bottom:calc(34px + var(--sb))}.rest span{bottom:auto;top:calc(100% + 5px)}.rest.arco{bottom:calc(106px + var(--sb))}.rest.arco span{top:calc(100% + 50px);font-size:12px;padding:2px 6px}.way b{font-size:13px;padding:1px 6px 2px}.rest.croce{bottom:calc(109px + var(--sb))}.rest.croce span{top:0}#nome{font-size:15px}#nome:not(.dice){white-space:normal;max-width:112px;font-size:13px}body.due #groundPad,body.due.inv #groundPad{margin-left:-40px;bottom:calc(16px + var(--sb));width:80px}body .rbtn,body.due .rbtn{width:80px;height:44px;font-size:18px}}
-@media (max-width:359px){#restL{left:4px}#restR{right:4px}#restL.giu,#restL.arco{left:58px}#restR.giu,#restR.arco{right:58px}#restL.croce{left:63px}#restR.croce{right:63px}#croce b{font-size:14px;padding:1px 5px 2px}.gb{width:60px;height:60px;font-size:15px}#grabsPad{width:150px;height:172px;right:calc(24px + var(--sr))}body.inv #grabsPad{left:calc(24px + var(--sl))}#gNose,#gTail{left:45px}#gMute,#gIndy{top:54px}body:not(.due) #zoneL{width:122px}#stick{width:108px;height:108px}.rbtn{width:80px;height:44px;font-size:18px}#groundPad{width:128px;gap:20px}}
+@media (max-height:700px){.rest{bottom:calc(92px + var(--sb))}.rest.giu{bottom:calc(34px + var(--sb))}.rest span{bottom:auto;top:calc(100% + 5px)}.rest.arco{bottom:calc(106px + var(--sb))}.rest.arco span{top:calc(100% + 50px);font-size:12px;padding:2px 6px}.way b{font-size:13px;padding:1px 6px 2px}.rest.cerchio{bottom:calc(115px + var(--sb))}#nome{font-size:15px}#nome:not(.dice){white-space:normal;max-width:108px;font-size:13px}body.due #groundPad,body.due.inv #groundPad{margin-left:-40px;bottom:calc(16px + var(--sb));width:80px}body .rbtn,body.due .rbtn{width:80px;height:44px;font-size:18px}}
+@media (max-width:359px){#restL{left:4px}#restR{right:4px}#restL.giu,#restL.arco{left:58px}#restR.giu,#restR.arco{right:58px}#restL.cerchio{left:55px}#restR.cerchio{right:55px}#nome{white-space:normal;max-width:106px}#axisLbl{font-size:23px}#cerchio b{font-size:13px;padding:1px 4px 2px}.gb{width:60px;height:60px;font-size:15px}#grabsPad{width:150px;height:172px;right:calc(24px + var(--sr))}body.inv #grabsPad{left:calc(24px + var(--sl))}#gNose,#gTail{left:45px}#gMute,#gIndy{top:54px}body:not(.due) #zoneL{width:122px}#stick{width:108px;height:108px}.rbtn{width:80px;height:44px;font-size:18px}#groundPad{width:128px;gap:20px}}
 /* redini: la levetta sta in mezzo, stretta, dove arrivano tutti e due i pollici; il freno sono le due redini insieme */
 body.redini #brakeBtn{display:none}body.redini.due:not(.inv) #groundPad{left:50%;right:auto;width:60px;margin-left:-30px;bottom:calc(44px + var(--sb))}body.redini #stick{width:60px;height:148px;border-radius:30px;margin:0}body.redini #stick .rail{display:none}body.redini #stickKnob{width:46px;height:46px;margin:-23px 0 0 -23px}
 @media (max-height:700px){body.redini.due:not(.inv) #groundPad{width:52px;margin-left:-26px;bottom:calc(30px + var(--sb))}body.redini #stick{width:52px;height:104px;border-radius:26px}body.redini #stickKnob{width:38px;height:38px;margin:-19px 0 0 -19px}body.redini #restL.giu{left:54px}body.redini #restR.giu{right:54px}}
@@ -227,7 +227,9 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .rest
 .card li{margin:0 0 8px;padding-left:18px;position:relative}
 .card li::before{content:"";position:absolute;left:1px;top:.42em;width:9px;height:9px;background:var(--hot);transform:skewX(-14deg)}
 .card li b{color:#0f55bd}
-.vie{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 6px;text-align:center;font:700 15px/1.1 var(--disp)}.vie svg{display:block;width:100%;height:74px;margin-bottom:3px;border-radius:10px;background:#dbe6f5}.vie small{display:block;margin-top:1px;font:500 13px/1.2 Barlow,system-ui,sans-serif;color:var(--mute)}
+#guida h3{margin:14px 0 2px;font:italic 800 23px/1 var(--disp)}#guida h3 em{font-style:inherit;color:#0f55bd}#guida p{margin:0 0 6px}#guida p b{color:#0f55bd}
+.vie{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0;text-align:center;font:700 16px/1.1 var(--disp)}.vie.a2{grid-template-columns:1fr 1fr}.vie svg{display:block;width:100%;height:auto;margin-bottom:3px;border-radius:10px;background:#dbe6f5}.vie small{display:block;margin-top:1px;font:500 13px/1.2 Barlow,system-ui,sans-serif;color:var(--mute)}
+.vie text,.scala text{font:700 13px var(--disp);fill:#14213a;stroke:none}.scala{display:flex;align-items:center;gap:12px;margin:6px 0}.scala svg{flex:none;border-radius:10px;background:#dbe6f5}.scala.piana{display:block}.scala.piana svg{display:block;width:100%;margin-bottom:6px}.scala p{flex:1}
 .passi{margin:4px 0 8px;padding:9px 12px 9px 34px;border-radius:12px;background:var(--ink);color:#fff}.passi b{color:var(--sun)!important}.passi strong{display:block;margin-left:-22px;font:800 19px/1.2 var(--disp);text-transform:uppercase}
 .sub{margin:6px 0 0;font-size:14px;color:var(--mute)}
 #rQual{position:absolute;right:12px;top:-39px;padding:7px 16px 8px;border-radius:11px;border:3px solid var(--ink);font:italic 800 25px/1 var(--disp);text-transform:uppercase;transform:rotate(4deg)}
@@ -330,7 +332,7 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .rest
 <div class="bar" id="bar" hidden><i></i><div class="fill"></div><div class="knob"></div></div>
 <div class="bar" id="barR" hidden><i></i><div class="fill"></div><div class="knob"></div></div>
 <div id="fan" aria-hidden="true" hidden><div class="way"><i></i><b></b></div><div class="way"><i></i><b></b></div><div class="way"><i></i><b></b></div></div>
-<div id="croce" aria-hidden="true" hidden><svg viewBox="-90 -90 180 180"><path class="pista"/><path class="frecce"/></svg><b></b><b></b><b></b><b></b></div>
+<div id="cerchio" aria-hidden="true" hidden><svg viewBox="-90 -90 180 180"><circle class="disco"/><path class="fetta"/><path class="raggi"/><path class="tiro"/><path class="molla"/><g></g></svg><b></b><b></b><b></b><b></b></div>
 <div id="nome" hidden></div>
 <div id="lines" class="off" role="group" aria-label="Scegli la linea">
   <button class="lb" id="lineL" aria-pressed="false" aria-label="Linea L, più grande"><span class="sh"></span><span class="bd"></span><svg class="ar" viewBox="0 0 26 26" aria-hidden="true"><path d="M23 13H4M12 5l-8 8 8 8"/></svg><span class="in"><b>L</b><small>più<br>grande</small></span><em>ultima usata<span class="pc"> · Invio</span></em><kbd>←</kbd></button>
@@ -374,19 +376,20 @@ body.done #spd,body.done #lineTag,body.done #msg,body.done #read,body.done .rest
     <div class="scroll">
     <h1>Big Air Lab</h1>
     <p class="sub">Due linee, un salto, risultato dettagliato.</p>
+    <div id="guida"></div>
     <ul>
       <li><b>Partenza</b>: quando il rider butta la tavola scegli il salto, <b>L</b> a sinistra (più grande) o <b>M</b> a destra (più piccolo): tocca la freccia. Finisce di allacciarsi, si dà lo slancio e si allinea da solo; da lì non si cambia più. Un tocco altrove accelera la scena.</li>
       <li><b>Discesa</b>: il rider scende da solo. Frenare lo rallenta: più veloce = salto più lungo.</li>
       <li id="helpKeys"></li>
-      <li><b>La S che dà la spinta</b>: tre curve di fila prima del labbro, col ritmo <b>uno, due, uno</b>. Prima dal lato dove vuoi girare, poi dall’altro (dura il doppio e ti riporta verso il centro), poi di nuovo dal lato del trick, che finisce <b>dritta sul labbro</b>. Per un backside in posizione normale: destra, sinistra, destra, cioè punte, talloni, punte. Se ne manca una le spalle quasi non si caricano: con due curve, o con una, arrivi al massimo a un 720 sulla M e a un 900 sulla L, e mai Perfetto. I trick più grandi vogliono la S intera.</li>
+      <li><b>La S che dà la spinta</b>: tre curve di fila prima del labbro, col ritmo <b>uno, due, uno</b>. Prima dal lato dove vuoi girare, poi dall’altro (dura il doppio e ti riporta verso il centro), poi di nuovo dal lato del trick, che finisce <b>dritta sul labbro</b>. Per un backside in posizione normale: destra, sinistra, destra, cioè punte, talloni, punte. Fatta bene ti fa girare circa la metà in più. Senza, non prendi mai Perfetto, e se l’ultima curva è dal lato sbagliato giri molto meno. Tieni giù il pollice della tavola fino al labbro: se lo alzi più di un attimo la S si spegne.</li>
       <li>Dal labbro parti <b>dove punta la tavola</b>: se esci storto voli di lato e puoi cadere.</li>
-      <li>Un <b>colpetto</b> col pollice <span class="mano">sinistro</span>, senza trascinare, è un ollie<span class="solo-due">; dato mentre stai curvando è un 180: da lì vai in switch</span>. <span class="solo-uno">Uno strappo secco è un 180: da lì vai in switch.</span></li>
+      <li>Un <b>colpetto</b> col pollice <span class="mano">sinistro</span>, senza trascinare, è un ollie<span class="solo-fionda">; dato mentre stai curvando è un 180: da lì vai in switch</span>. <span class="solo-strappo">Uno strappo secco di lato è un 180: da lì vai in switch.</span></li>
       <li><b>In aria</b> compaiono 4 grab (Nose, Mute, Indy, Tail). Tienine uno: ti chiudi e giri più veloce. Lascialo: ti apri, rallenti e ti raddrizzi.<span class="solo-due"> Il pollice della tavola non serve rialzarlo: da dove si trova <b>scivola</b> verso il grab che vuoi.</span></li>
-      <li><b>Controrotazione</b>: in aria trascina il pollice <span class="mano">sinistro</span> dal lato opposto per frenare la rotazione (dallo stesso lato spingi).</li>
+      <li><b>Controrotazione</b>: in aria trascina il pollice <span class="mano">sinistro</span> dal lato opposto al giro. <b>Dalla cima in giù</b> toglie gradi davvero, fino a una cinquantina: lascialo appena la tavola è in linea. In salita ferma solo le spalle, poi i gradi tornano. Dallo stesso lato spingi e giri di più.</li>
       <li><b>Risalita</b>: dopo l’atterraggio il rider torna su da solo in seggiovia. Tieni premuto ovunque per andare più veloce. In cima scegli di nuovo il salto.</li>
       <li>I gradi non sono fissi: dipendono da quanto carichi e dal tempo in aria. Atterra con la tavola in linea (o al contrario, in switch).</li>
     </ul>
-    <p class="sub">Aiuti per l’allenamento (cerchio, bussola, gradi in diretta, “Apri ora!”) da <svg class="ico inline" viewBox="0 0 24 24" aria-label="Impostazioni"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>.<span class="pc"> Tastiera: Invio per giocare e confermare l’ultima linea usata, frecce sinistra/destra per scegliere L o M, Spazio tenuto premuto per risalire più in fretta, in discesa frecce sinistra/destra (o Z e X) la tavola, Spazio tenuto tira le spalle e lasciato sul labbro stacca, freccia su/giù mentre lo tieni = fuori asse, B o freccia giù freno, Q/W/E/R grab. Un colpetto di Spazio è un ollie. In aria le frecce frenano o spingono la rotazione.</span></p>
+    <p class="sub">Aiuti per l’allenamento (cerchio, bussola, gradi in diretta, “Apri ora!”) da <svg class="ico inline" viewBox="0 0 24 24" aria-label="Impostazioni"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>.<span class="pc"> Tastiera: Invio per giocare e confermare l’ultima linea usata, frecce sinistra/destra per scegliere L o M, Spazio tenuto premuto per risalire più in fretta, in discesa frecce sinistra/destra (o Z e X) la tavola, <span class="solo-cerchio">A o D tenuti = da che lato e quanto giri, lasciati sul labbro staccano; insieme W = cork, S = misty o rodeo; W o S da soli = frontflip e backflip; Spazio = salto dritto e ollie</span><span class="solo-altri">Spazio tenuto tira le spalle e lasciato sul labbro stacca, freccia su/giù mentre lo tieni = fuori asse; un colpetto di Spazio è un ollie</span>, B o freccia giù freno, in aria Q/W/E/R grab. In aria le frecce frenano o spingono la rotazione.</span></p>
     </div>
     <div class="foot"><button class="cta" id="start2">Gioca</button></div>
   </div>
@@ -551,7 +554,7 @@ const makeSIM = (PHYS, tune) => {
     T_NOM: 2.2,          // s, airtime of the sweet-spot jump: charge is "dosed" for this
     MAXDEG: 1440,        // full bar
     DEAD: 0.1,           // bar dead zone (straight air)
-    SPIN_MAX: 630,       // deg/s at 100% charge in the compact pose. A molla piena senza grab si finisce apposta a metà fra due multipli di 180: serve gestirla
+    SPIN_MAX: 560,       // deg/s at 100% charge in the compact pose. A molla piena senza grab si finisce apposta a metà fra due multipli di 180: serve gestirla
     FLIP_MAX: 400,       // deg/s at 100% stick with no spin (doppio sulla M, triplo sulla L, con un po' di margine)
     AXIS_DEAD: 0.2,
     BRAKE: 7,            // m/s^2 extra deceleration while braking
@@ -574,11 +577,10 @@ const makeSIM = (PHYS, tune) => {
     LEVEL_CALM: 45,      // ...e comincia solo quando servono almeno questi gradi/s: fino ad allora resta fuori asse
     LEVEL_ACC: 450,      // gradi/s^2: di quanto può crescere quella velocità, così il raddrizzamento parte dolce
     LEVEL_OUT: 1.5,      // dal capovolto al solo fuori asse: come LEVEL_EASE, ma sul tempo che manca al prossimo passaggio
-    AXIS_LOW: 34, AXIS_LOW2: 38,     // gradi: asse di chi resta coricato (il corpo arriva a 68-76 dalla verticale), con poca e con più levetta
-    AXIS_HIGH: 58, AXIS_HIGH2: 70,   // gradi: asse di chi va a testa in giù (116-140 dalla verticale)
-    PUSH_INV: 46.4,      // sopra questa spinta il prossimo giro passa a testa in giù
-    PUSH_OPEN: 150,      // gradi/s: aprendo il grab la spinta fuori asse finisce subito...
-    PUSH_FREE: 10,       // ...senza grab cala piano dopo l'apice: quante inversioni si fanno dipende da quanta levetta si è data
+    AXIS_LOW: 34,        // gradi: asse di chi resta coricato (il corpo arriva a 68 dalla verticale), finiti i cork o quando si gira troppo poco per farne uno
+    AXIS_HIGH: 58, AXIS_STEP: 6,     // gradi: asse di chi va a testa in giù (116 dalla verticale), e quanto in più per il doppio e per il triplo
+    FULL: 1090,          // gradi a molla piena senza grab: da qui si sa quanti cork ci stanno
+    TWO_AT: 610, THREE_AT: 940,      // gradi senza grab da cui ci sta un doppio e un triplo: col grab diventano un 720 e un 1080
     AIM: 26,             // gradi/s: quanto il rider aperto può ritoccare la rotazione per arrivare in linea
     AIM_FAST: 10,        // lo stesso a FAST gradi/s o più: chi gira forte vede peggio l'atterraggio
     SLOW: 250, FAST: 500, // gradi/s: fra questi due valori la rotazione passa da lenta a veloce
@@ -590,6 +592,7 @@ const makeSIM = (PHYS, tune) => {
     BRAKE_RATE: 260,     // deg/s max torso brake
     PARK_MAX: 180,       // deg of rotation the torso can "park"
     PARK_RET: 300,       // deg/s release of parked rotation
+    CUT: 75, CUT_MAX: 60, // gradi/s e gradi: dalla cima in giù la controrotazione toglie giro davvero, senza ridarlo
     START_SPEED: 3,
     START_Z: 75,            // run-in start: natural lip speed ~50 km/h (sweet spot), brake to fine-tune
     LANE_LOCK: 114,         // m: oltre questo punto la linea non si cambia più
@@ -607,10 +610,13 @@ const makeSIM = (PHYS, tune) => {
     FRESH: 0.25,            // m/s^2 persi nella neve fresca ai bordi della pista: si sente, ma chi curva per divertirsi arriva lo stesso al salto
     LOAD: 3,                // al secondo: quanto in fretta si avvolgono le spalle, circa 0,4 s per la molla piena
     TIRED: 0.12,            // al secondo: quanto cala la molla tenuta tirata per più di un secondo
-    GRIP: 0.33,             // quota della molla che la lamina regge senza S: sulla M si arriva a un 540, sulla L a un 720 (900 col grab tenuto da cima a fondo). Il resto viene solo a chi la S la fa
-    TWO: 0.11,              // voto massimo con due curve sole: sulla M ci sta un 720, sulla L un 900, mai perfetti. I trick più grandi vogliono la S intera
-    AGAINST: 0.78,          // giro chiesto dal lato opposto all'ultima curva: la lamina regge un po' meno di chi non ha curvato affatto
+    GRIP: 0.62,             // quanto rende la tirata senza nessuna curva. La S perfetta vale 1: è una spinta in più su tutta la corsa, mai un muro. A fondo sulla M è un 720 contro un 1080
+    CURVE: 0.2,             // quanta di quella spinta danno la prima curva giusta e la seconda, a chi non ne fa tre
+    ONE: 0.66, TWICE: 1.3,  // s: quanto durano la prima e la seconda curva di una S giusta
+    TWO: 0.11,              // voto massimo con due curve sole: poco più di chi non ne fa nessuna, e mai perfetto. I trick più grandi vogliono la S intera
+    AGAINST: 0.5,           // quanto rende la tirata se l'ultima curva è dal lato sbagliato: la metà
     ASK: 0.12,              // s: chi rilascia le spalle tornando al centro ha ancora il giro che aveva chiesto, per un attimo
+    HOLD: 0.35, FADE: 1.4,  // s: quanto si può alzare il pollice della tavola senza perdere niente, e in quanto tempo poi si scarica quello che la S aveva caricato
     SWAP: 0.14,             // s: chi guida con due dita può alzarle entrambe per questo tempo mentre passa dall'una all'altra, e non è uno stacco
     BASE_PULL: 0.28,        // tirata di chi usa solo la mano della tavola: un 360 sulla M, un 540 sulla L
     FLIP_NOTCH: 0.75,    // lo stesso (vedi NOTCH) per i flip, verso il giro intero più vicino
@@ -635,7 +641,7 @@ const makeSIM = (PHYS, tune) => {
       lastRelease: null,
       steer: 0, steering: false, plain: false,           // guida: dove si vuole la lamina (-1..1, + = sinistra), se c'è una mano che guida, e se quella mano davanti al kicker carica soltanto
       edge: 0, edgeV: 0, auto: 1, scrape: 0,             // lamina vera, quanto in fretta cambia, quanto il rider si guida da solo (0 con la mano sulla guida, 1 senza), quanto gratta (0..1)
-      side: 0, free: false, asked: 9, load: 0, grip: CFG.GRIP, taut: 0, slip: 0, pre: 0, snow: 0, snowV: 0, fresh: 0, spent: 0, spentT: -9, // lato dell'ultima curva; se il verso del giro lo sceglie la mano delle spalle, e da quanto non lo chiede più; spalle avvolte davvero (-1..1, + = girerà a sinistra); quanta molla regge la lamina adesso (0..1); da quanto è tesa; gradi già girati sulla neve da chi lascia presto; quanto lo raddrizza la neve ai limiti e quanto lo frena quella fresca (vedi stepEdge); molla buttata via lasciando prima del kicker, e quando
+      side: 0, free: false, asked: 9, gone: -9, pullT: -9, want: 0, load: 0, grip: CFG.GRIP, flip: false, taut: 0, slip: 0, pre: 0, snow: 0, snowV: 0, fresh: 0, spent: 0, spentT: -9, // lato dell'ultima curva; se il verso del giro lo sceglie la mano delle spalle, e da quanto non lo chiede più; spalle avvolte davvero (-1..1, + = girerà a sinistra); quanta molla regge la lamina adesso (0..1); da quanto è tesa; gradi già girati sulla neve da chi lascia presto; quanto lo raddrizza la neve ai limiti e quanto lo frena quella fresca (vedi stepEdge); molla buttata via lasciando prima del kicker, e quando
       cuts: [], flat: 0, idle: 9, flow: 0, esse: null,   // le ultime curve (vedi stepCuts), secondi di tavola piatta, secondi senza guida, quanto sta venendo bene la S (0..1) e il suo voto (vedi hold)
       tap: 0, solo: false, reach: 0, yank: 0,                                  // da quanto è giù il pollice e fin dove è arrivato: un colpetto a vuoto è un ollie, una curva no
     };
@@ -666,11 +672,14 @@ const makeSIM = (PHYS, tune) => {
   // Chi salta sente dove finirebbe e si accomoda verso il mezzo giro più vicino, tanto più quanto meglio ha fatto la S. Non è uno scatto alla tacca: la rotazione resta continua,
   // crescente e a metà fra due mezzi giri si finisce ancora di traverso; attorno a quello giusto, però, un pixel di pollice vale meno gradi.
   const settle = (deg, k, lap = 180) => (deg < 1 ? 1 : 1 - k * (lap / (2 * Math.PI)) * Math.sin(2 * Math.PI * deg / lap) / deg);
+  // Quante volte si va a testa in giù: lo chiede quanto fuori asse si tira (axis, da AXIS_DEAD a 1 in tre parti uguali: uno, due, tre), se la carica basta. Per un doppio ci vuole un 720, per un triplo un 1080
+  const corks = (off, axis) => (Math.abs(axis) < CFG.AXIS_DEAD ? 0 : Math.min(1 + Math.min(2, Math.floor((Math.abs(axis) - CFG.AXIS_DEAD) / (1 - CFG.AXIS_DEAD) * 3)), Math.abs(off) * CFG.FULL >= CFG.THREE_AT ? 3 : Math.abs(off) * CFG.FULL >= CFG.TWO_AT ? 2 : 1));
+  const flips = (axis) => Math.min(3, Math.max(1, Math.round(1.08 * Math.abs(axis) * CFG.FULL * CFG.FLIP_MAX / CFG.SPIN_MAX / 360)));   // quanti flip vengono, a metà strada fra chi prende un grab e chi no
   // set up rotation at the moment of release (pop)
   function initSpin(st, off, sy, q, fade = 1) {               // fade = quanto giro resta a chi lascia dopo il labbro
     // v5: the charge is rotation POWER (spin speed), not degrees. Degrees come from power x airtime.
     // off = in-axis charge (-1..1, sign = side), sy = off-axis stick (-1..1, up = cork, down = misty/rodeo)
-    const sp = { mode: 'none', dir: 0, omega: 0, phi: 0, parked: 0, tilt: 0, push: 0, low: 0, lev: 0, over: false, first: false, tiltSgn: 0, tiltType: 'flat', theta: 0, shifty: 0, stall: 0, stalled: false, reqDeg: 0, effDeg: 0, carveUsed: 0, power: 0, axisPct: 0 };
+    const sp = { mode: 'none', dir: 0, omega: 0, phi: 0, parked: 0, cut: 0, tilt: 0, corks: 0, lev: 0, over: false, tiltSgn: 0, tiltType: 'flat', theta: 0, shifty: 0, stall: 0, stalled: false, reqDeg: 0, effDeg: 0, carveUsed: 0, power: 0, axisPct: 0 };
     const ad = Math.abs(off), ay = Math.abs(sy), qf = 0.75 + 0.25 * q;
     sp.power = ad; sp.axisPct = ay;
     if (ad < CFG.DEAD) {
@@ -685,16 +694,12 @@ const makeSIM = (PHYS, tune) => {
       sp.omega = ad * CFG.SPIN_MAX * qf * fade;
       if (st.takeoff.esse) sp.omega *= settle(sp.omega * (CFG.COMPACT * (st.flight.tA - 0.098) + CFG.OPEN * (st.flight.T - st.flight.tA)), Math.max(CFG.NOTCH + CFG.NOTCH_S * st.takeoff.esse.s, 1 - fade));   // 0,098 s: quanto si perde mentre la rotazione parte (rampIn). Chi lascia tardi e gira pochissimo resta dritto, non si gira a metà
       if (ay >= CFG.AXIS_DEAD) {
-        const fs = sp.dir > 0, up = sy > 0, a = Math.min(1, (ay - CFG.AXIS_DEAD) / (1 - CFG.AXIS_DEAD));
+        const up = sy > 0, F = st.flight, est = sp.omega * (CFG.COMPACT * F.tA + CFG.OPEN * (F.T - F.tA));
         sp.tiltSgn = up ? 1 : -1;
-        sp.push = 35 + 35 * a;
-        sp.tiltType = up ? 'cork' : (fs ? 'misty' : 'rodeo');
-        // o ci si corica o si va davvero a testa in giù, niente vie di mezzo: così le inversioni contate nel nome si vedono tutte.
-        // Misty e rodeo nascono da un front/backflip: se c'è almeno un giro intero, il primo è sempre capovolto (230: col grab si gira più di quanto stimato qui)
-        const mid = CFG.PUSH_INV, F = st.flight, est = sp.omega * (CFG.COMPACT * F.tA + CFG.OPEN * (F.T - F.tA));
-        sp.first = !up && est > 230; sp.over = sp.first || sp.push > mid;
-        sp.low = CFG.AXIS_LOW + (CFG.AXIS_LOW2 - CFG.AXIS_LOW) * clamp((sp.push - 35) / (mid - 35), 0, 1);
-        sp.tilt = sp.over ? CFG.AXIS_HIGH + (CFG.AXIS_HIGH2 - CFG.AXIS_HIGH) * clamp((sp.push - mid) / (70 - mid), 0, 1) : sp.low;
+        sp.tiltType = up ? 'cork' : (sp.dir > 0 ? 'misty' : 'rodeo');
+        // o ci si corica o si va davvero a testa in giù, niente vie di mezzo: così le inversioni contate nel nome si vedono tutte. Quante lo decide chi gioca, se si gira abbastanza (vedi corks)
+        sp.corks = corks(off, sy); sp.over = est > 230;     // 230: col grab si gira più di quanto stimato qui, quindi è almeno un giro intero
+        sp.tilt = sp.over ? CFG.AXIS_HIGH + CFG.AXIS_STEP * (sp.corks - 1) : CFG.AXIS_LOW;
       }
     }
     if (sp.mode === 'spin') sp.phi = st.pre;               // chi ha lasciato presto parte con la tavola già girata
@@ -705,7 +710,7 @@ const makeSIM = (PHYS, tune) => {
   // accenna il giro e torna dritta, sopra è un 180 dosato sul volo (con la carica si arriva appena corti o appena lunghi). Niente asse né giri in più col grab.
   function ollieSpin(st) {
     const sp = st.spin, T0 = st.flight.T, room = T0 > 0.3, turn = room && sp.mode === 'spin' && sp.power >= CFG.OLLIE_TURN, u = Math.min(1, T0 / 0.28);   // chi stacca a ridosso del kicker ci atterra subito sopra: resta dritto
-    Object.assign(sp, { tilt: 0, push: 0, over: false, first: false, tiltSgn: 0, tiltType: 'flat', small: true });
+    Object.assign(sp, { tilt: 0, corks: 0, over: false, tiltSgn: 0, tiltType: 'flat', small: true });
     if (turn) sp.omega = (180 + CFG.OLLIE_OFF * (2 * (sp.power - CFG.OLLIE_TURN) / (1 - CFG.OLLIE_TURN) - 1)) / (0.3 * T0 + 0.7 * (0.28 * (u * u * u - u * u * u * u / 2) + Math.max(0, T0 - 0.28)));   // diviso per l'integrale di rampIn()
     else { sp.kick = room && sp.mode === 'spin' ? sp.dir * 30 * sp.power / CFG.OLLIE_TURN : 0; sp.mode = 'none'; sp.dir = 0; sp.omega = 0; }
   }
@@ -746,7 +751,9 @@ const makeSIM = (PHYS, tune) => {
     st.phase = 'air'; st.airT = 0; st.apex = false; st.aim = st.tLeft = 0; st.aimTo = null; st.maxY = st.y; st.takeoffZ = st.z;
     const cut = st.cuts.filter(real), last = cut[cut.length - 1], prev = cut[cut.length - 2];   // half = al labbro si era ancora nella curva di mezzo: dura più della prima, le spalle non hanno ancora cambiato verso o il pollice stava già passando
     const half = !!last && ((prev ? last.t > 1.15 * prev.t : last.t > 1) && !(esse && esse.n === 3 && esse.s > 0.6) || st.barOff * last.side < -CFG.DEAD && (!st.free || !!prev) || cut.length < 3 && st.steer * last.side < -CFG.DEAD);
-    st.takeoff = { half, curves: cut.length, spent: st.t - st.spentT < 1.6 ? st.spent : 0, sw: !!st.switch, speed: st.s, popQ: q, psi: st.psi, pop, onKicker, aside, x: st.x, dx, esse, load: st.barOff, grip: st.grip, pre: Math.abs(st.pre) };
+    const held = st.want * st.grip;                       // la molla che si voleva: se manca, è mancato il tempo di avvolgerla
+    const empty = Math.abs(st.barOff) < CFG.DEAD && st.t - st.pullT < 1.2 && !(Math.abs(inp.axis || 0) >= CFG.AXIS_DEAD);   // le spalle erano state tirate e non ne è uscito niente
+    st.takeoff = { half, empty, curves: cut.length, last: last ? last.side : 0, mid: (half ? last : prev || last || { t: 0 }).t, brief: held - Math.abs(st.barOff) > 0.15 * held ? (st.tap < 0.4 ? 'pull' : last && last.t < 0.7 && !st.free ? 'curve' : '') : '', want: st.want, spent: st.t - st.spentT < 1.6 ? st.spent : 0, sw: !!st.switch, speed: st.s, popQ: q, psi: st.psi, pop, onKicker, aside, x: st.x, dx, esse, load: st.barOff, grip: st.grip, pre: Math.abs(st.pre) };
     st.flat = 0; if (!onKicker) { st.cuts = []; st.flow = 0; st.esse = null; }
     st.flight = flightTimes(st);
     st.launchedHeld = !!keepHeld;
@@ -792,7 +799,7 @@ const makeSIM = (PHYS, tune) => {
   const bite = (off) => { const u = Math.min(1, Math.max(0, Math.abs(off) - CFG.DEAD) / (CFG.KEEN - CFG.DEAD)); return sgn(off) * u * (1 + CFG.BITE) / (u + CFG.BITE); };   // piena a KEEN della corsa
   const laneAt = (lane, z) => lane * ease(76, 106, z);   // il centro della neve battuta: dalla partenza si allarga verso il kicker scelto
   function stepEdge(st, mine, dt) {
-    st.auto = mine || st.z > T.z1 && st.side && !st.plain ? 0 : Math.min(1, st.auto + dt / 0.35);   // sul kicker chi ha curvato resta com'è: nessuna mano invisibile lo raddrizza
+    st.auto = mine || st.z > T.z1 && st.side && !st.plain || st.idle < CFG.HOLD ? 0 : Math.min(1, st.auto + dt / 0.35);   // sul kicker chi ha curvato resta com'è: nessuna mano invisibile lo raddrizza. E chi stacca il pollice un attimo ritrova la direzione che aveva
     st.scrape += ((mine ? ease(CFG.KEEN + 0.08, 1, Math.abs(st.steer)) : 0) - st.scrape) * Math.min(1, 9 * dt);   // oltre il punto buono la lamina non tiene: gratta
     let want = mine ? bite(st.steer) : 0;
     if (!mine) {                                         // senza pollice si raddrizza da solo e torna piano in mezzo alla corsia
@@ -816,22 +823,25 @@ const makeSIM = (PHYS, tune) => {
     st.fresh = mine ? Math.min(1, Math.abs(st.snow)) * ease(1.5, 0.3, room) * (1 - near) : 0;
   }
 
-  // Le curve fatte davvero, una dietro l'altra, contate sulla lamina e non sul pollice. Per ognuna: side = lato (+ sinistra), t = secondi, up = di questi, quanti già puntando da quel lato,
+  // Le curve fatte davvero, una dietro l'altra, contate sulla lamina e non sul pollice. Per ognuna: side = lato (+ sinistra), t = secondi, w = quanto vale ancora (cala a pollice alzato), gap = secondi senza pollice, up = di questi, quanti già puntando da quel lato,
   // peak = di quanto è arrivata a puntare da quel lato (radianti), flat = secondi di tavola piatta prima di prendere la lamina, top = lamina massima, turn = quanto ha girato (radianti), rough = quanto ha grattato (secondi pieni), x0 z0 = dove comincia,
-  // far = il punto più lontano toccato dalla parte opposta, q = quanto sta venendo bene (0..1, cresce mentre nasce). Restano le ultime quattro; se il pollice della guida si alza si ricomincia.
+  // far = il punto più lontano toccato dalla parte opposta, q = quanto sta venendo bene (0..1, cresce mentre nasce). Restano le ultime quattro; se il pollice della guida resta alzato si spengono poco alla volta.
   const real = (c) => c.turn > 2 * DEG;                  // un ritocco di lamina, sotto i due gradi, non è una curva: non cambia il verso del giro e non entra nel voto
   function stepCuts(st, mine, dt) {
     st.idle = mine ? 0 : st.idle + dt;
-    if (st.idle > 0.25 && st.z < T.z1) { if (st.cuts.length) st.cuts = []; st.flow = st.flat = 0; st.esse = null; if (st.idle > 1.2) st.side = 0; return; }   // un quarto di secondo di grazia; sul kicker le curve sono fatte e il pollice può alzarsi
+    if (st.idle > CFG.HOLD && st.z < T.z1) {             // staccarsi un attimo non costa niente; più a lungo la S si scarica poco alla volta. Sul kicker le curve sono fatte e il pollice può alzarsi
+      for (const c of st.cuts) c.w = Math.max(0, c.w - dt / CFG.FADE);
+      if (!st.cuts.length || !st.cuts[st.cuts.length - 1].w) { if (st.cuts.filter(real).length > 1) st.gone = st.t; st.cuts = []; st.flow = st.flat = 0; st.esse = null; if (st.idle > 1.2) st.side = 0; return; }
+    }
     const e = st.edge, s = e > 0.08 ? 1 : e < -0.08 ? -1 : 0, list = st.cuts; let c = list[list.length - 1];
     if (s && mine && (!c || c.side !== s)) {
       if (c && !real(c)) { list.pop(); c = list[list.length - 1]; }
-      if (!c || c.side !== s) { list.push(c = { side: s, t: 0, up: 0, peak: 0, flat: st.flat, top: 0, turn: 0, rough: 0, x0: st.x, z0: st.z, far: st.x, q: 0 }); if (list.length > 4) list.shift(); }
+      if (!c || c.side !== s) { list.push(c = { side: s, t: 0, up: 0, peak: 0, flat: st.flat, top: 0, turn: 0, rough: 0, x0: st.x, z0: st.z, far: st.x, q: 0, w: 1, gap: 0 }); if (list.length > 4) list.shift(); }
     }
     st.flat = Math.abs(e) < 0.2 && Math.abs(st.snow) < 0.05 ? st.flat + dt : 0;   // alleggerita al limite non è piatta
     if (!c) return;
     if (mine && s === c.side && real(c)) st.side = s;
-    const to = c.side * st.psi, before = list[list.length - 2], first = list[list.length - 3]; c.t += dt; c.top = Math.max(c.top, Math.abs(e)); if (s === c.side) c.turn += Math.max(0, s * st.psiDot) * dt; c.rough += st.scrape * dt;
+    const to = c.side * st.psi, before = list[list.length - 2], first = list[list.length - 3]; c.t += dt; if (!mine) c.gap += dt; c.top = Math.max(c.top, Math.abs(e)); if (s === c.side) c.turn += Math.max(0, s * st.psiDot) * dt; c.rough += st.scrape * dt;
     if (to > 0) { c.up += dt; c.peak = Math.max(c.peak, to); }
     if (c.side * (c.far - st.x) > 0) c.far = st.x;
     // prima curva: basta che apra; seconda: deve puntare dall'altra parte quanto la prima; terza: deve finire dritta
@@ -846,46 +856,58 @@ const makeSIM = (PHYS, tune) => {
   function hold(st) {
     const all = st.cuts, list = all.length && !real(all[all.length - 1]) ? all.slice(0, -1) : all, c = list[list.length - 1], b = list[list.length - 2], a = list[list.length - 3], off = (x) => Math.abs(Math.log(Math.max(0.05, x)));
     if (!b) return null;
-    const clean = 1 - 0.8 * ease(0.25, 0.8, Math.max(b.flat, c.flat)), rough = 1 - 0.55 * ease(0.2, 1.4, (a ? a.rough : 0) + b.rough + c.rough), on = ease(0, 0.25, c.t);
-    const two = CFG.TWO * ease(0.4, 1.6, 2 * Math.abs(b.x0 - b.far)) * clean * rough;
-    if (!a || a.peak < 0.6 * DEG) return { s: two * on, n: 2, side: c.side, bad: 'first' };
-    const w = Math.abs(b.far - a.x0), pair = a.peak / Math.max(0.001, b.peak), beat = off(2 * a.up / b.t);
+    const soloB = Math.min(b.w, c.w), clean = 1 - 0.8 * ease(0.25, 0.8, Math.max(b.flat, c.flat)), rough = 1 - 0.55 * ease(0.2, 1.4, (a ? a.rough : 0) + b.rough + c.rough), on = ease(0, 0.25, c.t);
+    const two = CFG.TWO * ease(0.4, 1.6, 2 * Math.abs(b.x0 - b.far)) * clean * rough * soloB;
+    if (!a || a.peak < 0.6 * DEG) return { s: two * on, two: two * on / CFG.TWO, n: 2, side: c.side, bad: soloB < 0.8 ? 'lift' : 'first' };
+    const w = Math.abs(b.far - a.x0), pair = a.peak / Math.max(0.001, b.peak), rate = 2 * a.up / b.t, beat = off(rate);
     const part = { wide: Math.pow(0.02 + 0.98 * ease(0.35, 1.7, w), 0.7), pair: 1 - 0.85 * ease(0.08, 0.8, off(pair)), beat: 1 - 0.7 * ease(0.2, 1.1, beat), clean, rough };
     let s = on, bad = 'wide'; for (const k in part) { s *= part[k]; if (part[k] < part[bad]) bad = k; }
-    s = Math.pow(s, 1 / soft(st));   // chi sceglie Difficile paga di più ogni sbavatura, chi sceglie Facile di meno
-    return { s: Math.max(two * on, s), n: 3, side: c.side, w, part, bad: bad === 'pair' && pair < 1 ? 'long' : bad };
+    // se le due curve sono dispari si dà la colpa a quella che è andata più lontana dalla sua durata giusta: chi ubbidisce deve arrivare a una S buona, non girare in tondo
+    if (bad === 'pair' || bad === 'beat') { const da = Math.log(a.t / CFG.ONE), db = Math.log(b.t / CFG.TWICE); bad = (bad === 'pair' ? pair : rate) < 1 ? (-da > db ? 'short' : 'long') : da > -db ? 'open' : 'pair'; }
+    const worth = Math.min(a.w, soloB); if (on < part.wide && on < part.pair && on < part.beat) bad = 'brief'; if (worth < Math.min(0.9, on, ...Object.values(part)) || a.gap + b.gap > 0.2 && s < 0.8) bad = 'lift';
+    s = Math.pow(s, 1 / soft(st)) * worth;   // chi sceglie Difficile paga di più ogni sbavatura, chi sceglie Facile di meno
+    return { s: Math.max(two * on, s), two: two * on / CFG.TWO, n: 3, side: c.side, w, part, bad };
   }
   const TELL = {
     first: ['Manca la prima curva', 'La S comincia dal lato del trick: apri di lì, poi passa dall’altro.'],
     wide: ['S troppo stretta', 'Allarga la S: più lamina, o tieni ogni curva un attimo in più.'],
+    short: ['Prima curva corta', 'Tieni di più la prima curva, poi passa dall’altro lato.'],
+    open: ['Prima curva lunga', 'Hai tenuto troppo la prima curva: cominciala un attimo dopo.'],
     pair: ['Seconda curva corta', 'La seconda curva deve riportarti verso il centro: tienila il doppio della prima.'],
     long: ['Seconda curva lunga', 'Hai tenuto troppo la seconda curva: cambia lato un attimo prima.'],
-    beat: ['S fuori tempo', 'Prova il ritmo uno, due, uno: la curva in mezzo dura il doppio delle altre.'],
+    brief: ['Ultima curva corta', 'Tieni di più l’ultima curva: comincia tutta la S un attimo prima.'],
+    lift: ['Pollice alzato', 'Hai alzato il pollice della tavola: tienilo giù fino al labbro.'],
     clean: ['Cambi lenti', 'Passa da un lato all’altro con un gesto solo, senza fermarti al centro.'],
     rough: ['Troppa lamina', 'La tavola grattava: trascina meno, fermati verso i tre quarti della corsa.'],
   };
   // il voto al labbro, con le parole per la scheda
   function grade(st, side) {
-    const e = st.esse;
-    if (!side) return { s: 0, n: 0, side: 0, say: 'Dritto', tip: '' };
+    const e = st.esse, mine = e && e.side === side;
+    if (!side && !(st.t - st.gone < 3 && st.t - st.pullT < 1.2)) return { s: 0, n: 0, side: 0, say: 'Dritto', tip: '' };
+    if (st.idle > CFG.HOLD && st.cuts.length > 1 && !(mine && e.n === 3) || !mine && st.t - st.gone < 3) return { s: mine ? e.s : 0, n: mine ? e.n : 1, side, bad: 'lift', say: TELL.lift[0], tip: TELL.lift[1] };   // la curva che manca è quella saltata a pollice alzato
     if (st.free && st.side === -side) { const a = side > 0 ? 'destra' : 'sinistra', b = side > 0 ? 'sinistra' : 'destra'; return { s: 0, n: 1, side, say: 'Curva dal lato opposto', tip: `Hai curvato a ${a} e girato a ${b}: la lamina non regge. L’ultima curva va a ${b}, dalla parte del giro.` }; }
-    if (!e || e.side !== side) return { s: 0, n: st.cuts.length ? 1 : 0, side, say: 'Niente S: giri meno', tip: 'Ti manca la S, che carica le spalle: prima del kicker curva dal lato del trick, dall’altro, e di nuovo da quello.' };
+    if (!mine) return { s: 0, n: st.cuts.length ? 1 : 0, side, say: 'Niente S: giri meno', tip: 'Ti manca la S, che carica le spalle: prima del kicker curva dal lato del trick, dall’altro, e di nuovo da quello.' };
     return { ...e, say: e.s > 0.93 ? 'S perfetta' : e.s > 0.8 ? 'S buona' : TELL[e.bad][0], tip: e.s > 0.93 ? '' : TELL[e.bad][1] };
   }
 
   // Le spalle sono una molla: si avvolgono dal lato dell'ultima curva, ci mettono qualche decimo, e il giro parte da quanto sono avvolte allo stacco. Non conta dov'è il pollice in quell'istante,
   // quindi il tremito del dito che si stacca non pesa. pull = quanto si tira (0..1); keep = la molla resta dov'è arrivata anche se il pollice torna indietro.
-  // La lamina regge la molla solo quanto la S l'ha caricata: con la S buona le spalle arrivano a fondo, senza si fermano prima, e lo si vede sul corpo. Sotto quel limite la S non cambia niente.
-  const knee = (x) => (x < 0.7 ? x : 1 - 0.3 * Math.exp((0.7 - x) / 0.3));   // si ferma dolce, non contro un muro
+  // La S rende di più ogni tirata: a pari corsa del pollice, con la S buona si gira circa la metà in più. Senza curve la tirata conta lo stesso, dal primo all'ultimo pixel, solo che vale meno.
   // slip = la mano che torna indietro di colpo sta lasciando: per un decimo la molla aspetta
-  const gripOf = (s) => CFG.GRIP + (1 - CFG.GRIP) * (1 - Math.pow(1 - s, 1.4));   // verso la S perfetta il limite si appiattisce: chi la fa bene ritrova sempre la stessa molla
+  const boost = (s) => 1 - Math.pow(1 - s, 1.4), gripOf = (k) => CFG.GRIP + (1 - CFG.GRIP) * k;   // verso la S perfetta la resa si appiattisce: chi la fa bene ritrova sempre la stessa molla
+  // quanto rende la tirata dal lato side: una curva giusta un po', due di più, la S intera tutto. Ogni cosa cresce mentre nasce, niente scatta
+  function hook(st, side) {
+    const all = st.cuts, c = all.length && !real(all[all.length - 1]) ? all[all.length - 2] : all[all.length - 1], e = st.esse && st.esse.side === side ? st.esse : null;
+    return gripOf(c && c.side === side ? Math.max(CFG.CURVE * (ease(0, 0.4, c.t) * c.w + (e ? e.two : 0)), e ? boost(e.s) : 0) : 0);
+  }
   // il giro che parte lasciando adesso: mai dalla parte opposta a quella chiesta dalla mano che lo sceglie
-  const charge = (st, side) => (!st.free || side && sgn(st.load) === side || !side && st.asked < CFG.ASK ? st.load : 0);
+  const charge = (st, side) => (!st.free || side && sgn(st.load) === side || !side && !st.flip && st.asked < CFG.ASK ? st.load : 0);
+  const aslant = (st, side, axis) => (st.free && side && Math.abs(charge(st, side)) < CFG.DEAD ? 0 : axis);   // chi ha appena cominciato a tirare di sbieco e lascia non ha ancora giro: esce dritto, non gli parte un flip
   function stepLoad(st, side, pull, keep, dt, slip) {
-    const grip = st.free && side && st.side === -side ? CFG.GRIP * CFG.AGAINST : gripOf(st.esse && st.esse.side === side ? st.esse.s : 0);
+    const grip = st.free && side && st.side === -side ? CFG.AGAINST : hook(st, side);
     st.grip += clamp(grip - st.grip, -3 * dt, 3 * dt);
-    st.taut = pull > CFG.DEAD && Math.abs(st.load) > 0.8 * Math.min(pull, st.grip) ? st.taut + dt : Math.max(0, st.taut - 3 * dt);
-    let to = side * st.grip * knee(pull / st.grip) * (keep ? 1 : 1 - Math.min(0.4, CFG.TIRED * Math.max(0, st.taut - 1)));
+    st.taut = pull > CFG.DEAD && Math.abs(st.load) > 0.8 * pull * st.grip ? st.taut + dt : Math.max(0, st.taut - 3 * dt);
+    let to = side * st.grip * pull * (keep ? 1 : 1 - Math.min(0.4, CFG.TIRED * Math.max(0, st.taut - 1)));
     if (keep && side * st.load > side * to) to = st.load;
     if (slip) { st.slip = Math.abs(to) < Math.abs(st.load) - 0.15 ? st.slip + dt : 0; if (st.slip > 0 && st.slip < 0.12) to = st.load; }
     if (st.free && side * st.load < 0) st.load *= Math.exp(-dt / 0.03);   // verso cambiato: la molla di prima si butta via subito
@@ -917,7 +939,7 @@ const makeSIM = (PHYS, tune) => {
     const axis = inp.flip !== undefined && !side ? inp.flip : inp.axis !== undefined ? inp.axis : inp.stickY, ago = inp.ago || 0;
     if (held) { const same = st.barWasHeld && st.solo === solo; st.tap = same ? st.tap + dt : 0; st.solo = solo; if (!same) st.reach = st.yank = 0; const far = solo ? Math.abs(st.steer) : pull; if (far > st.reach) { st.reach = far; st.yank = st.free ? clamp(way, -1, 1) : st.steer; } }   // yank = lo strappo nel punto più lungo: alzandosi il dito è già tornato un po' indietro
 
-    st.asked = side && held ? 0 : st.asked + dt;
+    st.asked = side && held ? 0 : st.asked + dt; if (held) st.flip = !side && Math.abs(inp.flip || 0) >= CFG.AXIS_DEAD;   // un flip chiesto è un flip: la molla di prima non conta più
 
     if (st.phase === 'ground') {
       const low = held || hand || st.pending ? 0.35 + 0.65 * ease(T.zLip - 45, T.zLip - 14, st.z) : 0, mine = st.steering || steered || !!(st.pending && st.pending.ride);
@@ -928,7 +950,7 @@ const makeSIM = (PHYS, tune) => {
         const p = st.pending; p.t += dt; if (Math.abs(p.off) > CFG.DEAD) st.pre += sgn(p.off) * 0.6 * Math.abs(p.off) * CFG.SPIN_MAX * ease(0.07, 0.30, p.t) * dt;
       } else if (!released) stepLoad(st, side, held ? pull : 0, held && !!inp.keep, dt, st.free);
       stepEdge(st, mine, dt); stepGround(st, inp, dt); stepCuts(st, mine, dt);
-      if (held && pull > CFG.DEAD) st.spent = 0;
+      if (held && pull > CFG.DEAD) { st.spent = 0; st.want = pull; st.pullT = st.t; }
       if (released && !st.pending) {
         if (st.z < T.z1) { st.spent = Math.abs(st.load); st.spentT = st.t; }
         if (PHYS.onKicker(st.z) || st.z >= T.zLip) {     // anche chi stacca nel passo che attraversa il labbro: il pollice si è alzato quando era ancora sul kicker
@@ -937,7 +959,7 @@ const makeSIM = (PHYS, tune) => {
           const q = popAt(tLip / lip(st));
           st.lastRelease = { where: 'kicker', tLip, q };
           // the pop happens at the lip: an early release only weakens it (q), the rider still rides the kicker
-          st.pending = { q, t: 0, off: charge(st, side), ride: solo && steered, axis };
+          st.pending = { q, t: 0, off: charge(st, side), ride: solo && steered, axis: aslant(st, side, axis) };
         } else if (st.z < T.z1 && st.tap < CFG.TAP && (st.free ? !solo || st.reach < CFG.DEAD : st.reach < (solo ? CFG.DEAD : 0.4) || solo && st.reach > 0.6)) {   // solo un colpetto secco. Dritto è un ollie; con uno strappo di lato, o mentre l'altra mano chiede una curva (anche verso il bordo, dove la lamina si alleggerisce), è il 180 che porta in switch. Chi stava curvando si raddrizza e basta. Se il verso lo sceglie la mano delle spalle, il 180 è uno strappo suo
           st.lastRelease = { where: 'flat', q: 0.7 };
           const turning = st.steering ? bite(st.steer) : 0; st.barOff = st.free ? Math.abs(st.yank) > 0.4 && !solo ? st.yank : 0 : solo ? st.reach > 0.6 ? st.yank : 0 : Math.abs(turning) > 0.5 ? 0.85 * sgn(turning) : 0; launch(st, CFG.OLLIE, 0.7, inp, false);
@@ -949,7 +971,7 @@ const makeSIM = (PHYS, tune) => {
       } else if (st.phase === 'ground' && st.z >= T.zLip) {
         // left the lip without popping
         st.lastRelease = { where: 'late', q: 0 };
-        st.barOff = charge(st, side); launch(st, 0, 0, inp, held); st.takeoff.axis = axis;
+        st.barOff = charge(st, side); launch(st, 0, 0, inp, held); st.takeoff.axis = aslant(st, side, axis);
       }
     } else if (st.phase === 'air') {
       if (!st.takeoff.onKicker) { st.edgeV = st.snowV = 0; st.edge *= Math.exp(-dt / 0.08); st.snow *= Math.exp(-dt / 0.08); st.idle = 9; }   // in aria la lamina non tiene
@@ -1031,15 +1053,14 @@ const makeSIM = (PHYS, tune) => {
     return (st.aim += clamp(want - st.aim, -CFG.AIM_ACC * dt, CFG.AIM_ACC * dt));
   }
 
-  // Inclinazione dell'asse in questo passo. Finché la spinta basta ogni giro passa a testa in giù; poi il rider resta solo coricato e, da aperto,
+  // Inclinazione dell'asse in questo passo. Finché restano cork da fare ogni giro passa a testa in giù; poi il rider resta solo coricato e, da aperto,
   // si raddrizza distribuendo la rotazione nel tempo che resta. Chi apre in ritardo va a LEVEL_RATE fisso: forecast() conta su questo limite.
   function level(st, open, dt) {
-    const sp = st.spin, a = turned(sp), next = 180 + 360 * Math.max(0, Math.ceil((a - 210) / 360)), going = a > next - 90;   // prossimo passaggio a testa in giù; già di lato lo si finisce
-    if (open) sp.push = Math.max(0, sp.push - (st.everGrabbed ? CFG.PUSH_OPEN : CFG.PUSH_FREE) * dt);
-    if (sp.over && ((!going && sp.push < CFG.PUSH_INV && !(sp.first && a < 210)) || (open && a + sp.omega * CFG.OPEN * st.tLeft < next + 45))) sp.over = false;
+    const sp = st.spin, a = turned(sp), done = Math.max(0, Math.ceil((a - 210) / 360)), next = 180 + 360 * done;   // passaggi a testa in giù già fatti, e a quanti gradi è il prossimo
+    if (sp.over && (done >= sp.corks || open && a + sp.omega * CFG.OPEN * st.tLeft < next + 45)) sp.over = false;   // fatti tutti, o non c'è più tempo per un altro
     const need = open ? sp.tilt / Math.max(st.tLeft, dt) : 0, ease = CFG.LEVEL_EASE * need;
     let rate = sp.over ? (need > 0.97 * CFG.LEVEL_RATE ? CFG.LEVEL_RATE : 0) : ease > CFG.LEVEL_CALM ? Math.min(CFG.LEVEL_RATE, ease) : 0;
-    if (!sp.over && sp.tilt > sp.low) rate = Math.max(rate, CFG.LEVEL_OUT * (sp.tilt - sp.low) * sp.omega / Math.max(30, next - a));   // si esce dal capovolto prima del prossimo passaggio, non più in fretta del necessario
+    if (!sp.over && sp.tilt > CFG.AXIS_LOW) rate = Math.max(rate, CFG.LEVEL_OUT * (sp.tilt - CFG.AXIS_LOW) * sp.omega / Math.max(30, next - a));   // si esce dal capovolto prima del prossimo passaggio, non più in fretta del necessario
     if (need < 0.85 * CFG.LEVEL_RATE) rate = Math.min(rate, sp.lev + CFG.LEVEL_ACC * dt);   // con un po' di tempo parte dolce
     sp.lev = rate; sp.tilt = Math.max(0, sp.tilt - rate * dt);
   }
@@ -1094,10 +1115,11 @@ const makeSIM = (PHYS, tune) => {
       const opposite = held && sgn(b) === -s2.dir && Math.abs(b) > 0.08;
       if (held && !opposite) w *= 1 + 0.15 * Math.abs(b) * st.takeoff.grip;   // la spinta in aria vale quanto reggeva la lamina: non sostituisce la S
       let adv = w * dt;
-      if (opposite && s2.parked < CFG.PARK_MAX) {
+      if (opposite && st.apex) { const off = Math.min(Math.abs(b) * CFG.CUT * dt, 0.6 * adv, CFG.CUT_MAX - s2.cut); s2.cut += off; adv -= off; }
+      if (opposite && !st.apex && s2.parked < CFG.PARK_MAX) {
         const dp = Math.min(Math.abs(b) * CFG.BRAKE_RATE * dt, adv, CFG.PARK_MAX - s2.parked);
         s2.parked += dp; adv -= dp; s2.stall += dt;
-      } else if (!opposite && s2.parked > 0) {
+      } else if ((!opposite || st.apex) && s2.parked > 0) {
         const r = Math.min(s2.parked, CFG.PARK_RET * dt);
         if (s2.stall > 0.3 && s2.parked > 45) s2.stalled = true;
         s2.parked -= r; adv += r;
@@ -1161,25 +1183,31 @@ const makeSIM = (PHYS, tune) => {
   function strayed(st, tol) {
     const t = st.takeoff; if (!t.onKicker) return { off: 0, rank: 0, say: '', tip: '' };
     const off = st.x - t.x, d = Math.abs(off), ease = tol * soft(st), rank = d <= CFG.LINE_OK * ease ? 0 : d <= CFG.LINE_FAIR * ease ? 1 : d <= CFG.LINE_BAD * ease ? 2 : 3;
-    const e = t.esse, over = sgn(t.psi) === e.side, bit = rank < 3 ? 'un po’ ' : '';
+    const e = t.esse, over = sgn(t.psi) === (t.last || e.side), bit = rank < 3 ? 'un po’ ' : '';
     if (t.aside) return { off, rank: 3, say: 'Fuori dal kicker', tip: 'Eri troppo di lato e sei uscito dal fianco del kicker: fai curve più strette, o torna in mezzo prima.' };
     if (!rank) return { off, rank, say: e.say, tip: '' };
-    if (over && t.half && t.curves > 1) return { off, rank, say: 'Manca la terza curva', tip: 'Sei arrivato al labbro a metà della S: cambia lato PRIMA, così la terza curva ti raddrizza.' };
+    if (e.bad === 'lift') return { off, rank, say: e.say, tip: e.tip };
+    const late = t.curves > 1 && t.mid < 1.25 * CFG.TWICE;   // le prime due curve erano giuste: è tutta la S che è cominciata tardi
+    if (over && t.half && t.curves > 1) return { off, rank, say: 'Manca la terza curva', tip: late ? 'Sei arrivato al labbro a metà della S: comincia tutta la S prima.' : 'Sei arrivato al labbro a metà della S: la seconda curva è durata troppo, cambia lato PRIMA.' };
     if (t.curves === 1) return { off, rank, say: 'Una curva sola', tip: 'Una curva sola ti porta fuori: fai la S, tre curve una dietro l’altra, così esci dritto.' };
-    if (!e.side || !e.n) return { off, rank, say: 'Esci storto', tip: 'Sei uscito storto: raddrizzati prima del labbro.' };
-    return over ? { off, rank, say: 'Ultima curva lunga', tip: `Hai girato ${bit}troppo nell’ultima curva: cambia lato un attimo più tardi, o trascina meno.` }
+    if (t.curves < 2) return { off, rank, say: 'Esci storto', tip: 'Sei uscito storto: raddrizzati prima del labbro.' };
+    return over ? { off, rank, say: 'Ultima curva lunga', tip: `Hai girato ${bit}troppo nell’ultima curva: cambia lato ${rank < 3 ? 'un attimo più tardi' : 'PIÙ TARDI'}, o trascina meno.` }
+      : late && t.curves > 2 ? { off, rank, say: 'S in ritardo', tip: `L’ultima curva non ha fatto in tempo a raddrizzarti: comincia tutta la S ${bit}prima.` }
       : { off, rank, say: 'Terza curva in ritardo', tip: `L’ultima curva non ha fatto in tempo a raddrizzarti: cambia lato ${bit}PRIMA.` };
   }
   // L'errore a monte che è costato di più, in ordine di tempo: S, terza curva, stacco. Il consiglio parla solo di quello; se la rincorsa era giusta torna null e si parla di rotazione in aria.
   // cost = quanto è costato (0..1): molla che la lamina non ha retto, gradi d'uscita, pop perso. A parità conta quello che viene prima
-  function cause(st, way) {
-    const t = st.takeoff, e = t.esse, rel = st.lastRelease || {}; if (!t.onKicker || !e) return null; let best = null;
+  // spun = il guaio è la rotazione ('corto' o 'lungo'): della rincorsa si parla solo se è lei che l'ha accorciata, cioè se la lamina reggeva meno di quanto si tirava (e allora caricare meno non cambia niente) o se si è perso il pop
+  function cause(st, way, spun) {
+    const t = st.takeoff, e = t.esse, rel = st.lastRelease || {}; if (!t.onKicker || !e) return null; let best = null; if (spun === 'lungo' && t.pre < 14 && t.popQ > 0.7 && e.bad !== 'lift') return null;
     const add = (cost, note, tip) => { if (cost > 0.12 && (!best || cost > best.cost + 0.05)) best = { cost, note, tip }; };
-    if (e.side) add(t.curves < 3 && !(t.half && way.rank) && t.curves > 1 ? 1 : 1 - gripOf(e.s), 'Pulito: per il Perfetto serve la S', e.tip);   // chi salta la prima curva poi esce anche storto: si comincia da lì
-    add([0, 0.2, 0.5, 1][way.rank], '', way.tip);
-    const charged = Math.abs(t.load) >= CFG.DEAD, lost = 1 - t.popQ;
+    if (e.bad === 'lift' && e.s < 0.6) return { cost: 1, note: 'Hai alzato il pollice della tavola: niente S', tip: e.tip };
+    if (e.side && (!spun || e.s < 0.3 || t.want > 0.85)) add(t.curves < 3 && !(t.half && way.rank) && t.curves > 1 ? 1 : 1 - t.grip, 'Pulito: per il Perfetto serve la S', e.tip);   // chi salta la prima curva poi esce anche storto: si comincia da lì
+    if (!spun) add([0, 0.2, 0.5, 1][way.rank], '', way.tip);
+    const charged = Math.abs(t.load) >= CFG.DEAD || t.empty && rel.where === 'kicker', lost = 1 - t.popQ;
     if (charged && rel.where === 'late') add(lost, 'Non hai lasciato sul labbro: niente spinta', 'Avevi caricato ma non hai lasciato: alza il dito proprio sul labbro, sulla linea blu.');
     else if (charged && rel.where === 'kicker') rel.tLip > 0 ? add(Math.max(lost, t.pre / 45), 'Hai lasciato presto: poca spinta', 'Hai lasciato le spalle troppo presto: aspetta la linea blu.') : add(lost, 'Hai lasciato tardi: poca spinta', 'Hai lasciato in ritardo: alza il dito proprio sul labbro, sulla linea blu.');
+    else if (t.empty && t.curves > 1) add(0.9, 'Le spalle non hanno fatto in tempo a caricarsi', 'Le spalle si caricano nell’ultima curva: tienila di più, comincia tutta la S prima.');
     else if (!charged && t.spent > 0.2) add(1, 'Hai lasciato prima del kicker: niente spinta', 'Hai lasciato le spalle prima ancora del kicker: tieni fino alla linea blu.');
     return best;
   }
@@ -1207,7 +1235,7 @@ const makeSIM = (PHYS, tune) => {
     const out = Math.abs(st.x) > CFG.EDGE && quality !== 'crash', way = strayed(st, tol), RANK = ['perfect', 'clean', 'sketchy', 'crash'], turnQ = RANK.indexOf(quality), cap = out || way.rank > turnQ || way.rank > 1 && way.rank === turnQ;
     const bare = quality === 'perfect' && !way.rank && !!st.takeoff.esse && !!sp && sp.mode === 'spin' && !sp.small && (st.takeoff.esse.n < 3 || st.takeoff.esse.s < 0.3);   // un giro senza S non è mai perfetto: compensare caricando di più non deve convenire
     if (cap) quality = out ? 'crash' : RANK[way.rank];
-    const why = cause(st, way), flop = quality === 'perfect' && !!why && why.cost > 0.5 && (Math.abs(st.takeoff.load) >= CFG.DEAD || st.takeoff.spent > 0.2);   // chi carica e non lascia sul labbro butta via la spinta: al massimo Pulito
+    const spun = !cap && turnQ > 1 && under, why = cause(st, way, spun), flop = quality === 'perfect' && !!why && why.cost > 0.5 && (Math.abs(st.takeoff.load) >= CFG.DEAD || st.takeoff.spent > 0.2 || st.takeoff.empty);   // chi carica e non lascia sul labbro butta via la spinta: al massimo Pulito
     const early = st.takeoff.pre > 14 && !cap ? (st.takeoff.pre > 32 ? 2 : 1) : 0, hasty = early > turnQ;   // giro cominciato sulla neve
     const also = way.rank && way.rank === turnQ ? ' anche' : '';   // puliti tutti e due: si dicono tutti e due
     if (out) note = 'Atterri fuori pista';
@@ -1230,16 +1258,18 @@ const makeSIM = (PHYS, tune) => {
     if (out) tip = way.tip || 'Sei finito fuori dalla neve battuta: esci dal labbro più dritto e più al centro.'; else if (quality !== 'perfect' && why) tip = why.tip; else if (cap) tip = way.tip;
     else if (errYaw > 8 * tol || errTilt > 10 * tol) {
       const bad = quality === 'crash' || quality === 'sketchy', short = under === 'corto', turn = flip || (errYaw > 8 * tol && errTilt <= 38 * tol);
-      const more = flip ? 'dai più spinta' : 'carica di più', less = flip ? 'dai meno spinta' : 'carica meno', lower = nearest - lap(sp);
+      const bit = Math.abs(offDeg) < (flip ? 70 : 40) ? 'un po’ ' : '', more = flip ? `dai ${bit}più spinta` : `carica ${bit}di più`, less = flip ? `dai ${bit}meno spinta` : `carica ${bit}meno`,   // chi ha sbagliato di poco cambia di poco
+         lower = nearest - lap(sp);
       const big = nearest >= (flip ? 1080 : 1260) && (flip ? sp.axisPct : sp.power) > 0.85;   // trick grande tentato quasi a fondo scala
-      if (sp.mode === 'none') tip = 'Tavola di traverso: lascia la barra prima di atterrare, così torna dritta.';
+      if (bad && short && !flip && st.takeoff.brief) tip = st.takeoff.brief === 'curve' ? 'Le spalle non hanno fatto in tempo a caricarsi. Tieni di più l’ultima curva: comincia tutta la S un attimo prima.' : 'Le spalle non hanno fatto in tempo a caricarsi: comincia a tirarle un po’ prima.';
+      else if (sp.mode === 'none') tip = 'Tavola di traverso: lascia la barra prima di atterrare, così torna dritta.';
       else if (!bad) tip = short ? `Per il perfetto mancava${also} qualche grado: ${st.everGrabbed ? 'tieni il grab un attimo in più' : more + ', ma di poco'}.` : turn ? `Per il perfetto c’era${also} qualche grado di troppo: ${st.everGrabbed ? 'lascia il grab un attimo prima' : less + ', ma di poco'}.` : `Per il perfetto lascia${also} il grab un attimo prima: aprirti raddrizza l’asse.`;
       else if (CFG.BIGGER && big && (short || !turn)) tip = `Qui l’aria è poca per un trick così: sulla linea ${CFG.BIGGER} resti in volo un secondo in più.`;
       else if (st.grabbing && short && turn) tip = `Eri ancora chiuso nel grab e non bastava: ${more}${lower > 0 ? `, oppure apriti prima e chiudi ${flip ? 'un giro in meno' : `il ${lower}`}` : ''}.`;
-      else if (st.grabbing) tip = 'Sei atterrato ancora chiuso nel grab: lascialo prima, così rallenti e ti raddrizzi.';
+      else if (st.grabbing) tip = 'Sei atterrato ancora chiuso nel grab: lascialo ben prima di toccare, così rallenti e ti raddrizzi.';
       else if (!turn) tip = 'Eri ancora inclinato: lascia il grab prima, aprirti raddrizza l’asse.';
-      else if (!st.everGrabbed) tip = short ? `Non hai chiuso la rotazione: ${more} o prendi un grab, chiuso giri più veloce.` : `Hai girato troppo: ${less}${flip ? '' : ' o controruota in aria'}.`;
-      else tip = short ? `Non hai chiuso la rotazione: tieni il grab un po’ di più (o ${more}).` : `Hai girato troppo: lascia il grab un po’ prima (o ${less}).`;
+      else if (!st.everGrabbed) tip = short ? `Non hai chiuso la rotazione: ${more} o prendi un grab, chiuso giri più veloce.` : `Hai girato troppo: ${less}${flip ? '' : ' o, dalla cima in giù, controruota'}.`;
+      else tip = short ? `Non hai chiuso la rotazione: tieni il grab ${bit}di più (o ${more}).` : `Hai girato troppo: lascia il grab ${bit || 'molto '}prima (o ${less}).`;
     }
     else if (H > 1.5 * tol) tip = dK < 0 ? 'Sei arrivato corto: arriva più veloce, frena meno e non far grattare la tavola.' : 'Atterraggio duro: più veloce arrivi dove la discesa è più ripida. Frena meno e non far grattare la tavola.';
     const tn = trickName(st);
@@ -1280,13 +1310,13 @@ const makeSIM = (PHYS, tune) => {
     return null;
   }
 
-  return { CFG, barDegrees, laneAt, create, step, charge, worldQuat, airQuat, predict, openHint, qAxis, qMul, qRot };
+  return { CFG, barDegrees, laneAt, create, step, charge, corks, flips, worldQuat, airQuat, predict, openHint, qAxis, qMul, qRot };
 };
 
 // ---- le due linee: x = corsia, kicker = misure del salto, tune = ritocchi alla SIM ----
 const LINES = {
   M: { id: 'M', x: -4.6, kicker: { deck: 14, kStraight: 3, kCurve: 7, kAng: 22 * Math.PI / 180, mu: .098 }, tune: { BIGGER: 'L' } },
-  L: { id: 'L', x: 4.6, kicker: { deck: 20, kStraight: 4, kCurve: 9, kAng: 31 * Math.PI / 180, mu: .016 }, tune: { SPIN_MAX: 725, GRIP: .28, TWO: .06, HALF: 4.2, LINE_OK: 2.6, LINE_FAIR: 4.7, LINE_BAD: 8.9 } },
+  L: { id: 'L', x: 4.6, kicker: { deck: 20, kStraight: 4, kCurve: 9, kAng: 31 * Math.PI / 180, mu: .016 }, tune: { SPIN_MAX: 645, FULL: 1780, GRIP: .58, TWO: .06, HALF: 4.2, LINE_OK: 2.6, LINE_FAIR: 4.7, LINE_BAD: 8.9 } },
 };
 for (const l of Object.values(LINES)) { l.PHYS = makePHYS(l.kicker); l.SIM = makeSIM(l.PHYS, l.tune); }
 if (typeof module !== 'undefined') module.exports = LINES;
@@ -4052,22 +4082,20 @@ function placeCamera(dt) {                               // nel ritorno dt è gi
 const input = { stickX: 0, stickY: 0, steer: 0, steering: false, barHeld: false, barOff: 0, pull: 0, spin: undefined, keep: false, solo: false, swap: false, flip: undefined, grabF: false, grabR: false, axis: 0, brake: false, grabPick: null };
 
 // ---- i pollici ----
-const PX_SIDE = 56, PX_DOWN = 72, PX_SIDE0 = 6, PX_DOWN0 = 10, PX_SLIDE = 24, PX_CROSS = 64, MS_LIFT = 60;   // px: corsa di lato e in giù, zone morte, scivolata che sceglie un grab, corsa della croce;  ms: alzandosi il polpastrello rotola, quindi vale il punto di poco prima
+const PX_SIDE = 56, PX_DOWN = 72, PX_SIDE0 = 6, PX_DOWN0 = 10, PX_SLIDE = 24, PX_PULL = 72, PX_PULL0 = 8, MS_LIFT = 60;   // px: corsa di lato e in giù, zone morte, scivolata che sceglie un grab, corsa e zona morta delle spalle;  ms: alzandosi il polpastrello rotola, quindi vale il punto di poco prima
 // pixel di lato -> -1..1, senza scalino alla fine della zona morta. Per la fisica + è sinistra: pollice a sinistra = curva a sinistra e giro a sinistra
 const across = (dx, dead, full) => { const a = Math.max(0, Math.abs(dx) - dead) / (full - dead); return a <= 0 ? 0 : -Math.sign(dx) * Math.min(1, CFG.DEAD + (1 - CFG.DEAD) * a); };
 // Uno stick nasce dove il dito si appoggia (x0 y0) e oltre il fondo corsa gli va dietro: quando si cambia verso risponde subito.
 // kind dice com'è lo stick: 'lato' va solo di lato;  'fionda' si tira in giù in qualunque direzione, e finché non si tira spostare il dito sposta solo il punto di partenza;
-// 'redine' va solo in giù;  'croce' va dappertutto, di lato e in su o in giù ognuno per conto suo
+// 'redine' va solo in giù;  'cerchio' va dappertutto: conta quanto è lontano dal centro e con che angolo
 function follow(t) {
   const dy = t.y - t.y0;
   if (t.kind === 'redine') { t.x0 = t.x; if (dy < 0) t.y0 = t.y; else if (dy > t.full) t.y0 = t.y - t.full; }
   else if (t.kind === 'fionda') {
     if (dy < 4) { t.x0 = t.x; if (dy < 0) t.y0 = t.y; }
     const X = t.x - t.x0, Y = t.y - t.y0, k = Math.max(0, 1 - t.full / Math.max(1, Math.hypot(X, Y))); t.x0 += X * k; t.y0 += Y * k;
-  } else {
-    const croce = t.kind === 'croce', dx = t.x - t.x0, w = !croce ? PX_SIDE : dx < 0 ? t.room[0] : t.room[1], h = dy < 0 ? PX_CROSS : t.full;
-    if (Math.abs(dx) > w) t.x0 = t.x - Math.sign(dx) * w; if (croce && Math.abs(dy) > h) t.y0 = t.y - Math.sign(dy) * h;
-  }
+  } else if (t.kind === 'cerchio') { const X = t.x - t.x0, k = Math.max(0, 1 - t.full / Math.max(1, Math.hypot(X, dy))); t.x0 += X * k; t.y0 += dy * k; }
+  else { const dx = t.x - t.x0; if (Math.abs(dx) > PX_SIDE) t.x0 = t.x - Math.sign(dx) * PX_SIDE; }
   t.dx = t.x - t.x0; t.dy = t.y - t.y0; return t;
 }
 // La tirata: pull = quanto (0..1), axis = quanto storta (-1..1, + = a sinistra). Il cono che vale come dritto è di 22 gradi a fondo corsa e di 29 se si tira poco, perché lì bastano pochi pixel a fare un angolo grande
@@ -4076,36 +4104,45 @@ function tug(t) {
   return { pull: p > 0 ? CFG.DEAD + (1 - CFG.DEAD) * p : 0, axis: out > 0 ? s * (CFG.AXIS_DEAD + (1 - CFG.AXIS_DEAD) * out) : 0, flip: s * p * Math.min(1, out * 5) };
 }
 
-// La croce: di lato verso e quanto si gira, in su cork e in giù misty o rodeo, e quanto ci si va decide singolo, doppio o triplo. Le due corse non si toccano: salire non toglie giri.
-// Attorno a ogni braccio c'è un cono di 22 gradi (29 vicino al centro, dove bastano pochi pixel) in cui l'altro non conta: dritto di lato è un giro piatto, dritto in su o in giù un flip
-function cross(t) {
-  const X = Math.abs(t.dx), Y = Math.abs(t.dy), h = t.dy < 0 ? PX_CROSS : t.full, up = -Math.sign(t.dy), ex = 6 + .3 * Y, ey = 6 + .3 * X;
-  const spin = across(t.dx, PX_SIDE0, t.dx < 0 ? t.room[0] : t.room[1]) * clamp((X - ex) / 5, 0, 1), out = clamp((Y - ey) / (h - ey), 0, 1);
-  return { spin: Math.abs(spin) < CFG.DEAD ? 0 : spin, pull: Math.abs(spin), axis: out > 0 ? up * (CFG.AXIS_DEAD + (1 - CFG.AXIS_DEAD) * out) : 0, flip: up * clamp((Y - 8) / (h - 8), 0, 1) };
+// Le spalle: si aprono dalla parte dove si trascina e, lasciando, si chiudono dall'altra. A sinistra quindi si gira a destra (backside), a destra si gira a sinistra (frontside).
+// Quanto è lontano il pollice dal centro = quanto forte; quanto è inclinato rispetto all'orizzontale = quanto fuori asse: piatto, uno, due, tre cork, e in verticale solo il flip. In su cork e frontflip, in giù misty o rodeo e backflip
+const SLICES = [12, 32, 57, 78];                         // gradi: dove finisce il piatto e cominciano uno, due, tre, flip
+// Lo spicchio (0..4) non balla se il dito trema: per cambiarlo si passa il confine di qualche grado, di più vicino al centro dove pochi pixel fanno un angolo grande
+function slice(t, len) {
+  const e = Math.atan2(Math.abs(t.dy), Math.abs(t.dx)) / DEG, h = t.slice === undefined ? 0 : clamp(Math.atan(7 / len) / DEG, 3, 9); let k = t.slice || 0;
+  while (k < 4 && e > SLICES[k] + h) k++; while (k > 0 && e < SLICES[k - 1] - h) k--; return k;
+}
+function wind(t) {
+  const len = Math.hypot(t.dx, t.dy), p = clamp((len - PX_PULL0) / (t.full - PX_PULL0), 0, 1), up = -Math.sign(t.dy); if (!p) { t.slice = undefined; return { spin: 0, pull: 0, flip: 0 }; }   // tornando al centro il fuori asse resta quello di prima: conta solo se c'è ancora giro
+  const k = t.slice = slice(t, len), pull = CFG.DEAD + (1 - CFG.DEAD) * p;
+  return k > 3 ? { spin: 0, pull: 0, axis: 0, flip: up * p } : { spin: Math.sign(t.dx) * pull, pull, axis: k ? up * (CFG.AXIS_DEAD + (1 - CFG.AXIS_DEAD) * (k - .5) / 3) : 0, flip: 0 };
 }
 // Una redine: quanto è tirata in giù (0..1)
 const rein = (t) => (t ? clamp((t.dy - PX_DOWN0) / (t.full - PX_DOWN0), 0, 1) : 0);
 
 /* Gli schemi di comando, uno per pulsante nelle impostazioni. Per provarne un altro basta aggiungere una voce:
-   name   il nome nel pannello;  hands = che stick usa la mano della tavola e, se c'è, quella delle spalle (vedi follow);  free = il verso del giro lo sceglie la mano delle spalle e non l'ultima curva;  lever = usa la levetta del fuori asse;  twin = le due mani fanno la stessa cosa, una per lato (e si rilegge a ogni fotogramma, perché il freno conta il tempo: since);  rest = disegni fermi che dicono dove mettere le dita;  hint = che cosa fare, finché non si è tirato;  ways = dove stanno le tre strade cork, piatto e misty: 'croce' attorno al pollice, 'giu' a ventaglio dal pollice, 'leva' sulla levetta;  help = voci della guida ({T} {S} = mano della tavola e delle spalle, {VIE} = i tre disegni)
+   name   il nome nel pannello;  hands = che stick usa la mano della tavola e, se c'è, quella delle spalle (vedi follow);  free = il verso del giro lo sceglie la mano delle spalle e non l'ultima curva;  lever = usa la levetta del fuori asse;  twin = le due mani fanno la stessa cosa, una per lato (e si rilegge a ogni fotogramma, perché il freno conta il tempo: since);  rest = disegni fermi che dicono dove mettere le dita;  hint = che cosa fare, finché non si è tirato;  ways = dove stanno le tre strade cork, piatto e misty: 'cerchio' attorno al pollice, 'giu' a ventaglio dal pollice, 'leva' sulla levetta;  help = voci della guida ({T} {S} = mano della tavola e delle spalle)
+   scala = a che punto della corsa, in centesimi, si arriva a 360, 540, 720... con la S fatta bene e un grab tenuto (misurato);  verso, dove, come, quanto, salto, primo = le parole accanto ai disegni della guida (vedi guida)
    touch(B, F, o, air)   B = pollice della tavola, F = pollice della fionda (null se non c'è), air = si è in volo. Chiamata a ogni tocco, movimento e stacco
    Quando un dito si alza si lascia in o l'ultimo valore: la fisica lo legge nel passo dello stacco. */
 // in volo la mano delle spalle frena o spinge, quella della tavola sceglie il grab
 const fly2 = (B, F, o) => { o.steering = false; o.barHeld = !!F || !!B && B.pops; o.barOff = F ? across(F.dx, PX_SIDE0, PX_SIDE) : 0; };
 const SCHEMI = {
-  croce: {
-    name: 'Due pollici', hands: ['lato', 'croce'], free: true, rest: ['<kbd>←</kbd><kbd>→</kbd>Tavola', 'Trick'], hint: 'Di lato giri, lascia sul labbro', ways: 'croce',
-    touch(B, F, o, air) {                                  // una mano fa la tavola, l'altra tutto il trick
+  cerchio: {
+    name: 'Due pollici', hands: ['lato', 'cerchio'], free: true, rest: ['<kbd>←</kbd><kbd>→</kbd>Tavola', ''], hint: 'Trascina, lascia sul labbro', ways: 'cerchio',
+    touch(B, F, o, air) {                                  // una mano fa la tavola, l'altra le spalle
       o.keep = false; if (air) return fly2(B, F, o);
-      const alone = !!B && !F && !B.tied;                  // mano del trick mai toccata: stacca quella della tavola, dritto
+      const alone = !!B && !F && !B.tied;                  // spalle mai toccate: stacca il pollice della tavola, dritto
       o.steering = !!B; if (B) { o.steer = across(B.dx, PX_SIDE0, PX_SIDE); B.pops = alone; }
-      if (F) { Object.assign(o, cross(F)); if (B) B.tied = true; } else if (alone) o.spin = o.pull = o.axis = o.flip = 0;
+      if (F) { Object.assign(o, wind(F)); if (B) B.tied = true; } else if (alone) o.spin = o.pull = o.axis = o.flip = 0;
       o.barHeld = !!F || alone; if (o.barHeld) o.solo = alone;
     },
-    help: `<b>Tavola</b>: appoggia il <b>pollice {T}</b> dove vuoi nella sua metà e trascina di lato. A sinistra curvi a sinistra, a destra a destra. La lamina morde di più verso i <b>tre quarti</b> della corsa: oltre gratta e perdi velocità. Se togli il dito il rider si raddrizza da solo.<br>
-      <b>Trick</b>: col <b>pollice {S}</b>. Trascina <b>a sinistra</b> e giri a sinistra, <b>a destra</b> e giri a destra: più lontano vai, più giri. Mentre sei di lato, <b>in su</b> è un cork, <b>in giù</b> un misty o un rodeo. <b>Lascia sul labbro</b> (linea blu): è il pop.<br>
-      La lamina regge la spinta solo se l’<b>ultima curva</b> è dalla stessa parte del giro. Dalla parte opposta le spalle si caricano appena, e lo vedi prima del labbro.
-      {VIE}<div class="passi"><strong>Il tuo primo cork</strong><b>1.</b> La S col pollice {T}: <b>destra, sinistra, destra</b>.<br><b>2.</b> Sull’ultima curva il pollice {S} va <b>a destra e un po’ in su</b>.<br><b>3.</b> <b>Lascia</b> sulla linea blu.</div>`,
+    scala: { M: [23, 36, 49, 62, 75, 93], L: [16, 24, 31, 41, 48, 56, 64, 72, 84, 98] },
+    verso: `Il pollice {S} <b>apre le spalle</b>: quando lasci, girano dall’altra parte. Trascini <b>a sinistra</b> = <b>Backside</b>. Trascini <b>a destra</b> = <b>Frontside</b>.`,
+    dove: 'da che parte vai', come: `Quasi orizzontale è un giro piatto. Poco inclinato <b>un cork</b>, a 45° <b>doppio</b>, quasi dritto <b>triplo</b>, se il giro basta. In su è cork, in giù misty o rodeo.`,
+    quanto: 'quanto lungo trascini', salto: `Trascina <b>dritto in su</b> per il frontflip, <b>dritto in giù</b> per il backflip.`,
+    primo: `<b>1.</b> La S col pollice {T}: <b>destra, sinistra, destra</b>.<br><b>2.</b> Sull’ultima curva trascina il pollice {S} <b>a sinistra e un po’ in su</b>.<br><b>3.</b> <b>Lascia</b> sulla linea blu.`,
+    help: `<b>Tavola</b>: appoggia il <b>pollice {T}</b> dove vuoi nella sua metà e trascina di lato. A sinistra curvi a sinistra, a destra a destra. La lamina morde di più verso i <b>tre quarti</b> della corsa: oltre gratta e perdi velocità. Se togli il dito il rider si raddrizza da solo.`,
   },
   due: {
     name: 'Fionda', hands: ['lato', 'fionda'], rest: ['<kbd>←</kbd><kbd>→</kbd>Tavola', '<kbd>Spazio</kbd>Tira giù e<br>lascia sul labbro'], hint: 'Tira giù e lascia sul labbro', ways: 'giu',
@@ -4117,9 +4154,11 @@ const SCHEMI = {
       if (F) { Object.assign(o, tug(F)); if (B) B.tied = true; } else if (alone) { o.pull = CFG.BASE_PULL; o.axis = o.flip = 0; }
       o.barHeld = !!F || alone; if (o.barHeld) o.solo = alone;
     },
+    scala: { M: [26, 39, 51, 64, 77], L: [19, 27, 35, 43, 51, 59, 67, 75, 87] },
+    verso: 'Lo decide solo il <b>pollice {T}</b>, quello della tavola: giri <b>dalla parte dell’ultima curva</b>. Il pollice {S} non c’entra.', dove: 'dove tiri', come: 'Tira col <b>pollice {S}</b> durante l’ultima curva e <b>lascia sulla linea blu</b>.', quanto: 'quanto tiri', salto: 'Lascia stare il pollice {T}: tira solo col {S} e lascia sulla linea blu.',
+    primo: '<b>1.</b> La S col pollice {T}: <b>destra, sinistra, destra</b>.<br><b>2.</b> Sull’ultima curva il pollice {S} tira <b>giù a sinistra</b>, circa a <b>metà corsa</b>.<br><b>3.</b> <b>Lascia</b> sulla linea blu.',
     help: `<b>Tavola</b>: appoggia il <b>pollice {T}</b> dove vuoi nella sua metà e trascina di lato. A sinistra curvi a sinistra, a destra a destra. La lamina morde di più verso i <b>tre quarti</b> della corsa: oltre gratta e perdi velocità. Puoi curvare quando e quanto vuoi; se togli il dito il rider si raddrizza da solo.<br>
-      <b>Spalle</b>: col <b>pollice {S}</b> tira <b>in giù</b>, come una fionda, e <b>lascia sul labbro</b> (linea blu). È il pop. Più tiri, più giri; il verso è quello dell’ultima curva. Senza curve salti dritto.<br>
-      {VIE}<div class="passi"><strong>Il tuo primo cork</strong><b>1.</b> La S col pollice {T}: <b>destra, sinistra, destra</b>.<br><b>2.</b> Sull’ultima curva il pollice {S} tira <b>giù a sinistra</b>, circa a <b>metà corsa</b>.<br><b>3.</b> <b>Lascia</b> sulla linea blu.</div>
+      <b>Spalle</b>: col <b>pollice {S}</b> tira <b>in giù</b>, come una fionda, e <b>lascia sul labbro</b> (linea blu). È il pop. Senza curve salti dritto.<br>
       Per cominciare basta il pollice {T}: curva e stacca sul kicker, viene un salto semplice.`,
   },
   uno: {
@@ -4129,10 +4168,11 @@ const SCHEMI = {
       if (air) { o.steering = false; o.barOff = B ? across(B.dx, PX_SIDE0, PX_SIDE) : 0; return; }
       o.steering = !!B; if (B) { o.steer = across(B.dx, PX_SIDE0, PX_SIDE); o.pull = Math.min(1, Math.abs(o.steer) / .85); }
     },
+    verso: 'Giri <b>dalla parte dell’ultima curva</b> che fai col pollice {S}. La levetta non c’entra.', dove: 'dove metti la levetta', come: 'La metti durante la discesa, <b>prima della S</b>. Poi curvi e <b>lasci sulla linea blu</b>.', quanto: 'quanto è decisa l’ultima curva', salto: 'Metti la levetta, poi appoggia il pollice {S} <b>senza trascinare</b> e lascia sulla linea blu.',
+    primo: '<b>1.</b> Porta la <b>levetta in su</b>, circa a <b>metà</b>.<br><b>2.</b> La S col pollice {S}: <b>destra, sinistra, destra</b>.<br><b>3.</b> <b>Lascia</b> sulla linea blu.',
     help: `<b>Curvare</b>: appoggia il <b>pollice {S}</b> dove vuoi nella sua metà e trascina di lato. La lamina morde di più verso i <b>tre quarti</b> della corsa: oltre gratta. Se togli il dito il rider si raddrizza da solo.<br>
       <b>Girare</b>: mentre curvi si caricano anche le spalle, e <b>restano cariche</b> quando riporti il pollice verso il centro per raddrizzare. Conta l’ultima curva: più è decisa, più giri, da quel lato. <b>Stacca sul labbro</b> (linea blu): è il pop.<br>
-      <b>Levetta</b>: impostala durante la discesa, resta dove la lasci e a ogni nuovo salto riparte dal centro.
-      {VIE}<div class="passi"><strong>Il tuo primo cork</strong><b>1.</b> Porta la <b>levetta in su</b>, circa a <b>metà</b>.<br><b>2.</b> La S col pollice {S}: <b>destra, sinistra, destra</b>.<br><b>3.</b> <b>Lascia</b> sulla linea blu.</div>`,
+      <b>Levetta</b>: impostala durante la discesa, resta dove la lasci e a ogni nuovo salto riparte dal centro.`,
   },
   redini: {
     name: 'Redini', hands: ['redine', 'redine'], twin: true, since: null, lever: true, rest: ['Destra <kbd>→</kbd>', '<kbd>←</kbd> Sinistra'], hint: 'Curva e lascia sul labbro', ways: 'leva',
@@ -4145,18 +4185,55 @@ const SCHEMI = {
       if (!o.steering) return;                             // le ultime dita si sono alzate: resta il valore di prima
       o.steer = a ? Math.sign(a) * (CFG.DEAD + (1 - CFG.DEAD) * Math.abs(a)) : 0; o.pull = Math.min(1, Math.abs(o.steer) / .85);
     },
+    verso: 'Giri <b>dalla parte dell’ultima curva</b>, cioè dell’ultimo dito che tiri giù. La levetta non c’entra.', dove: 'dove metti la levetta', come: 'La metti durante la discesa, <b>prima della S</b>. Poi curvi e <b>alzi il dito sulla linea blu</b>.', quanto: 'quanto è decisa l’ultima curva', salto: 'Metti la levetta, poi appoggia un dito <b>senza tirare</b> e alzalo sulla linea blu.',
+    primo: '<b>1.</b> Porta la <b>levetta in su</b>, circa a <b>metà</b>.<br><b>2.</b> La S: tira <b>giù a destra, a sinistra, a destra</b>.<br><b>3.</b> <b>Alza</b> il dito sulla linea blu.',
     help: `<b>Curvare</b>: un pollice per lato. Tira <b>giù a sinistra</b> e curvi a sinistra, <b>giù a destra</b> e curvi a destra. La lamina morde di più verso i <b>tre quarti</b> della corsa: oltre gratta. Con tutti e due i pollici la curva è la differenza, e se li tieni giù <b>tutti e due</b> per mezzo secondo <b>freni</b>.<br>
       <b>Girare</b>: mentre curvi si caricano anche le spalle, e <b>restano cariche</b> quando riporti su il dito per raddrizzare. Conta l’ultima curva: più è decisa, più giri, da quel lato. <b>Stacca tutto sul labbro</b> (linea blu): è il pop. Per passare da un dito all’altro hai un attimo di tolleranza.<br>
-      <b>Levetta</b> al centro: impostala durante la discesa, a ogni nuovo salto riparte da zero.
-      {VIE}<div class="passi"><strong>Il tuo primo cork</strong><b>1.</b> Porta la <b>levetta in su</b>, circa a <b>metà</b>.<br><b>2.</b> La S: tira <b>giù a destra, a sinistra, a destra</b>.<br><b>3.</b> <b>Alza</b> il dito sulla linea blu.</div>
+      <b>Levetta</b> al centro: impostala durante la discesa, a ogni nuovo salto riparte da zero.<br>
       <b>Grab</b>: in aria tocca un bottone, oppure appoggia un dito solo, da una parte qualsiasi, e scivola.`,
   },
 };
-// I tre disegni della guida. Nella croce si gira a destra, come nei passi del primo cork
-const vie = (ways) => `<div class="vie">${['Cork', 'Giro piatto', 'Misty o Rodeo'].map((t, i) => {
-  const [x, y, X, Y] = ways === 'giu' ? [50, 14, 50 + [-30, 0, 30][i], [48, 58, 48][i]] : ways === 'croce' ? [24, 37 + [14, 0, -14][i], 76, 37 + [-14, 0, 14][i]] : [50, 37, 50, 37 + [-17, 0, 17][i]], a = Math.atan2(Y - y, X - x), h = (d) => `L${(X + 11 * Math.cos(a + d)).toFixed(1)} ${(Y + 11 * Math.sin(a + d)).toFixed(1)}`;
-  return `<div><svg viewBox="0 0 100 74" aria-hidden="true" fill="none" stroke="#14213a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${ways === 'leva' ? `<circle cx="50" cy="37" r="31" fill="#fff"/><path d="M50 14v46" stroke-width="3" opacity=".25"/><circle cx="50" cy="${Y}" r="12" fill="${i === 1 ? '#fff' : '#ffc81a'}"/>` : `<circle cx="${x}" cy="${y}" r="8" fill="#fff"/><path d="M${x} ${y}L${X} ${Y}"/><path d="M${X} ${Y}${h(2.5)}M${X} ${Y}${h(-2.5)}"/>`}</svg>${t}<small>${['senza curve: frontflip', 'senza curve: dritto', 'senza curve: backflip'][i]}</small></div>`; }).join('')}</div>`;
-const schema = () => SCHEMI[assist.schema] || SCHEMI.croce, pair = () => schema().hands.length > 1;
+// ---- la guida disegnata ----
+// Prima di tutto da che lato si gira, poi che trick è, quanto si gira, singolo o doppio, i flip e il primo cork. Un disegno per ogni gesto, uguale a quello che si fa sullo schermo
+const disegno = (w, h, d) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`, scheda = (svg, t, sub) => `<div>${svg}${t}<small>${sub}</small></div>`;
+const punta = (X, Y, a, l = 11) => `M${X} ${Y}${[2.5, -2.5].map((d) => `L${(X + l * Math.cos(a + d)).toFixed(1)} ${(Y + l * Math.sin(a + d)).toFixed(1)}M${X} ${Y}`).join('')}`;
+// il gesto che sceglie il trick: way = -1 cork, 0 piatto, 1 misty; k = quanto fuori asse (1 = come nei passi del primo cork), len = quanta corsa; solo = senza lato, per i flip. La croce è disegnata per un giro a destra
+function gesto(ways, way, k = 1, len = 1, solo = false) {
+  if (ways === 'leva') { const Y = 37 + way * 17 * k; return `<circle cx="50" cy="37" r="31" fill="#fff"/><path d="M50 14v46" stroke-width="3" opacity=".25"/><circle cx="50" cy="${Y}" r="12" fill="${way ? '#ffc81a' : '#fff'}"/>`; }
+  const giu = ways === 'giu', a = (giu ? 90 - way * 42 * k : solo ? way * 90 : way * 36 * k) * DEG, x = giu ? 50 - way * 12 : solo ? 50 : 24, y = giu ? 14 : 37 - way * (solo ? 18 : 13 * k), X = +(x + 46 * len * Math.cos(a)).toFixed(1), Y = +(y + 46 * len * Math.sin(a)).toFixed(1);
+  return `<circle cx="${x}" cy="${y}" r="8" fill="#fff"/><path d="M${x} ${y}L${X} ${Y}"/><path d="${punta(X, Y, a)}"/>`;
+}
+// una freccia che gira: s = 1 in senso orario visto da chi guarda
+const giro = (x, y, R, s) => { const a = (s > 0 ? 215 : -35) * DEG, b = (s > 0 ? -55 : 235) * DEG, q = (t) => `${(x + R * Math.cos(t)).toFixed(1)} ${(y + R * Math.sin(t)).toFixed(1)}`; return `<g stroke="#ff4d2e" stroke-width="5"><path d="M${q(b)}A${R} ${R} 0 1 ${s > 0 ? 1 : 0} ${q(a)}"/><path d="${punta(...q(a).split(' ').map(Number), a + s * 1.35, 12)}"/></g>`; };
+// la S vista dall'alto, numerata, e la tavola che gira: s = 1 a destra
+function lato(s, pollice) {
+  const X = (x) => 42 + s * x, dot = (x, y, n) => `<circle cx="${X(x)}" cy="${y}" r="8" fill="${INK}" stroke="none"/><text x="${X(x)}" y="${y + 4.5}" text-anchor="middle" style="fill:#fff">${n}</text>`;
+  return disegno(150, 104, `<path d="M14 21H70L77 38H7Z" fill="#fff" stroke-width="3"/><path d="M14 21H70" stroke="#1f63d8" stroke-width="6"/><path d="M${X(-2)} 100C${X(4)} 90 ${X(20)} 86 ${X(18)} 73C${X(15)} 59 ${X(-22)} 64 ${X(-20)} 48C${X(-18)} 36 ${X(-2)} 32 ${X(5)} 12" stroke="#4db4f5" stroke-width="7"/><path d="${punta(X(7), 7, s > 0 ? -72 * DEG : -108 * DEG, 12)}" stroke="#4db4f5" stroke-width="6"/>${dot(18, 76, 1)}${dot(-20, 50, 2)}${dot(2, 27, 3)}
+    <g transform="translate(0 ${pollice ? -13 : 0})"><rect x="107" y="${pollice ? 32 : 29}" width="14" height="${pollice ? 40 : 46}" rx="7" fill="#fff"/><path d="M107 46V${pollice ? 39 : 36}a7 7 0 0 1 14 0V46Z" fill="#ffc81a" stroke-width="3"/><circle cx="114" cy="52" r="6" fill="${INK}" stroke="none"/>${giro(114, 52, pollice ? 28 : 32, s)}</g>${pollice ? `<circle cx="${114 + s * 18}" cy="88" r="8" fill="#ffc81a"/><path d="M${114 + s * 9} 88H${114 - s * 20}M${114 - s * 12} 80l${s * -8} 8l${s * 8} 8"/>` : ''}`);
+}
+// chi salta di fianco: va verso destra, quindi il frontflip gira in avanti
+const flip = (ways, way) => disegno(150, 74, `<g transform="translate(-14)">${gesto(ways, way, 1, .8, true)}</g>${giro(110, 38, 29, -way)}<path d="M93 49H126" stroke-width="6"/><path d="M101 46L99 39 107 35M117 46L116 38 107 35L111 28" stroke-width="5"/><circle cx="113" cy="23" r="4.500" fill="${INK}" stroke="none"/>`);
+// quanto si gira lungo la corsa: dritta in giù per la fionda, di lato per la croce. M da una parte, L dall'altra; dove i numeri sono fitti se ne scrive uno sì e uno no
+function quanti(s) {
+  const giu = s.ways === 'giu', N = giu ? 176 : 262, P = (v) => giu ? 18 + v * 1.46 : 34 + v * 2.08, colore = P(giu ? 51 : 49), testo = (x, y, a, n, stile = '') => `<text x="${x}" y="${y}" text-anchor="${a}"${stile}>${n}</text>`, grande = ' style="font-size:18px"';
+  const riga = (l, m) => s.scala[l].map((v, i) => { const p = P(v).toFixed(1), n = giu || m || i % 2 === 0 ? 360 + i * 180 : ''; return giu ? `<path d="M${m ? 52 : 82} ${p}h6" stroke-width="2"/>${testo(m ? 48 : 92, +p + 4.5, m ? 'end' : 'start', n)}` : `<path d="M${p} ${m ? 28 : 56}v5" stroke-width="2"/>${testo(p, m ? 24 : 73, 'middle', n)}`; }).join('');
+  return giu ? `<svg width="140" height="${N}" viewBox="0 0 140 ${N}" aria-hidden="true" fill="none" stroke="${INK}" stroke-linecap="round"><path d="M70 14V${N - 14}" stroke-width="16"/><path d="M70 16V${colore}" stroke="#ffc81a" stroke-width="5"/><circle cx="70" cy="${colore}" r="10" fill="#ffc81a" stroke="#fff" stroke-width="3"/>${riga('M', true)}${riga('L', false)}${testo(28, 17, 'middle', 'M', grande)}${testo(112, 17, 'middle', 'L', grande)}</svg>`
+    : `<svg viewBox="0 0 ${N} 82" aria-hidden="true" fill="none" stroke="${INK}" stroke-linecap="round"><path d="M34 45H244" stroke-width="16"/><path d="M36 45H${colore}" stroke="#ffc81a" stroke-width="5"/><circle cx="${colore}" cy="45" r="10" fill="#ffc81a" stroke="#fff" stroke-width="3"/>${riga('M', true)}${riga('L', false)}${testo(12, 28, 'middle', 'M', grande)}${testo(12, 74, 'middle', 'L', grande)}</svg>`;
+}
+function guida(s) {
+  const w = s.ways, leva = w === 'leva', croce = w === 'cerchio', parole = { giu: ['giù a <b>sinistra</b>', '<b>dritto</b> in giù', 'giù a <b>destra</b>'], cerchio: ['di lato e <b>in su</b>', '<b>solo di lato</b>', 'di lato e <b>in giù</b>'], leva: ['levetta <b>in su</b>', '<b>al centro</b>', 'levetta <b>in giù</b>'] }[w], via = (way, k, len) => disegno(100, 74, gesto(w, way, k, len));
+  return `<h3>1. Da che lato giri: <em>${croce ? 'pollice {S}' : 'l’ultima curva'}</em></h3><p>${s.verso}</p>
+    <div class="vie a2">${scheda(lato(1, croce), 'Giri a destra', '<b>Backside</b>. S: destra, sinistra, <b>destra</b>')}${scheda(lato(-1, croce), 'Giri a sinistra', '<b>Frontside</b>. S: sinistra, destra, <b>sinistra</b>')}</div><p>In switch cambia il nome (<b>Cab</b> a destra, <b>Switch Backside</b> a sinistra), non il lato.</p>
+    <h3>2. Che trick è: <em>${s.dove}</em></h3><p>${s.come}</p>
+    <div class="vie">${scheda(via(-1), 'Cork', parole[0])}${scheda(via(0), 'Giro piatto', parole[1])}${scheda(via(1), 'Misty, Rodeo', parole[2])}</div><p>Il terzo si chiama <b>Misty</b> se giri a sinistra, <b>Rodeo</b> se giri a destra. In switch il contrario.</p>
+    <h3>3. Quanto giri: <em>${s.quanto}</em></h3>${s.scala ? `<div class="scala${w === 'giu' ? '' : ' piana'}">${quanti(s)}<p>Vale per tutti, cork o no, con la <b>S fatta bene</b> e un <b>grab tenuto</b>. Senza grab giri un po’ meno. Senza la S giri circa un terzo di meno.</p></div>` : '<p>Vale per tutti, cork o no. Appena accennata giri <b>poco</b>, fino ai <b>tre quarti</b> della corsa giri <b>tanto</b>. Oltre la lamina gratta e non serve.</p>'}
+    <h3>4. Singolo o doppio: <em>${leva ? 'quanto la sposti' : croce ? 'quanto è inclinato' : 'quanto storto'}</em></h3>
+    <div class="vie a2">${scheda(via(-1, croce ? .85 : leva ? .5 : .7, 1), 'Singolo', leva ? 'fino a <b>metà</b>' : croce ? '<b>poco inclinato</b>' : '<b>poco storto</b>, anche in fondo')}${scheda(via(-1, croce ? 1.4 : 1.12, 1.12), 'Doppio o triplo', leva ? '<b>oltre metà</b>, se giri tanto' : croce ? 'a <b>45°</b> doppio, quasi dritto triplo' : '<b>molto storto</b> e in fondo')}</div><p>Se tiri troppo poco ne esce uno in meno: il nome sopra il pollice dice sempre quello vero.</p>
+    <h3>5. Front e backflip: <em>niente curve</em></h3><p>${s.salto}</p>
+    <div class="vie a2">${scheda(flip(w, -1), 'Frontflip', croce ? '<b>dritto in su</b>' : parole[0])}${scheda(flip(w, 1), 'Backflip', croce ? '<b>dritto in giù</b>' : parole[2])}</div><p><b>M</b>: metà corsa = uno, quasi in fondo = doppio.<br><b>L</b>: ${leva ? 'un terzo' : 'poco meno di metà'} = uno, due terzi = doppio, in fondo = triplo.</p>
+    <div class="passi"><strong>Il tuo primo cork</strong>${s.primo}</div>`;
+}
+const schema = () => SCHEMI[assist.schema] || SCHEMI.cerchio, pair = () => schema().hands.length > 1;
 // Il mouse è un puntatore solo: di lato la tavola, in giù le spalle. Senza tirare resta la rotazione di base; il fuori asse si fa da tastiera
 const MOUSE = { touch(B, F, o, air) {
   o.barHeld = !!B; o.solo = true; o.keep = false; o.flip = undefined; if (air) { o.steering = false; o.barOff = B ? across(B.dx, PX_SIDE0, PX_SIDE) : 0; return; }
@@ -4179,27 +4256,27 @@ function readThumbs() {
 }
 function startThumb(n, id, x, y, mouse) {
   const low = window.innerHeight - 24 - y;
-  thumbs[n] = follow({ id, x0: x, y0: y, x, y, kind: mouse || flying() ? 'lato' : kindOf(n), full: kindOf(n) === 'croce' ? clamp(low, 44, PX_CROSS) : clamp(low, 48, PX_DOWN), room: [x, window.innerWidth - x].map((r) => clamp(r - 14, 44, PX_CROSS)), mouse, side: 0, ax: x, ay: y, hx: x, hy: y, up: 9, log: [], lip: null, spent: false, trail: [] }); liftAt = 0;   // vicino al bordo dello schermo la corsa si accorcia
+  thumbs[n] = follow({ id, x0: x, y0: y, x, y, kind: mouse || flying() ? 'lato' : kindOf(n), full: kindOf(n) === 'cerchio' ? clamp(Math.min(x - 6, window.innerWidth - 6 - x, low + 18), 46, PX_PULL) : clamp(low, 48, PX_DOWN), mouse, side: 0, ax: x, ay: y, hx: x, hy: y, up: 9, log: [], lip: null, spent: false, trail: [] }); liftAt = 0;   // vicino al bordo dello schermo la corsa si accorcia
   readThumbs(); vibrate(8);
 }
-function moveThumb(n, x, y, at) { const t = thumbs[n]; t.x = x; t.y = y; t.trail.push(at, x, y); if (t.trail.length > 90) t.trail.splice(0, 30); follow(t); readThumbs(); }
+function moveThumb(n, x, y, at) { const t = thumbs[n]; t.x = x; t.y = y; follow(t); readThumbs(); t.trail.push(at, x, y, t.slice); if (t.trail.length > 120) t.trail.splice(0, 40); }
 // il dito si alza: vale dov'era un attimo prima, e l'ora è quella del tocco
 function liftThumb(n, at) {
-  const t = thumbs[n]; if (!t) return; let i = t.trail.length - 3; while (i > 0 && t.trail[i] > at - MS_LIFT) i -= 3;
-  if (i >= 0 && t.trail[i] <= at - MS_LIFT) { t.x = t.trail[i + 1]; t.y = t.trail[i + 2]; follow(t); readThumbs(); }
+  const t = thumbs[n]; if (!t) return; let i = t.trail.length - 4; while (i > 0 && t.trail[i] > at - MS_LIFT) i -= 4;
+  if (i >= 0 && t.trail[i] <= at - MS_LIFT) { t.x = t.trail[i + 1]; t.y = t.trail[i + 2]; t.slice = t.trail[i + 3]; follow(t); readThumbs(); }
   const was = input.barHeld; dropThumb(n); if (was && !input.barHeld) liftAt = at;
 }
 function dropThumb(n) { if (!thumbs[n]) return; if (thumbs[n].slid) { grabHeld = null; applyGrab(); } thumbs[n] = null; readThumbs(); }
 // Tutto fermo senza staccare: il telefono si è preso il dito (una notifica, un gesto di sistema) o la finestra non è più davanti. Non deve mai saltare al posto di chi gioca
 function letAll() {
   for (const n in thumbs) { dropThumb(n); early[n] = null; } for (const c in keys) keys[c] = false;
-  Object.assign(input, { barHeld: false, barOff: 0, steer: 0, steering: false, pull: 0, brake: false }); grabHeld = null; applyGrab(); stickPointer = null; $('brakeBtn').classList.remove('on'); kbPull = kbTurn = kbBar = kbSpin = kbTilt = liftAt = 0; st.barWasHeld = st.launchedHeld = false;
+  Object.assign(input, { barHeld: false, barOff: 0, steer: 0, steering: false, pull: 0, brake: false }); grabHeld = null; applyGrab(); stickPointer = null; $('brakeBtn').classList.remove('on'); kbPull = kbTurn = kbBar = kbSpin = kbTilt = kbFlip = liftAt = 0; st.barWasHeld = st.launchedHeld = false;
 }
 // Ogni discesa parte a mani vuote: niente di quello che è rimasto dalla corsa prima (lamina e tirata dei tasti, chi doveva staccare, freno) deve cambiare lo stesso gesto. Un dito già giù vale da dov'è
 function freshHands() {
   Object.assign(input, { steer: 0, steering: false, barHeld: false, barOff: 0, pull: 0, spin: undefined, keep: false, solo: false, swap: false, flip: undefined, brake: $('brakeBtn').classList.contains('on') });
   grabHeld = null; applyGrab(); stickPointer = null; setAxis(0); reader = null; if (thumbs.S || thumbs.D) readThumbs();
-  kbBar = kbTurn = kbPull = kbHold = kbGap = kbCentre = kbSpin = kbTilt = kbOff = liftAt = 0; kbStale = null; kbTied = kbUsed = false;
+  kbBar = kbTurn = kbPull = kbHold = kbGap = kbCentre = kbSpin = kbTilt = kbFlip = kbOff = liftAt = 0; kbStale = null; kbTied = kbUsed = false;
 }
 // Al labbro il punto dove sta il dito diventa lo zero: la mano delle spalle frena o spinge di lato, quella della tavola sceglie il grab
 function rebase() {
@@ -4361,8 +4438,8 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true; keyAir[e.code] = flying(); if (e.code === 'KeyZ' || e.code === 'KeyX') kbLast = e.code === 'KeyZ' ? 1 : -1;
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; pressKeys.delete(e.code); });
-// I tasti valgono per tutti gli schemi: frecce o Z e X la tavola, Spazio le spalle; dove il verso si sceglie (free) le spalle stanno su A D W S. Un tasto è tutto o niente, quindi qui conta il tempo
-let kbBar = 0, kbTurn = 0, kbPull = 0, kbUsed = false, kbCentre = 0, kbLast = 0, kbGap = 0, kbHold = 0, kbStale = 0, kbTied = false, kbSpin = 0, kbTilt = 0, kbOff = 0;
+// I tasti valgono per tutti gli schemi: frecce o Z e X la tavola, Spazio le spalle; dove il verso si sceglie (free) A e D aprono le spalle a sinistra e a destra, W e S danno il fuori asse a scatti. Un tasto è tutto o niente, quindi qui conta il tempo
+let kbBar = 0, kbTurn = 0, kbPull = 0, kbUsed = false, kbCentre = 0, kbLast = 0, kbGap = 0, kbHold = 0, kbStale = 0, kbTied = false, kbSpin = 0, kbTilt = 0, kbFlip = 0, kbWas = 0, kbOff = 0;
 const keyAir = {};                                       // tasti premuti in volo: W tenuto dallo stacco è ancora il cork, non un grab
 function kbPlay(k, dt, o) {
   const l = k.ArrowLeft || k.KeyZ, r = k.ArrowRight || k.KeyX, to = l && r ? kbLast : l ? 1 : r ? -1 : 0, sp = !!k.Space, free = schema().free, ad = free ? (k.KeyA ? 1 : 0) - (k.KeyD ? 1 : 0) : 0; o.keep = o.swap = false; o.flip = undefined; if (!free) o.spin = undefined;
@@ -4376,12 +4453,13 @@ function kbPlay(k, dt, o) {
   kbGap = to || sp ? 0 : kbGap + dt; if (sp) kbTied = true; else if (!to) kbTied = false;   // chi ha usato Spazio stacca con Spazio
   o.steering = !!to || Math.abs(kbTurn) > .1; o.steer = kbTurn;
   if (free) {
-    // A e D: verso e quanto si gira, cresce tenendo; W e S il fuori asse, da soli i flip. Si stacca lasciando A o D: W e S possono restare giù un attimo in più. Le sole frecce staccano dritto
+    // A apre a sinistra (si gira a destra), D a destra; tenendo cresce la forza. Con A o D giù ogni colpo di W o di S è un cork in più in su o in giù, fino a tre; da soli fanno i flip, che crescono tenendo.
+    // Si stacca lasciando A o D: W e S possono restare giù un attimo in più. Le sole frecce staccano dritto
     const u = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), any = ad || u || sp; kbOff = ad ? 0 : kbOff + dt; if (any) kbTied = true;
-    if (ad) kbSpin = ad * kbSpin > 0 ? clamp(kbSpin + ad * dt * 1.1, -1, 1) : ad * .2; if (u) kbTilt = u * kbTilt > 0 ? clamp(kbTilt + u * dt * 1.3, -1, 1) : u * .2;
-    const on = !!ad || (kbSpin ? kbOff < .12 && T.zLip - st.z > .3 * st.s : !!u || sp), alone = !any && !kbTied && !kbSpin;
-    if (on) { o.spin = kbSpin; o.pull = Math.abs(kbSpin); o.axis = o.flip = kbTilt; o.solo = false; } else { o.flip = kbTilt; if (alone && to) { o.spin = o.pull = o.axis = o.flip = 0; o.solo = true; } }
-    o.barHeld = on || alone && (!!to || o.barHeld && o.solo && kbGap < .12 && T.zLip - st.z > .3 * st.s); if (!any && !on) kbSpin = kbTilt = 0;
+    if (ad) { const was = kbSpin; kbSpin = ad * kbSpin < 0 ? clamp(kbSpin - ad * dt * 1.1, -1, 1) : -ad * .2; if (!was) kbTilt = u; else if (u && u !== kbWas) kbTilt = clamp(kbTilt + u, -3, 3); } else if (u) kbFlip = u * kbFlip > 0 ? clamp(kbFlip + u * dt * 1.3, -1, 1) : u * .2; kbWas = u;
+    const on = !!ad || (kbSpin ? kbOff < .12 && T.zLip - st.z > .3 * st.s : !!u || sp), alone = !any && !kbTied && !kbSpin, flip = kbSpin ? 0 : kbFlip;
+    if (on) { o.spin = kbSpin; o.pull = Math.abs(kbSpin); o.axis = kbTilt ? Math.sign(kbTilt) * (CFG.AXIS_DEAD + (1 - CFG.AXIS_DEAD) * (Math.abs(kbTilt) - .5) / 3) : 0; o.flip = flip; o.solo = false; } else { o.flip = flip; if (alone && to) { o.spin = o.pull = o.axis = o.flip = 0; o.solo = true; } }
+    o.barHeld = on || alone && (!!to || o.barHeld && o.solo && kbGap < .12 && T.zLip - st.z > .3 * st.s); if (!any && !on) kbSpin = kbTilt = kbFlip = 0;
     o.brake = !!k.KeyB || !!k.ArrowDown || $('brakeBtn').classList.contains('on'); return;
   }
   // spalle: Spazio tenuto le tira sempre di più, lasciato stacca. Senza Spazio stacca la freccia, con la rotazione di base; fra una freccia e l'altra le dita lasciano un vuoto, che lontano dal labbro si perdona
@@ -4512,13 +4590,13 @@ for (const b of lineOpts) onPress(b, () => { assist.line = +b.dataset.v; saveAss
 $('opt-keys').insertAdjacentHTML('beforeend', Object.entries(SCHEMI).map(([id, s]) => `<button type="button" role="radio" data-v="${id}">${s.name}</button>`).join(''));
 let fanKey = '';                                         // com'è disegnato adesso il ventaglio (vedi drawWays)
 function useSchema(id) {
-  assist.schema = SCHEMI[id] ? id : 'croce'; reader = null; letAll(); setAxis(0);
+  assist.schema = SCHEMI[id] ? id : 'cerchio'; reader = null; letAll(); setAxis(0);
   const s = schema(), b = boardHand(), o = b === 'D' ? 'S' : 'D', hand = { S: 'sinistro', D: 'destro' }, body = document.body.classList;
   body.toggle('due', pair()); body.toggle('senza', !s.lever); body.toggle('redini', !!s.twin); body.toggle('inv', !!assist.flip && !s.twin); $('opt-flip').disabled = !!s.twin;
-  for (const n in pads) { const p = pads[n], sling = pair() && n === o, down = kindOf(n) === 'fionda' || kindOf(n) === 'redine'; show(p.zone, n === b || pair()); p.rest.innerHTML = `<span>${s.rest[sling ? 1 : 0]}</span>`; const fan = sling && s.ways === 'giu'; p.rest.classList.toggle('giu', down && !fan); p.rest.classList.toggle('arco', fan); p.rest.classList.toggle('croce', sling && s.ways === 'croce'); p.used = n === b || pair(); }
+  for (const n in pads) { const p = pads[n], sling = pair() && n === o, down = kindOf(n) === 'fionda' || kindOf(n) === 'redine'; show(p.zone, n === b || pair()); p.rest.innerHTML = `<span>${s.rest[sling ? 1 : 0]}</span>`; const fan = sling && s.ways === 'giu'; p.rest.classList.toggle('giu', down && !fan); p.rest.classList.toggle('arco', fan); p.rest.classList.toggle('cerchio', sling && s.ways === 'cerchio'); p.used = n === b || pair(); }
   fanKey = '';
-  $('helpKeys').innerHTML = s.help.replace('{VIE}', vie(s.ways)).replaceAll('{T}', hand[b]).replaceAll('{S}', hand[pair() ? o : b]); for (const e of document.querySelectorAll('.mano')) e.textContent = hand[pair() ? o : b];
-  for (const e of document.querySelectorAll('.solo-due')) e.hidden = !pair() || !!s.twin; for (const e of document.querySelectorAll('.solo-uno')) e.hidden = pair() && !s.twin;
+  for (const [id, t] of [['guida', guida(s)], ['helpKeys', s.help]]) $(id).innerHTML = t.replaceAll('{T}', hand[b]).replaceAll('{S}', hand[pair() ? o : b]); for (const e of document.querySelectorAll('.mano')) e.textContent = hand[pair() ? o : b];
+  for (const e of document.querySelectorAll('.solo-due')) e.hidden = !pair() || !!s.twin; for (const [c, on] of [['fionda', pair() && !s.twin && !s.free], ['strappo', !pair() || s.twin || s.free], ['cerchio', s.free], ['altri', !s.free]]) for (const e of document.querySelectorAll('.solo-' + c)) e.hidden = !on;
   for (const e of $('opt-keys').querySelectorAll('button')) e.setAttribute('aria-checked', e.dataset.v === assist.schema);
 }
 for (const b of $('opt-keys').querySelectorAll('button')) onPress(b, () => { useSchema(b.dataset.v); saveAssist(); });
@@ -4541,12 +4619,12 @@ function lineHud() {
 function drawThumbs(ground) {
   for (const n in pads) {
     const p = pads[n], t = thumbs[n], el = p.bar, tav = n === boardHand(); show(el, !!t && !(n === slideHand() && flying() && !t.mouse)); if (!t) continue;
-    const down = t.kind === 'fionda' || t.kind === 'redine', croce = t.kind === 'croce', arms = t.kind === 'fionda' || croce;   // arms = stick delle spalle
-    if (t.look !== t.kind) { t.look = t.kind; el.classList.toggle('giu', down || arms); el.classList.toggle('croce', croce); el.classList.toggle('tav', tav || t.kind === 'redine'); el.style.width = (down ? t.full : PX_SIDE * 2) + 44 + 'px'; }
+    const down = t.kind === 'fionda' || t.kind === 'redine', tondo = t.kind === 'cerchio', arms = t.kind === 'fionda' || tondo;   // arms = stick delle spalle
+    if (t.look !== t.kind) { t.look = t.kind; el.classList.toggle('giu', down || arms); el.classList.toggle('cerchio', tondo); el.classList.toggle('tav', tav || t.kind === 'redine'); el.style.width = (down ? t.full : PX_SIDE * 2) + 44 + 'px'; }
     if (t.kind === 'redine') {
       const y = clamp(t.dy, 0, t.full); el.style.transform = `translate(${t.x0 - 22}px,${t.y0 - 22}px) rotate(1.5708rad)`; p.knob.style.transform = `translateX(${y}px)`; p.fill.style.width = y + 'px'; p.fill.style.marginLeft = 0;
-    } else if (croce) {                                    // la croce sta ferma sotto, qui si muove il pomello; il pieno dice quanto sono avvolte davvero le spalle
-      const load = Math.abs(st.load) * t.room[t.dx < 0 ? 0 : 1]; el.style.width = '44px'; el.style.transform = `translate(${t.x0 - 22}px,${t.y0 - 22}px)`; p.knob.style.transform = `translate(${t.dx}px,${t.dy}px)`; p.fill.style.width = load + 'px'; p.fill.style.marginLeft = st.load > 0 ? -load + 'px' : 0;
+    } else if (tondo) {                                    // il cerchio sta fermo sotto, qui si muove il pomello
+      el.style.width = '44px'; el.style.transform = `translate(${t.x0 - 22}px,${t.y0 - 22}px)`; p.knob.style.transform = `translate(${t.dx}px,${t.dy}px)`;
     } else if (arms) {                                     // un binario solo, girato verso il dito. Finché non si tira non c'è: le strade sono tre
       const r = Math.hypot(t.dx, t.dy), full = t.full, a = r > 5 ? Math.atan2(t.dy, t.dx) : Math.PI / 2; el.style.width = (r > 5 ? full : 0) + 44 + 'px'; el.style.transform = `translate(${t.x0 - 22}px,${t.y0 - 22}px) rotate(${a.toFixed(3)}rad)`;
       p.knob.style.transform = `translateX(${r}px)`; p.fill.style.width = r > 5 ? Math.min(1, Math.abs(st.load)) * full + 'px' : 0; p.fill.style.marginLeft = 0;
@@ -4560,31 +4638,40 @@ function drawThumbs(ground) {
 // Che trick uscirebbe lasciando adesso: words = le tre strade con la parola giusta (la dà il verso del giro: quello dell'ultima curva, o quello scelto col pollice se lo schema è free), way = quella scelta, name = come lo chiamerà la scheda, senza gradi
 const chosen = () => (input.spin !== undefined ? Math.sign(input.spin) : st.side);   // da che parte si girerebbe (+ = sinistra)
 function ahead() {
-  const near = st.z >= T.z1, side = chosen(), dir = near && Math.abs(SIM.charge(st, side)) < CFG.DEAD ? 0 : side, axis = (input.flip !== undefined && !side ? input.flip : input.axis) || 0, way = Math.abs(axis) < CFG.AXIS_DEAD ? 1 : axis > 0 ? 0 : 2;
+  const near = st.z >= T.z1, side = chosen(), dir = near && Math.abs(SIM.charge(st, side)) < CFG.DEAD ? 0 : side, axis = (input.flip !== undefined && !side ? input.flip : input.axis) || 0, way = Math.abs(axis) < CFG.AXIS_DEAD ? 1 : axis > 0 ? 0 : 2, many = way === 1 ? '' : ['', '', 'Double ', 'Triple '][dir ? SIM.corks(SIM.charge(st, side), axis) : SIM.flips(axis)];
   const words = side ? ['Cork', 'Giro piatto', side > 0 !== !!st.switch ? 'Misty' : 'Rodeo'] : ['Frontflip', 'Dritto', 'Backflip'];
-  return { words, way, name: dir ? (st.switch ? (dir > 0 ? 'Switch Backside' : 'Cab') : dir > 0 ? 'Frontside' : 'Backside') + (way === 1 ? '' : ' ' + words[way]) : ['Frontflip', 'Dritto', 'Backflip'][way] };
+  return { words, way, name: dir ? (st.switch ? (dir > 0 ? 'Switch Backside' : 'Cab') : dir > 0 ? 'Frontside' : 'Backside') + (way === 1 ? '' : ' ' + many + words[way]) : side || way === 1 ? 'Dritto' : many + words[way] };
 }
-// La croce sotto il pollice del trick: di lato il giro, in su e in giù cork e misty, o i flip se di lato non si va. Rossa se l'ultima curva è dalla parte opposta: la lamina non regge
-function drawCross(a, side, t) {
-  const el = $('croce'), low = innerHeight <= 700, on = chosen(), key = [a.words, side, !!t && t.room + ',' + t.full, innerWidth, innerHeight].join(); let x, y;
+// Il cerchio sotto il pollice delle spalle: a riposo dice che cosa c'è da ogni parte; tirando si accende lo spicchio scelto, una linea sottile arriva al pomello e quella piena dice quanto sono avvolte davvero le spalle.
+// Rosso se l'ultima curva è dalla parte opposta al giro: la lamina non regge
+const polo = (a, R) => `${(R * Math.cos(a * DEG)).toFixed(1)} ${(R * Math.sin(a * DEG)).toFixed(1)}`;
+function drawCircle(a, side, t) {
+  const el = $('cerchio'), on = chosen(), narrow = innerWidth < 360; let x, y;
   if (t) { x = t.x0; y = t.y0; } else { const q = pads[side].rest.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; }
-  el.style.transform = `translate(${x}px,${y}px)`;
+  const R = t ? t.full : narrow ? 62 : PX_PULL, key = [!!st.switch, !!t, R, innerWidth].join(); el.style.transform = `translate(${x}px,${y}px)`; el.at = [x, y, R];
   if (key !== fanKey) {
-    fanKey = key; const U = t ? PX_CROSS : low ? 50 : 58, [L, R] = t ? t.room : [U, U], D = t ? t.full : U, c = (X, Y, i, j) => `M${X - 5 * i + 5 * j} ${Y - 5 * j + 5 * i}L${X} ${Y}L${X - 5 * i - 5 * j} ${Y - 5 * j - 5 * i}`;
-    el.querySelector('.pista').setAttribute('d', `M-22-22V${-U}a22 22 0 0 1 44 0V-22H${R}a22 22 0 0 1 0 44H22V${D}a22 22 0 0 1-44 0V22H${-L}a22 22 0 0 1 0-44Z`);
-    el.querySelector('.frecce').setAttribute('d', c(-L - 13, 0, -1, 0) + c(R + 13, 0, 1, 0) + c(0, -U - 13, 0, -1) + c(0, D + 13, 0, 1));
-    [...el.querySelectorAll('b')].forEach((w, i) => { w.textContent = ['Giro', 'Giro', a.words[0], a.words[2]][i]; w.style.transform = `translate(${[-L + 14, R - 14, 0, 0][i]}px,${[0, 0, -U + 9, D - 9][i]}px) translate(-50%,-50%)`; });
+    fanKey = key; el.classList.toggle('giu', !!t); el.querySelector('.disco').setAttribute('r', R); const four = (e) => [e, -e, 180 - e, 180 + e];
+    el.querySelector('.raggi').setAttribute('d', SLICES.flatMap(four).map((g) => `M${polo(g, t ? .42 * R : R - 9)}L${polo(g, R)}`).join(''));
+    el.querySelector('g').innerHTML = [22, 44.5, 67.5].flatMap((e, i) => four(e).map((g) => { const [X, Y] = polo(g, R - 11).split(' '); return `<text x="${X}" y="${Y}">${i + 1}</text>`; })).join('');
+    const sw = !!st.switch, w = [sw ? 'Cab' : 'Backside', sw ? 'Switch BS' : 'Frontside', 'Cork', sw ? 'Misty / Rodeo' : 'Rodeo / Misty'], side = R - (narrow ? 18 : 21), at = [[-side, 0], [side, 0], [0, -R + 13], [0, R - 13]];
+    [...el.querySelectorAll('b')].forEach((b, i) => { b.textContent = w[i]; b.style.transform = `translate(${at[i][0]}px,${at[i][1]}px) translate(-50%,-50%)`; });
   }
-  const contro = !!t && !!on && st.side === -on; for (const e of [el, pads[side].bar, $('meter')]) e.classList.toggle('contro', contro);
-  el.classList.toggle('scelta', !!on || a.way !== 1); [...el.querySelectorAll('b')].forEach((w, i) => w.classList.toggle('on', !!t && [on > 0, on < 0, a.way === 0, a.way === 2][i]));
+  const contro = !!t && !!on && st.side === -on, k = t && t.slice, far = t ? Math.hypot(t.dx, t.dy) : 0, pulled = k !== undefined && far > 0; for (const e of [el, pads[side].bar, $('meter')]) e.classList.toggle('contro', contro);
+  el.classList.toggle('scelta', pulled); let fetta = '', tiro = '', molla = '';
+  if (pulled) {
+    const sx = t.dx < 0 ? -1 : 1, sy = t.dy < 0 ? -1 : 1, lo = k ? SLICES[k - 1] : -SLICES[0], hi = k > 3 ? 180 - SLICES[3] : SLICES[k], P = (e, r) => { const [X, Y] = polo(e, r).split(' '); return `${X * sx} ${Y * sy}`; };
+    fetta = `M0 0L${P(lo, R)}A${R} ${R} 0 0 ${sx * sy > 0 ? 1 : 0} ${P(hi, R)}Z`; tiro = `M0 0L${t.dx} ${t.dy}`; const m = Math.min(1, k > 3 ? Math.abs(input.flip) : Math.abs(st.load)) * R / far; if (m > .02) molla = `M0 0L${(t.dx * m).toFixed(1)} ${(t.dy * m).toFixed(1)}`;
+    const now = k > 0 && k < 4 ? (k - 1) * 4 + (sx > 0 ? (sy > 0 ? 0 : 1) : sy > 0 ? 2 : 3) : -1; [...el.querySelectorAll('text')].forEach((e, i) => e.classList.toggle('on', i === now));
+  }
+  el.querySelector('.fetta').setAttribute('d', fetta); el.querySelector('.tiro').setAttribute('d', tiro); el.querySelector('.molla').setAttribute('d', molla);
 }
 // Le tre strade: a ventaglio dal pollice delle spalle (o dal suo posto, a riposo), oppure sulla levetta. Accanto al pomello che stacca c'è il nome del trick, e finché non si è tirato che cosa fare
 let nowT = 0;
 function drawWays(ground, dt) {
   const s = schema(), a = ahead(), fan = $('fan'), nome = $('nome'), b = boardHand(), o = b === 'D' ? 'S' : 'D', side = s.ways !== 'leva' && !((thumbs.S || thumbs.D || 0).mouse) ? o : null, t = side && thumbs[side], open = ground && side && !kbUsed && !st.pending;
   if (s.lever) { const k = a.words.join(); if (stick.dataset.k !== k) { stick.dataset.k = k; stick.querySelector('.up span').textContent = a.words[0]; stick.querySelector('.dn span').textContent = a.words[2]; stick.querySelector('.mid').innerHTML = a.words[1].replace(' ', '<br>'); } }
-  show(fan, !!open && s.ways === 'giu'); show($('croce'), !!open && s.ways === 'croce');
-  if (open && s.ways === 'croce') drawCross(a, side, t);
+  show(fan, !!open && s.ways === 'giu'); show($('cerchio'), !!open && s.ways === 'cerchio');
+  if (open && s.ways === 'cerchio') drawCircle(a, side, t);
   else if (open) {
     let x, y; if (t) { x = t.x0; y = t.y0; } else { const q = pads[side].rest.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; }
     const low = innerHeight <= 700, pulled = !!t && input.pull > 0, key = [a.words, !!t, Math.round(x), Math.round(y), innerWidth, innerHeight].join();
@@ -4599,8 +4686,8 @@ function drawWays(ground, dt) {
     fan.classList.toggle('scelta', pulled); [...fan.children].forEach((w, i) => w.classList.toggle('on', pulled && i === a.way));
   }
   // il nome sta sopra il pollice che stacca, dove la mano non lo copre
-  const hold = input.barHeld && ground && !kbUsed ? s.twin ? (thumbs.S && (!thumbs.D || thumbs.S.dy > thumbs.D.dy) ? thumbs.S : thumbs.D) : thumbs[pair() && thumbs[o] ? o : b] : null, ask = hold && hold === t ? !(input.pull > 0) && a.way === 1 && (st.z < T.z1 || hold.kind !== 'croce') : !st.side && a.way === 1 && st.z < T.z1; show(nome, !!hold);
-  if (hold) { const w = ask ? s.hint : a.name; if (nome.textContent !== w) { nome.textContent = w; nome.classList.toggle('dice', !ask); nome.w = nome.offsetWidth; nome.h = nome.offsetHeight; } nome.style.transform = `translate(${clamp(hold.kind === 'croce' && innerHeight <= 700 ? (hold.x0 < innerWidth / 2 ? 6 : innerWidth) : hold.x0 - nome.w / 2, 6, innerWidth - nome.w - 6)}px,${ask && innerHeight <= 700 ? Math.min(innerHeight - nome.h - 3, hold.y0 + ({ croce: 90, fionda: 88, redine: 98 }[hold.kind] || 30)) : hold.y0 - (hold.kind === 'croce' ? PX_CROSS + 28 : 30) - nome.h}px)`; }   // sugli schermi bassi il suggerimento sta sotto: sopra passa il rider
+  const hold = input.barHeld && ground && !kbUsed ? s.twin ? (thumbs.S && (!thumbs.D || thumbs.S.dy > thumbs.D.dy) ? thumbs.S : thumbs.D) : thumbs[pair() && (thumbs[o] || s.free) ? o : b] : null, ask = hold && hold === t ? !(input.pull > 0) && a.way === 1 && (st.z < T.z1 || hold.kind !== 'cerchio') : !st.side && a.way === 1 && st.z < T.z1; show(nome, !!hold);
+  if (hold) { const w = ask ? s.hint : a.name; if (nome.textContent !== w) { nome.textContent = w; nome.classList.toggle('dice', !ask); nome.w = nome.offsetWidth; nome.h = nome.offsetHeight; } nome.style.transform = `translate(${clamp((hold.kind === 'cerchio' || ask) && innerHeight <= 700 ? (hold.x0 < innerWidth / 2 ? 6 : innerWidth) : hold.x0 - nome.w / 2, 6, innerWidth - nome.w - 6)}px,${ask && innerHeight <= 700 ? Math.min(innerHeight - nome.h - 3, hold.y0 + ({ cerchio: 80, fionda: 88, redine: 98 }[hold.kind] || 24)) : hold.y0 - (hold.kind === 'cerchio' ? hold.full + 10 : 30) - nome.h}px)`; }   // sugli schermi bassi il suggerimento sta sotto: sopra passa il rider
   // la linea blu arriva: un lampo sul pomello da lasciare
   const v = st.s * Math.cos(st.psi) || 1; nowT = ground && input.barHeld && st.z > T.z1 && (T.zLip - st.z) / Math.max(1, v) < .07 ? .16 : Math.max(0, nowT - dt);
   for (const n in pads) pads[n].knob.classList.toggle('ora', nowT > 0 && !calm() && !!thumbs[n] && (s.twin || !pair() || n === o || !thumbs[o]));
@@ -4612,7 +4699,7 @@ function placeGrabs(air) {
   el.style.left = clamp(t.x - w / 2, 8, innerWidth - w - 8) + 'px'; el.style.top = clamp(t.y - h / 2, innerHeight * .5, innerHeight - h - 10) + 'px'; el.style.right = el.style.bottom = 'auto';
 }
 const _top = V(), helmet = () => { const h = _top.copy(rider.rig.head).applyMatrix4(rider.root.matrixWorld); h.y += .24; return (1 - h.project(camera).y) / 2 * screenH; };   // cima del casco sullo schermo, in pixel
-let veil = 0; const small = matchMedia('(max-width:399px),(max-height:700px)');
+let veil = 0;
 let shownAir = null, toastT = 0, buzzed = null, wasOver = false, shownTen = 0;
 function hud(dt) {
   const lineMsg = lineHud(), over = landed();
@@ -4631,7 +4718,7 @@ function hud(dt) {
   const ground = st.phase === 'ground', air = st.phase === 'air';
   if (ground) {
     put(barDeg, input.brake ? 'Freno' : on1 ? `${on1 > 0 ? '← ' : ''}${on1 > 0 !== !!st.switch ? 'Talloni' : 'Punte'}${on1 < 0 ? ' →' : ''}` : '');   // la lamina su cui si sta: a sinistra i talloni, in switch il contrario
-    put(axisLbl, free ? (!tugging || !dir || st.side === dir || Math.abs(input.spin) < .3 ? '' : `${st.side ? 'Non regge: curva' : 'Curva'} a ${dir > 0 ? 'sinistra' : 'destra'}${st.side ? '' : ' per caricare'}`) : schema().lever && !input.barHeld ? (axName ? 'Fuori asse' : '') : !input.barHeld ? '' : axName || (tugging && !dir && input.pull > .35 ? 'Dritto: curva per girare' : ''));
+    put(axisLbl, free ? (!tugging || !dir || st.side !== -dir || Math.abs(input.spin) < .3 ? (kbUsed && tugging && (input.pull > 0 || input.flip) ? ahead().name : '') : `Non regge: curva a ${dir > 0 ? 'sinistra' : 'destra'}`) : schema().lever && !input.barHeld ? (axName ? 'Fuori asse' : '') : !input.barHeld ? '' : axName || (tugging && !dir && input.pull > .35 ? 'Dritto: curva per girare' : ''));
   } else if (input.barHeld && air && !st.launchedHeld && Math.abs(input.barOff) > CFG.DEAD) {
     put(barDeg, st.spin && st.spin.mode === 'spin' ? (Math.sign(input.barOff) === -st.spin.dir ? 'Controrotazione' : 'Spinta') : 'Shifty');
     put(axisLbl, '');
@@ -4639,18 +4726,23 @@ function hud(dt) {
   if (ground) {                                          // a inizio pista, sugli schermi bassi, la testa arriva sotto la scritta della lamina: finché ci sta la scritta si fa piccola e va dal lato libero
     const y = helmet(), R = $('read').classList, low = screenH <= 700 ? 194 : 206;
     if (!R.contains('lato') ? y < low : y > low + 18) { R.toggle('lato'); R.toggle('dx', _top.x < 0); }
-  } else $('read').classList.remove('lato');
+    else if (Math.abs(_top.x) > .22) R.toggle('dx', _top.x < 0);   // curvando si sposta: la scritta cambia lato con lui
+    const M = $('msg').classList; M.toggle('lato', y < (M.contains('lato') ? 122 : 108)); M.toggle('dx', R.contains('dx'));
+  } else { $('read').classList.remove('lato'); $('msg').classList.remove('lato'); }
   drawThumbs(ground); drawWays(ground, dt);
   barDeg.style.fontSize = air ? '30px' : '';
-  show($('meter'), ground && input.barHeld); $('meterFill').style.transform = `scaleX(${-(st.load || 0)})`;
+  show($('meter'), ground && input.barHeld); $('meterFill').style.transform = `scaleX(${(input.spin !== undefined ? 1 : -1) * (st.load || 0)})`;   // col cerchio si riempie dalla parte dove si aprono le spalle, come sotto il pollice
   if (air !== shownAir) {
     shownAir = air; rebase(); placeGrabs(air);
     if (air) { stickPointer = null; input.brake = false; $('brakeBtn').classList.remove('on'); }
     else { grabHeld = null; applyGrab(); for (const id of Object.keys(GRAB)) $(id).classList.remove('on'); }
   }
-  show($('groundPad'), ground); $('groundPad').classList.toggle('via', pair() && !schema().lever && !input.brake && (tugging || st.z > T.z1 - 15)); for (const n in pads) show(pads[n].rest, ground && pads[n].used && !thumbs[n] && !kbUsed && !st.pending && !(thumbs.S || thumbs.D || 0).mouse);   // dopo l'atterraggio il freno non serve: campo libero
-  // sui telefoni piccoli il rider in curva passa dove sta il freno: mentre si guida il pulsante sparisce, e torna dopo mezzo secondo di tavola dritta
-  veil = ground && small.matches && on1 && !input.brake ? .5 : Math.max(0, veil - dt); $('brakeBtn').classList.toggle('via', veil > 0 && !input.brake);
+  show($('groundPad'), ground); for (const n in pads) show(pads[n].rest, ground && pads[n].used && !thumbs[n] && !kbUsed && !st.pending && !(thumbs.S || thumbs.D || 0).mouse);   // dopo l'atterraggio il freno non serve: campo libero
+  // sui telefoni piccoli il rider in curva passa dove sta il cerchio: finché ci passa il cerchio si fa trasparente, così si vede lui. Il freno invece resta sempre: al suo posto un dito non deve mai trovare altro
+  if (!$('cerchio').hidden) {
+    const c = $('cerchio'), [cx, cy, R] = c.at, top = helmet(), hx = (_top.x + 1) / 2 * innerWidth, by = (1 - _top.setFromMatrixPosition(rider.root.matrixWorld).project(camera).y) / 2 * screenH, bx = (_top.x + 1) / 2 * innerWidth, w = .3 * (by - top);
+    veil = by > cy - R && top < cy + R && Math.min(hx, bx) - w < cx + R && Math.max(hx, bx) + w > cx - R ? .2 : Math.max(0, veil - dt); c.classList.toggle('velo', veil > 0);
+  }
   const msg = $('msg');
   if (ground) {
     const dl = T.zLip - st.z; msg.classList.remove('big');

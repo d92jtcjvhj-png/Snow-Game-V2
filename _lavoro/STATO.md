@@ -32,3 +32,9 @@ Vedi CURVA3.md, "STICK SINISTRO DEFINITIVO". L'utente si fida: finire tutto, com
 - Verifiche in corso su out/v-finale/gioco8.html e affini: abc48 (attacchi), a6104 (comandi, consigli, guida), ab2d (fluidità, corpo allo stacco), ad894 (655 trick su corpo e attacchi).
 - Poi: difetti agli autori (attacchi a524, corpo a4863, comandi ad894), nuova verifica, link principale 0d0cf527 (versione 1798148123-e168), pulizia.
 - Per rivedere i quattro modi di giocare: ramo lavoro/f5-curva-quattro-modi (0312b08).
+
+## 25/12, 21:12 UTC (22:12 Roma): ripresa dopo il terzo stop
+- Verdetti: attacchi PROMOSSI con correzioni, corpo PROMOSSO con rifiniture. In correzione: a524 (ramo f5-attacchi, punti 3-5), a4863 (ramo f5-corpo, sei punti + camera).
+- In verifica: ad894 (655 trick, 24 fogli pronti da guardare), a6104 (comandi, consigli, guida), ab2d (fluidità, picco allo stacco).
+- Poi: difetti dei comandi ad ad894, unione, ultima verifica, link di prova, link principale, pulizia.
+- Riprese automatiche: 26/12 02:20 e 07:30 UTC (create da questa sessione; cancellarle alla fine).

@@ -27,3 +27,8 @@ Vedi CURVA3.md, "STICK SINISTRO DEFINITIVO". L'utente si fida: finire tutto, com
 - In corso: ad894 (consigli, guida, via gli altri schemi), a4863 (stacco, carica, spalle), a524 (attacchi e tavola, ramo lavoro/f5-attacchi).
 - Dopo: unione, verifica incrociata (a6104, abc48, un agente nuovo per gli attacchi), 655 trick, link principale, pulizia.
 - Prossima ripresa automatica: 21:10 UTC.
+
+## 25/12, 16:50 UTC: tutto unito (lavoro/f5-unito e2ea652), link di prova aggiornato
+- Verifiche in corso su out/v-finale/gioco8.html e affini: abc48 (attacchi), a6104 (comandi, consigli, guida), ab2d (fluidità, corpo allo stacco), ad894 (655 trick su corpo e attacchi).
+- Poi: difetti agli autori (attacchi a524, corpo a4863, comandi ad894), nuova verifica, link principale 0d0cf527 (versione 1798148123-e168), pulizia.
+- Per rivedere i quattro modi di giocare: ramo lavoro/f5-curva-quattro-modi (0312b08).

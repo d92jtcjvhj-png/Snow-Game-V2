@@ -1500,14 +1500,14 @@ class Rig {
     }
   }
   // sulla neve gli scarponi reggono: se la posa piega troppo caviglia o ginocchio è il bacino a spostarsi, in alto e quanto basta, e la gamba torna credibile
-  brace(p) {
+  brace(p, lim = BOOT) {
     for (let k = 0; k < 10; k++) {
       this.torso(p); let far = 0; const m = _gm.set(0, 0, 0);
       for (const i of [0, 1]) {
         this.leg(p, i); const A = ANKLE[i], K = this.knee[i], u = _gb.copy(K).sub(A), l = u.length(), h = Math.hypot(u.x, u.z), a = Math.atan2(h, u.y), H = _gc.copy(this.hipJ[i]);
-        if (a > BOOT.flex) { const c = Math.sin(BOOT.flex) * l / h; _gd.set(A.x + u.x * c, A.y + Math.cos(BOOT.flex) * l, A.z + u.z * c); const over = _gd.distanceTo(K); H.sub(_gd); H.y += over * .9; H.setLength(LEN.thigh).add(_gd); }
-        else if (u.x > BOOT.back * l) { _gd.set(A.x + BOOT.back * l, 0, K.z); _gd.y = A.y + Math.sqrt(l * l * (1 - BOOT.back ** 2) - u.z * u.z); H.sub(_gd).setLength(LEN.thigh).add(_gd); }   // all'indietro lo schienale ferma lo stinco quasi dritto
-        const least = Math.sqrt(LEN.thigh ** 2 + LEN.shin ** 2 - 2 * LEN.thigh * LEN.shin * Math.cos(BOOT.knee)); H.sub(this.top[i]); if (H.length() < least) H.setLength(least); H.add(this.top[i]).sub(this.hipJ[i]); far = Math.max(far, H.length()); m.add(H);
+        if (a > lim.flex) { const c = Math.sin(lim.flex) * l / h; _gd.set(A.x + u.x * c, A.y + Math.cos(lim.flex) * l, A.z + u.z * c); const over = _gd.distanceTo(K); H.sub(_gd); H.y += over * .9; H.setLength(LEN.thigh).add(_gd); }
+        else if (u.x > lim.back * l) { _gd.set(A.x + lim.back * l, 0, K.z); _gd.y = A.y + Math.sqrt(l * l * (1 - lim.back ** 2) - u.z * u.z); H.sub(_gd).setLength(LEN.thigh).add(_gd); }   // all'indietro lo schienale ferma lo stinco quasi dritto
+        const least = Math.sqrt(LEN.thigh ** 2 + LEN.shin ** 2 - 2 * LEN.thigh * LEN.shin * Math.cos(lim.knee)); H.sub(this.top[i]); if (H.length() < least) H.setLength(least); H.add(this.top[i]).sub(this.hipJ[i]); far = Math.max(far, H.length()); m.add(H);
       }
       if (far < .0015) break; p.hx += m.x * .7; p.hy = Math.min(1.13, p.hy + m.y * .7); p.hz += m.z * .7;
     }
@@ -1560,7 +1560,7 @@ const POSES = {
   ride: pose({ hx: .17, hy: .90, hz: -.02, pYaw: .22, fwd: .50, side: .02, tw: .22, hand: [[.16, .46, -.20], [.02, .42, -.28]] }),
   charge: pose({ hx: .27, hy: .80, fwd: .80, hand: [[.26, .36, -.24], [.26, .36, -.24]], pole: [[-.2, .8, -.2], [-.2, .8, -.2]] }),
   // sulle lamine. Punte: tutto il corpo pende con la tavola, caviglie ginocchia e anche avanti sopra la lamina, busto quasi dritto, braccia larghe e basse. Talloni: seduto, busto chiuso in avanti, braccia davanti a fare da contrappeso
-  toes: pose({ hx: .03, hy: .95, hz: .03, pYaw: .10, fwd: .16, side: .02, tw: .16, knee: [.30, .30], hand: [[.22, .50, -.16], [-.10, .52, -.10]], pole: [[-.5, .5, -.6], [-.7, .4, -.5]] }),
+  toes: pose({ hx: .04, hy: 1.01, hz: .03, pYaw: .10, fwd: .16, side: .02, tw: .16, knee: [.30, .30], hand: [[.22, .50, -.16], [-.10, .52, -.10]], pole: [[-.5, .5, -.6], [-.7, .4, -.5]] }),
   heels: pose({ hx: .37, hy: .77, hz: .01, pYaw: .20, fwd: .52, side: .03, tw: .20, knee: [.56, .56], hand: [[.46, .34, .10], [.42, .30, .02]], pole: [[-.2, .8, -.4], [-.2, .8, -.4]] }),
   brake: pose({ hx: .38, hy: .77, fwd: .66, hand: [[.30, .42, .02], [.26, .44, -.06]], knee: [.5, .5] }),
   pop: pose({ hx: .03, hy: 1.10, fwd: .12, hand: [[.12, .42, .30], [.12, .42, .30]], pole: [[-.5, .4, -.6], [-.5, .4, -.6]], knee: [.3, .3] }),
@@ -1568,12 +1568,13 @@ const POSES = {
   open: pose({ hx: .10, hy: .92, pYaw: .10, fwd: .30, side: -.04, tw: .12, hand: [[.10, .46, .10], [-.08, .43, -.20]], pole: [[-.5, .4, -.8], [-.8, .3, -.5]], knee: [.52, .46] }),   // gomiti morbidi: davanti la mano è alta, dietro bassa
   wing: pose({ hx: .06, hy: .97, fwd: .08, hand: [[.06, .44, .24], [-.04, .47, .06]], pole: [[-.4, .5, -.7], [-.7, .4, -.6]], knee: [.40, .46] }),   // flip aperto: petto in fuori e braccia alte
   reach: pose({ hx: .10, hy: .94, fwd: .42, hand: [[.18, .46, .06], [.10, .46, -.10]], pole: [[-.4, .5, -.7], [-.5, .5, -.6]] }),
-  land: pose({ hx: .32, hy: .79, fwd: .92, hand: [[.26, .46, .02], [.26, .46, .02]], pole: [[-.2, .8, -.2], [-.2, .8, -.2]], knee: [.55, .55] }),
+  touch: pose({ hx: .32, hy: .79, fwd: .92, hand: [[.26, .46, .02], [.26, .46, .02]], pole: [[-.2, .8, -.2], [-.2, .8, -.2]], knee: [.55, .55] }),   // il saltino della partenza atterra piano
+  land: pose({ hx: .40, hy: .48, fwd: 1.10, hand: [[.26, .46, .02], [.26, .46, .02]], pole: [[-.2, .8, -.2], [-.2, .8, -.2]], knee: [.55, .55] }),
   rise: pose({ hx: .10, hy: .93, hz: -.02, pYaw: .24, fwd: .34, side: -.03, tw: .22, hand: [[.12, .42, -.06], [-.04, .40, -.26]], pole: [[-.4, .5, -.7], [-.7, .4, -.5]], knee: [.45, .42] }),
-  messy: pose({ hx: .34, hy: .78, fwd: .62, side: -.42, tw: -.3, hand: [[.02, .40, .38], [.16, .44, -.32]], knee: [.6, .35] }),
+  messy: pose({ hx: .36, hy: .60, fwd: .72, side: -.42, tw: -.3, hand: [[.02, .40, .38], [.16, .44, -.32]], knee: [.6, .35] }),
   stoked: pose({ hx: .10, hy: .92, pYaw: .2, fwd: .24, tw: .2, hand: [[.12, .20, .50], [.04, .36, -.30]], pole: [[-.3, .9, .2], [-.4, .5, -.6]] }),
-  ball: pose({ hx: .24, hy: .60, fwd: 1.02, hand: [[.36, .30, .10], [.30, .34, -.12]], pole: [[0, 1, 0], [0, 1, 0]], knee: [.7, .3] }),
-  sit: pose({ hx: .62, hy: .33, fwd: .10, hand: [[-.38, .22, -.34], [-.38, .22, -.26]], pole: [[-.9, .4, .1], [-.9, .4, .1]], knee: [.55, .40] }),
+  ball: pose({ hx: .28, hy: .60, fwd: 1.02, hand: [[.36, .30, .10], [.30, .34, -.12]], pole: [[0, 1, 0], [0, 1, 0]], knee: [.7, .3] }),
+  sit: pose({ hx: .53, hy: .32, fwd: .10, hand: [[-.38, .22, -.34], [-.38, .22, -.26]], pole: [[-.9, .4, .1], [-.9, .4, .1]], knee: [.55, .40] }),
   // partenza: in piedi, di corsa con la tavola sotto braccio, la butta, ci sale, stringe gli attacchi, ai cavalletti (attesa, indietro, anche avanti, spinta), saltino (stacco, raccolto) e primi metri
   stand: pose({ hx: .03, hy: 1.045, fwd: .05, tw: 0, knee: [.12, .16], hand: [[.10, .30, -.40], [.10, .17, -.55]], pole: [[-.6, .6, -.4], [-.8, .35, -.3]] }),
   jog: pose({ hx: .03, hy: .985, fwd: .27, knee: [.10, .10], hand: [[.16, .18, -.26], [.10, .20, -.55]], pole: [[-.9, .35, -.4], [-.7, .6, -.3]] }),
@@ -1581,10 +1582,10 @@ const POSES = {
   mount: pose({ hx: .06, hy: .96, fwd: .34, knee: [.25, .25], hand: [[.18, .42, -.14], [.18, .42, -.14]], pole: [[-.4, .7, -.5], [-.4, .7, -.5]] }),
   strapF: pose({ hx: .36, hy: .50, hz: .05, pYaw: .10, fwd: 1.28, side: .34, tw: .10, knee: [.75, .55], hand: [[.40, .10, -.30], [.40, .10, -.30]], pole: [[-.1, .9, .1], [-.1, .9, .1]] }),
   strapR: pose({ hx: .36, hy: .50, hz: -.05, pYaw: -.06, fwd: 1.28, side: -.34, tw: -.10, knee: [.55, .75], hand: [[.40, .10, -.30], [.40, .10, -.30]], pole: [[-.1, .9, .1], [-.1, .9, .1]] }),
-  gate: pose({ hx: .10, hy: .80, hz: -.10, pYaw: .85, fwd: .56, side: .06, tw: .50, knee: [.62, .30], hand: [[.20, .40, -.30], [.20, .40, -.30]], pole: [[-.7, .7, .1], [-.7, .7, .1]] }),
-  pull: pose({ hx: .14, hy: .58, hz: -.27, pYaw: .85, fwd: 1.02, side: .06, tw: .50, knee: [.70, .35], hand: [[.40, .40, -.20], [.40, .40, -.20]], pole: [[-.7, .7, 0], [-.7, .7, 0]] }),
-  shove: pose({ hx: .10, hy: .74, hz: .02, pYaw: .74, fwd: .56, side: .14, tw: .46, knee: [.60, .35], hand: [[-.22, .36, -.36], [-.22, .36, -.36]], pole: [[-.9, .4, .2], [-.9, .4, .2]] }),
-  surge: pose({ hx: .08, hy: .72, hz: .13, pYaw: .80, fwd: .62, side: -.16, tw: .48, knee: [.66, .35], hand: [[.10, .38, -.30], [.10, .38, -.30]], pole: [[-.8, .6, .1], [-.8, .6, .1]] }),
+  gate: pose({ hx: .28, hy: .86, hz: -.09, pYaw: .85, fwd: .74, side: .06, tw: .50, knee: [.62, .30], hand: [[.20, .40, -.30], [.20, .40, -.30]], pole: [[-.7, .7, .1], [-.7, .7, .1]] }),
+  pull: pose({ hx: .36, hy: .83, hz: -.20, pYaw: .85, fwd: 1.42, side: .06, tw: .50, knee: [.70, .35], hand: [[.40, .40, -.20], [.40, .40, -.20]], pole: [[-.7, .7, 0], [-.7, .7, 0]] }),
+  shove: pose({ hx: .30, hy: .82, hz: .03, pYaw: .74, fwd: .72, side: .14, tw: .46, knee: [.60, .35], hand: [[-.22, .36, -.36], [-.22, .36, -.36]], pole: [[-.9, .4, .2], [-.9, .4, .2]] }),
+  surge: pose({ hx: .28, hy: .80, hz: .13, pYaw: .80, fwd: .80, side: -.16, tw: .48, knee: [.66, .35], hand: [[.10, .38, -.30], [.10, .38, -.30]], pole: [[-.8, .6, .1], [-.8, .6, .1]] }),
   spring: pose({ hx: .05, hy: 1.03, hz: .12, pYaw: .62, fwd: .26, side: .18, tw: .44, knee: [.45, .34], hand: [[-.30, .36, -.32], [-.30, .36, -.32]], pole: [[-.9, .4, .2], [-.9, .4, .2]] }),
   hop: pose({ hx: .18, hy: .55, hz: .02, pYaw: .45, fwd: .64, side: .04, tw: .36, knee: [.56, .50], hand: [[.40, .40, .02], [.34, .44, .06]], pole: [[-.3, .7, -.5], [-.3, .7, -.5]] }),
   drop: pose({ hx: .27, hy: .82, hz: .04, pYaw: .40, fwd: .70, side: .10, tw: .34, knee: [.50, .50], hand: [[.30, .44, -.06], [.12, .48, -.10]], pole: [[-.3, .7, -.4], [-.4, .7, -.4]] }),
@@ -3263,15 +3264,15 @@ const DIM = FLAT.ride.length, HX = 0, HY = 1, HZ = 2, PYAW = 3, FWD = 4, LEAN = 
 
 const anim = {
   x: Float64Array.from(FLAT.ride), v: new Float64Array(DIM), goal: new Float64Array(DIM), meta: Float64Array.from(FLAT.ride), w: 11, hold: [0, 1].map(() => ({ to: null, w: 0, s: 1, age: 0, p: V(), q: new THREE.Quaternion(), p0: V(), q0: new THREE.Quaternion(), c: 0 })), tweak: V(), tweakV: V(), pitch: 0, pull: [0, 0, 0, 0, 0], pullW: 0, level: V(),
-  phase: 'ground', t: 0, brake: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
-  lean: 0, leanV: 0, wound: 0, windV: 0, sit: 0, lost: 0, skid: 0, chat: 0, beat: 0, jolt: 0, flow: [0, 0, 0], flowV: [0, 0, 0], swap: 0, swapV: 0, busy: 0, arc: 0, sink: 0, open: 0, press: 1, pressV: 0, fan: .55, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, grip: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
+  phase: 'ground', t: 0, brake: 0, brakeV: 0, sw: 0, slope: 0, upL: V(0, 1, 0), q: new THREE.Quaternion(), qErr: new THREE.Quaternion(), errT: 9, errD: .3, off: V(), offErr: V(),
+  lean: 0, leanV: 0, roll: 0, hang: 0, hangV: 0, snap: 0, edgeV: 0, free: 0, coil: 0, coilV: 0, tall: 0, tallV: 0, ask: 0, askV: 0, pulled: false, rel: null, push: 0, pushV: 0, pend: 0, wound: 0, windV: 0, sit: 0, lost: 0, skid: 0, chat: 0, beat: 0, jolt: 0, flow: [0, 0, 0], flowV: [0, 0, 0], swap: 0, swapV: 0, busy: 0, arc: 0, sink: 0, sinkV: 0, open: 0, openV: 0, press: 1, pressV: 0, fan: .55, drop: 0, dropV: 0, impact: 0, quality: '', q0: new THREE.Quaternion(), qFlat: new THREE.Quaternion(), qPath: new THREE.Quaternion(), spinV: 0, spinT: 0, errEase: 0, grip: 0, coast: 0, coastV: 0, pos: V(), vel: V(), seenHop: null, tGround: 9, near: 0, land: null, puffed: 0,
 };
 const swMix = (name) => { const a = FLAT[name], b = FLIP[name], s = anim.sw; return (i) => mix(a[i], b[i], s); };
 const toward = (name, w, mirror = true) => { if (w <= 0) return; const f = mirror ? swMix(name) : (i) => FLAT[name][i]; for (let i = 0; i < DIM; i++) if (i !== LY && i !== LP) anim.goal[i] = mix(anim.goal[i], f(i), w); };
 function springs(omega, dt, arms = omega) { const { x, v, goal } = anim, e = Math.exp(-omega * dt); for (let i = 0; i < DIM; i++) { const w = i === LY || i === LP ? 9 : i >= H0 && i < 21 ? arms : omega, ee = w === omega ? e : Math.exp(-w * dt), c1 = x[i] - goal[i], c2 = v[i] + w * c1; x[i] = goal[i] + (c1 + c2 * dt) * ee; v[i] = (c2 - w * (c1 + c2 * dt)) * ee; } }
 
 function resetAnim() {
-  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, sw: 0, errT: 9, lean: 0, leanV: 0, wound: 0, windV: 0, sit: 0, lost: 0, skid: 0, chat: 0, beat: 0, jolt: 0, flow: [0, 0, 0], flowV: [0, 0, 0], swap: 0, swapV: 0, busy: 0, arc: 0, sink: 0, open: 0, press: 1, pressV: 0, fan: .55, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined, leap: null, hop: 0 });
+  Object.assign(anim, { phase: 'ground', t: 0, brake: 0, brakeV: 0, sw: 0, errT: 9, lean: 0, leanV: 0, roll: 0, hang: 0, hangV: 0, snap: 0, edgeV: 0, free: 0, coil: 0, coilV: 0, tall: 0, tallV: 0, ask: 0, askV: 0, pulled: false, rel: null, push: 0, pushV: 0, pend: 0, wound: 0, windV: 0, sit: 0, lost: 0, skid: 0, chat: 0, beat: 0, jolt: 0, flow: [0, 0, 0], flowV: [0, 0, 0], swap: 0, swapV: 0, busy: 0, arc: 0, sink: 0, sinkV: 0, open: 0, openV: 0, press: 1, pressV: 0, fan: .55, drop: 0, dropV: 0, impact: 0, quality: '', coast: 0, coastV: 0, seenHop: null, tGround: 9, land: null, puffed: 0, lag: 0, cut: false, simPhase: '', shownV: 0, shownZ: undefined, leap: null, hop: 0 });
   anim.x.set(FLAT.ride); anim.meta.set(FLAT.ride); anim.v.fill(0); for (const h of anim.hold) Object.assign(h, { to: null, w: 0, s: 1, c: 0, wide: 0 }); anim.tweak.set(0, 0, 0); anim.tweakV.set(0, 0, 0); anim.pullW = 0; anim.flown = null; anim.level.set(0, 0, 0); anim.off.set(0, 0, 0); anim.offErr.set(0, 0, 0);
 }
 
@@ -3282,17 +3283,27 @@ const _qi = new THREE.Quaternion();
 // flow = la lamina come arriva al bacino, al busto e alle braccia: ognuno insegue quello prima, quindi il cambio attraversa il corpo dai piedi in su e non si muove mai tutto in blocco.
 // swap = quanto sta cambiando lamina (0..1): è il respiro in mezzo, quando si alza e si alleggerisce. press = quante volte pesa: la rampa schiaccia
 const FLOW = [26, 18, 12], AHEAD = .055;
+// il corpo parte un attimo prima della tavola, poi lei gli passa sotto e lo supera di qualche grado: anticipo sul dito, prontezza e quanta in più quando manca poco, spinta massima (radianti al secondo quadrato), quanta in più se il dito dà un colpo secco, anticipo massimo
+// il cambio di lamina: il bacino sale quanto la tavola è vicina al piatto, così la cima cade lì. Quanto sale, da quanta piega comincia, quanto conta la piega del corpo (il resto è quella della tavola), quanto torna sopra i piedi, prontezza nel salire e nello scendere
+const CREST = { k: .98, from: 1.72, body: .22, mid: .17, up: 20.5, dn: 30 };
+const HANG = { ahead: .163, w: 16.9, near: 10, push: 108, snap: 8, max: .21 };
 const settle = (o, v, goal, w, dt) => { const e = Math.exp(-w * dt), c1 = o - goal, c2 = v + w * c1; return [goal + (c1 + c2 * dt) * e, (c2 - w * (c1 + c2 * dt)) * e]; };   // molla smorzata, uguale a qualunque ritmo di fotogrammi
 function carve(dt, edge) {
-  if (st.phase === 'ground') edge = clamp(edge + st.edgeV * AHEAD, -1, 1);   // il corpo anticipa la lamina di quanto le molle lo farebbero arrivare tardi: il pollice si muove e la piega parte nello stesso istante
+  const ground = st.phase === 'ground', first = ground ? clamp(edge + st.edgeV * HANG.ahead, -1, 1) : edge; if (ground) edge = clamp(edge + st.edgeV * AHEAD, -1, 1);   // il corpo anticipa la lamina di quanto le molle lo farebbero arrivare tardi: il pollice si muove e la piega parte nello stesso istante
   const a = anim, v = view.s, k = T.kk * 2, onRamp = st.phase === 'ground' && view.z > T.z1 && view.z < T.zc;
   [a.press, a.pressV] = settle(a.press, a.pressV, 1 + (onRamp ? k * v * v / 9.8 : 0), 16, dt);
-  const side = CFG.CARVE * edge * v * v / (4.8 + .7 * v), goal = clamp(Math.atan(side / (9.8 * Math.sqrt(a.press))) * (1.35 - .35 * a.press ** .5) + .09 * edge * smooth(3, 10, v), -.74, .74) * (1 - .16 * smooth(.20, .03, (T.zLip - view.z) / Math.max(3, v)));   // solo negli ultimi due decimi la lamina sfuma un poco: sul labbro il corpo pende ancora verso il centro della curva
-  [a.lean, a.leanV] = settle(a.lean, a.leanV, goal, st.phase === 'ground' ? 30 : 24, dt);
+  const roll = (e) => clamp(Math.atan(CFG.CARVE * e * v * v / (4.8 + .7 * v) / (9.8 * Math.sqrt(a.press))) * (1.35 - .35 * a.press ** .5) + .09 * e * smooth(3, 10, v), -.74, .74) * (1 - .16 * smooth(.20, .03, (T.zLip - view.z) / Math.max(3, v)));   // solo negli ultimi due decimi la lamina sfuma un poco: sul labbro il corpo pende ancora verso il centro della curva
+  const gap = a.hang - a.lean; [a.lean, a.leanV] = settle(a.lean, a.leanV, roll(edge), ground ? 30 : 24, dt);
+  if (!ground) { a.hang = a.lean + gap * Math.exp(-12 * dt); a.hangV = a.leanV; a.snap = 0; a.edgeV = 0; }   // in aria l'anticipo che resta si spegne e basta
+  else if (dt > 0) {                                     // il bacino percorre un arco: la spinta è la stessa per tutto il cambio, senza il picco che dava uno strappo
+    a.snap = Math.max(a.snap * Math.exp(-6 * dt), smooth(230, 480, Math.abs(st.edgeV - a.edgeV) / dt)); a.edgeV = st.edgeV;
+    const to = roll(first), n = Math.ceil(dt * 240), h = dt / n, most = HANG.push * (1 + HANG.snap * a.snap); for (let i = 0; i < n; i++) { const e = to - a.hang, w = HANG.w + HANG.near * Math.exp(-((e / .55) ** 2)), f = w * w * e - 2 * w * a.hangV; a.hangV += f / (1 + (f / most) ** 4) ** .25 * h; a.hang += a.hangV * h; }
+  }
   let to = edge; for (const i of [0, 1, 2]) { [a.flow[i], a.flowV[i]] = settle(a.flow[i], a.flowV[i], to, FLOW[i], dt); to = a.flow[i]; }
-  [a.swap, a.swapV] = settle(a.swap, a.swapV, smooth(2, 7, Math.abs(a.flowV[0])) * smooth(1.05, .30, Math.abs(a.flow[0])), 18, dt); a.busy = Math.max(Math.abs(edge), a.busy * Math.exp(-2.2 * dt));
+  { const to = ground ? smooth(2, 7, Math.abs(st.edgeV)) : 0; [a.swap, a.swapV] = settle(a.swap, a.swapV, to, mix(CREST.dn, CREST.up, smooth(-.5, .5, to - a.swap)), dt); }
+  a.busy = Math.max(Math.abs(edge), a.busy * Math.exp(-2.2 * dt));
   // dentro la curva non si sta mai fermi: si entra alti, si affonda per mezzo secondo mentre la lamina tira, si tiene, e quando la tavola ha già girato oltre la linea di discesa ci si comincia ad aprire verso la curva dopo
-  { const s = Math.sign(a.flow[0]), m = smooth(.15, .75, Math.abs(a.flow[0])); if (s !== a.arcS) { a.arcS = s; a.arc = 0; } a.arc += dt * m; a.sink = (1 - (1 + a.arc / .20) * Math.exp(-a.arc / .20)) * m; a.open = smooth(-.16, .22, s * view.psi) * smooth(.30, 1.0, a.arc) * m; }
+  { const s = Math.sign(a.flow[0]), m = smooth(.15, .75, Math.abs(a.flow[0])); if (s !== a.arcS) { a.arcS = s; a.arc = 0; } a.arc += dt * m; const q = a.arc / .168; [a.sink, a.sinkV] = settle(a.sink, a.sinkV, (1 - (1 + q) * Math.exp(-q)) * m, 19, dt); [a.open, a.openV] = settle(a.open, a.openV, smooth(-.16, .22, s * view.psi) * smooth(.30, 1.0, a.arc) * m, 19, dt); }
   { const was = a.grip; a.grip = Math.abs(edge) > .12 ? edge : 0; if (a.grip && Math.sign(a.grip) !== Math.sign(was) && st.phase === 'ground' && v > 3) a.puffed += (calm() ? 3 : 9) * fxScale.value; }   // la lamina che morde si vede subito: uno sbuffo nel primo istante
   a.fan += ((1 - .8 * st.scrape) * (.55 + .45 * st.flow) - a.fan) * damp(7, dt);   // fan = quanto è pieno lo spruzzo: cresce con una S fatta bene, si sbriciola se la lamina gratta
   // troppo pollice: la lamina molla e gratta. skid = quanto, con il lato (+ = curva a sinistra); la tavola si mette di traverso e saltella (chat, circa nove colpi al secondo, mai uguali). Tutto si spegne arrivando al labbro: lo stacco resta pulito
@@ -3303,11 +3314,13 @@ const COM = .78 * RIDER_SCALE;                           // baricentro: in aria 
 function groundQuat(dt) {
   carve(dt, st.phase === 'ground' ? view.edge || 0 : 0);
   const braking = st.phase === 'ground' && input.brake && st.s > 2 && !(anim.leap && !anim.leap.down);   // nel saltino di partenza la tavola non si mette di traverso: aspetta la neve
-  anim.brake += ((braking ? 1 : 0) - anim.brake) * damp(braking ? 9 : 5, dt);
+  [anim.brake, anim.brakeV] = settle(anim.brake, anim.brakeV, braking ? 1 : 0, braking ? 11 : 8, dt);
   anim.slope = -Math.atan(slopeAt(st.phase === 'ground' ? Math.min(view.z, T.zLip) : view.z + anim.coast * Math.cos(anim.slope)) + padSlope(view.z));   // finché non è in aria la tavola segue la rampa, anche un passo oltre il labbro; a fine corsa conta dove il rider sta ancora scivolando
-  const q = quat(AY, view.psi + (st.phase === 'ground' ? view.pre * DEG : 0) + .42 * anim.skid + .07 * anim.chat).multiply(quat(AX, anim.slope - .035 * Math.abs(anim.chat))).multiply(quat(AZ, (st.phase === 'ground' ? 0 : -st.psiDot * .28) - anim.lean + .10 * anim.skid + .075 * anim.chat));   // se gratta la coda scappa in fuori, la tavola è meno di spigolo e sbatte
+  // frenata: prima la tavola gira di traverso restando appoggiata alla neve, poi va sulla lamina a monte. L'inclinazione della curva si spegne subito: di traverso alzerebbe una punta. Sempre sui talloni, anche in switch, dove gira dall'altra parte
+  const b = anim.brake > .01 ? anim.brake : 0, sd = st.switch ? -1 : 1, nose = quat(AX, anim.slope - .035 * Math.abs(anim.chat) * (1 - b)), yaw = view.psi + (st.phase === 'ground' ? view.pre * DEG : 0) + .42 * anim.skid * (1 - b) + .07 * anim.chat * (1 - b), turn = b * (clamp(yaw + 1.2 * sd, -1.45, 1.45) - yaw);
+  const q = quat(AY, yaw).multiply(nose); if (b) q.multiply(quat(AY, turn)).slerp(nose.multiply(quat(AY, yaw + turn)), smooth(0, .12, b));
+  anim.roll = anim.lean * (1 - smooth(0, 1, b)) + .38 * sd * smooth(.2, 1, b); q.multiply(quat(AZ, (st.phase === 'ground' ? 0 : -st.psiDot * .28) - anim.roll + .10 * anim.skid * (1 - b) + .075 * anim.chat * (1 - b)));   // se gratta la coda scappa in fuori, la tavola è meno di spigolo e sbatte
   if (Math.abs(view.x) > EDGE) { const e = .5, x = view.x, z = view.z; q.premultiply(quat(AZ, clamp(Math.atan2(sideAt(x + e, z) - sideAt(x - e, z), 2 * e), -.4, .4))); }   // fuori pista la tavola segue le ondulazioni anche di lato
-  if (anim.brake > .01) q.multiply(quat(AY, 1.2 * anim.brake)).multiply(quat(AZ, -.38 * anim.brake));
   if (st.switch) q.multiply(quat(AY, Math.PI));
   if (view.spin && st.phase !== 'ground') { const e = SIM.airQuat(view); q.multiply(new THREE.Quaternion(...e)); }
   return q;
@@ -3345,7 +3358,7 @@ function phaseChange(from, to) {
   if (from === 'air') {
     const r = st.result || st.hop, I = clamp((r ? r.efh : .4) / 3.2, .08, 1); anim.impact = I; anim.quality = r ? r.quality : 'clean'; anim.errD = r && r.quality === 'sketchy' ? .62 : .34;
     // la neve ferma la tavola, il busto no: spalle e bacino portano avanti la rotazione e la molla li richiama in pochi fotogrammi
-    const w = anim.spinV; anim.errEase = to === 'crash' ? 0 : smooth(1, 6, Math.abs(w)); if (to !== 'crash') { anim.v[TW] += w * .55; anim.v[PYAW] += w * .25; }
+    const w = anim.spinV; anim.errEase = to === 'crash' ? 0 : smooth(1, 6, Math.abs(w)); if (to !== 'crash') { anim.v[TW] += w * .55; anim.v[PYAW] += w * .25; if (to === 'ride') { anim.v[HY] -= .5 + 1.3 * I; anim.v[HX] += .2 + .4 * I; } }   // le gambe cominciano a cedere nell'istante del tocco
     landingPuff(anim.pos.x, st.z, to === 'crash' ? Math.max(.75, I) : I, to === 'crash');
     if (to !== 'ground') { ring.hit(st.z, anim.pos.x); if (!calm()) { if (to === 'crash' || r.efh > 2.5) cam.shake = clamp(.35 + I * .65, 0, 1); if (r.quality === 'perfect') slowT = .38; } }
   }
@@ -3381,7 +3394,7 @@ function placeRider(dt, still) {
   if (air) { const s = view.spin; a.spinV = s && s.mode === 'spin' ? s.dir * s.omega * (st.grabbing ? CFG.TUCK : CFG.OPEN) * DEG : 0; }   // rad/s attorno all'asse della tavola
   const off = a.off.set(0, 0, 0);
   if (air) { const k = smooth(.02, .30, view.airT); off.set(0, COM, 0).applyQuaternion(a.qPath).sub(V(0, COM, a.x[HZ] * .6 * RIDER_SCALE).applyQuaternion(q)).multiplyScalar(k * (1 - a.near));   // il baricentro sta sopra la tavola lungo la curva del salto: a terra il perno è già sotto i piedi, senza sbandate
-    carve(dt, 0); } else if (!crash) off.y += a.jolt = calm() ? 0 : .020 * (a.lost + a.chat) ** 2 / (a.lost + .01) * RIDER_SCALE, off.y += (Math.hypot(Math.sin(a.lean), .16) - .16) * .14 * RIDER_SCALE;   // in volo la piega della curva si spegne; sulla neve la tavola sta sullo spigolo, che ci affonda di un paio di centimetri
+    carve(dt, 0); } else if (!crash) off.y += a.jolt = calm() ? 0 : (1 - a.brake) * .020 * (a.lost + a.chat) ** 2 / (a.lost + .01) * RIDER_SCALE, off.y += (Math.hypot(Math.sin(a.roll), .16) - .16) * .14 * RIDER_SCALE;   // in volo la piega della curva si spegne; sulla neve la tavola sta sullo spigolo, che ci affonda di un paio di centimetri
   if (crash) q = tumble(off);
   else if (a.errT < a.errD) { if (a.errT <= dt + 1e-6) a.qErr.copy(q).invert().multiply(a.q0); const u = 1 - a.errT / a.errD; q.multiply(_qi.identity().slerp(a.qErr, mix(u * u * (3 - 2 * u), u ** 5, a.errEase))); }   // chi arriva girando forte consuma l'errore subito, non da fermo
   if (!crash && a.phase === 'ride' && a.quality === 'sketchy') q.multiply(quat(AY, Math.sin(a.t * 13) * .20 * Math.exp(-a.t * 2.6))).multiply(quat(AX, Math.sin(a.t * 17) * .05 * Math.exp(-a.t * 3)));
@@ -3436,41 +3449,69 @@ function bodyLow(q, y, z, board) {
 const PART = [HX, HY, HZ, PYAW, FWD, 21, 22].map((i) => [i, 0]).concat([LEAN, TW].map((i) => [i, 1]), Array.from({ length: 12 }, (_, i) => [H0 + i, 2]));
 function edgePose(g, side) {
   const a = anim, heels = swMix('heels'), toes = swMix('toes');
-  for (const [i, part] of PART) { const e = a.flow[part] * side, k = 1 - (1 - Math.min(1, Math.abs(e))) ** 1.7; g[i] = mix(g[i], e > 0 ? heels(i) : toes(i), k); }
-  const s = a.swap; g[HY] += .05 * s; g[FWD] -= .10 * s; for (const h of [H0, H1]) { g[h] -= .14 * s; g[h + 1] += .12 * s; g[h + 2] += .03 * s; }   // il respiro: si alza passando dal piatto, poi riscende sull'altra lamina
+  const go = 1 - smooth(0, .6, a.brake);   // di traverso in frenata non c'è più una lamina di curva
+  for (const [i, part] of PART) { const e = a.flow[part] * side * go, k = 1 - (1 - Math.min(1, Math.abs(e))) ** 1.7; g[i] = mix(g[i], e > 0 ? heels(i) : toes(i), k); }
+  const s = a.swap * go; g[HY] += .05 * s; g[FWD] -= .10 * s; for (const h of [H0, H1]) { g[h] -= .14 * s; g[h + 1] += .12 * s; g[h + 2] += .03 * s; }   // il respiro: si alza passando dal piatto, poi riscende sull'altra lamina
   { // il gesto dentro la curva. Talloni: si siede sempre più a fondo e il busto si chiude sulle ginocchia, poi si riapre. Punte: ginocchia e anche spingono dentro e il busto si raddrizza, poi si allunga. Le braccia accompagnano: basse e larghe affondando, poi quella davanti cerca la curva dopo
-    const e = Math.min(1, Math.abs(a.flow[0]) * 1.12), up = e * (1 - a.sink), dn = e * a.sink, op = e * a.open, heel = a.flow[0] * side > 0, F = side > 0 ? H0 : H1, B = side > 0 ? H1 : H0;
-    if (heel) { g[HY] += .11 * up - .02 * dn + .13 * op; g[HX] -= .06 * up + .08 * op; g[FWD] += -.16 * up + .14 * dn - .36 * op; } else { g[HY] += .05 * up - .06 * dn + .05 * op; g[HX] += .08 * dn - .06 * op; g[FWD] += .22 * up - .10 * dn - .04 * op; }
+    const e = Math.min(1, Math.abs(a.flow[0]) * 1.12) * go, up = e * (1 - a.sink), dn = e * a.sink, op = e * a.open, heel = a.flow[0] * side > 0, F = side > 0 ? H0 : H1, B = side > 0 ? H1 : H0;
+    if (heel) { g[HY] += .11 * up - .02 * dn + .22 * op; g[HX] -= .06 * up + .18 * op; g[FWD] += -.16 * up + .14 * dn - .36 * op; } else { g[HY] -= .05 * up + .14 * dn - .13 * op; g[HX] += .134 * up + .14 * dn - .12 * op; g[FWD] += .16 * up + .10 * dn - .20 * op; }
     g[TW] -= side * .32 * op; g[F] += -.08 * up + .08 * dn - .22 * op; g[F + 1] += .10 * up + .14 * op; g[F + 2] += .08 * up - .16 * dn + .24 * op; g[B] += -.10 * up + .06 * dn - .34 * op; g[B + 1] += .08 * up + .14 * op; g[B + 2] += .10 * up - .18 * dn + .08 * op;
   }
+  { const l = a.lean * (1 - go); g[HZ] += .20 * l; g[LEAN] += .45 * l; }   // chi curva frenando sposta il peso lungo la tavola, verso l'interno
 }
-// le spalle si avvolgono CONTRO il giro, quanto sono cariche davvero (load, + = giro a sinistra). Verso valle si vede la schiena (backside), verso monte il petto (frontside): vale anche in switch, perché il verso è quello del mondo
+// le spalle si aprono dalla parte in cui il dito trascina, CONTRO il giro che verrà, quanto sono cariche davvero (load, + = giro a sinistra). Verso valle si vede la schiena (backside), verso monte il petto (frontside): vale anche in switch, perché il verso è quello del mondo
 // Lato talloni sta seduto, ma a busto alto e ginocchia aperte: il petto si vede. Se il dito tira più di quanto la lamina regge (st.grip) le spalle si fermano lì e la molla trema: si vede che non ne entra altra
-function windPose(g, load, side) {
-  const a = anim, k = Math.min(1, Math.abs(load)), s = -Math.sign(load), e = k, shut = s * side < 0 ? 1.08 : 1; if (k < .01) return;   // shut: chi carica frontside parte dalle spalle già aperte verso valle e deve chiuderle di più
+// swing = le braccia che vanno con le spalle: s = da che parte sono girate (0 = nessuna, per i flip), side = quale braccio sta davanti nella marcia, up = quanto stanno alte (+, dito in su: cork e frontflip) o basse (-, dito in giù: misty, rodeo e backflip)
+function swing(g, s, side, k, up, w, shake = 0, lift = 0, turn = 1) {   // turn = quanto sono già girate le spalle: finché lo sono poco il braccio va di lato da solo
+  const hi = Math.max(0, up), lo = Math.max(0, -up), one = Math.min(1, k / .3), F = side > 0 ? H0 : H1;   // F = braccio teso in fuori, sempre quello a valle: con le spalle girate finisce dalla parte dove si trascina, a sinistra in backside e a destra in frontside. L'altro lo accompagna davanti alle gambe, basso: mai incrociato sul petto
+  for (const h of [H0, H1]) { const far = h === F, flat = [.08 + .36 * hi, .40 + .06 * hi, -.12 + .64 * hi - .34 * lo], turned = far ? [(s * side > 0 ? mix(-.56, .08, turn) : mix(.12, -.24, turn)) + .10 * hi, mix(.50, .56, turn) - .14 * hi - .20 * lo, .02 + .44 * hi - .78 * lo + shake + lift] : [.44 - .14 * hi - .08 * lo, .08 + .18 * hi, -.26 + .66 * hi - .18 * lo], pole = far ? [-.6, .1, -.7] : [-.3, .8, -.3];
+    for (let i = 0; i < 3; i++) { g[h + i] = mix(g[h + i], mix(flat[i], turned[i], one), w); g[h + POLE + i] = mix(g[h + POLE + i], pole[i], w); } }
+}
+function windPose(g, load, side, up, ask = 0) {        // ask = quanto il dito chiede già adesso, col segno: le braccia si aprono con lui, le spalle le seguono man mano che la molla si carica
+  const a = anim, k = Math.min(1, Math.abs(load)), s = -Math.sign(Math.abs(load) > .08 ? load : ask || load), e = k ** .75, v = Math.min(1, Math.abs(up)), wide = Math.max(k, Math.abs(ask)), m = Math.max(e, v, Math.sqrt(wide)), shut = s * side < 0 ? .94 : 1; if (m < .01) return;   // shut: chi carica frontside mostra già il petto, girarlo di più lo farebbe sembrare a braccia conserte
   const sit = Math.max(clamp(a.flow[0] * side * 1.3, 0, 1), s * side < 0 ? .8 : 0) * smooth(0, .35, k), over = input.barHeld ? smooth(.05, .30, (st.reach || 0) - st.grip) * smooth(.60, .85, k / Math.max(.05, st.grip)) : 0, live = calm() ? 0 : over;
-  g[TW] = mix(g[TW], s * 1.36 * shut, e) + s * .055 * live * Math.sin(clock * 33); g[PYAW] = mix(g[PYAW], s * .48 * shut, e); g[LEAN] *= 1 - .6 * e; g[HY] -= .05 * e * (1 - sit); g[FWD] = mix(g[FWD], .26, .75 * e);   // il busto resta alto, sennò la torsione non si legge
-  g[HX] -= .05 * sit; g[HY] += .06 * sit; g[FWD] -= .34 * sit; g[21] += .30 * sit; g[22] += .30 * sit;
-  const near = s > 0 ? H1 : H0, far = s > 0 ? H0 : H1;   // le braccia vanno insieme, come un bastone: una davanti al petto, l'altra tesa dietro
-  [.48, .12, .04].forEach((v, i) => { g[near + i] = mix(g[near + i], v, e); }); [-.34, .42, -.40 + .06 * live * Math.sin(clock * 29)].forEach((v, i) => { g[far + i] = mix(g[far + i], v, e); });
-  [-.4, .7, -.4].forEach((v, i) => { g[near + POLE + i] = mix(g[near + POLE + i], v, e); }); [-.6, .1, -.7].forEach((v, i) => { g[far + POLE + i] = mix(g[far + POLE + i], v, e); });
+  g[TW] = mix(g[TW], s * 1.36 * shut, e) + s * .055 * live * Math.sin(clock * 33); g[PYAW] = mix(g[PYAW], s * .48 * shut, e); g[LEAN] *= 1 - .6 * m; g[HY] -= .02 * e * (1 - sit); g[FWD] = mix(g[FWD], .26 - .20 * Math.max(0, up) + .22 * Math.max(0, -up), .75 * m);   // il busto resta alto, sennò la torsione non si legge
+  g[HX] -= .05 * sit; g[HY] += .06 * sit; g[FWD] -= .34 * sit * (1 - .5 * v); g[21] += .30 * sit; g[22] += .30 * sit;
+  swing(g, s, side, wide, up, m, .06 * live * Math.sin(clock * 29), .40 * sit * wide * (1 + .5 * up), e);   // seduto sui talloni il corpo pende dall'altra parte: il braccio aperto si alza di più, sennò finisce in basso
   a.sit = sit;
+}
+
+// carica: le gambe si comprimono quanto tira il dito, da prima che le spalle abbiano finito di avvolgersi. E la spinta: le gambe si distendono negli ultimi istanti di rampa, o appena il dito si alza se si alza prima. Chi lascia troppo presto si è già disteso e sul labbro ha poco da spingere
+function coilUp(g, dt) {
+  const a = anim, tl = (T.zLip - view.z) / Math.max(3, view.s), ground = a.phase === 'ground', pull = input.barHeld ? clamp(Math.max(st.reach || 0, Math.abs(view.load || 0), Math.abs(a.tall)), 0, 1) : 0, near = smooth(.68, .42, tl) * (1 - a.brake);
+  [a.coil, a.coilV] = settle(a.coil, a.coilV, ground && !st.pending ? smooth(.04, .16, pull) * (.55 + .45 * pull) * near : 0, ground ? 17 : 20, dt); if (st.pending) a.pend += dt; else a.pend = 0;
+  const to = !ground ? (st.takeoff && st.takeoff.pop > 0 && view.airT < .08 ? 1 : 0) : st.pending ? Math.max(a.pend < .16 ? 1 : .45, smooth(.18, .06, tl)) : input.barHeld ? smooth(.25, .12, tl) * smooth(.05, .3, a.coil) : 0;
+  const w = ground ? 34 : 17, n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; for (let i = 0; i < n; i++) { a.pushV += clamp(w * w * (to - a.push) - 2 * w * a.pushV, -240, 240) * h; a.push += a.pushV * h; } const c = a.coil;   // spinge forte ma senza strappi
+  g[HY] = mix(g[HY], .50, c); g[HX] = mix(g[HX], .30, c); g[FWD] = mix(g[FWD], .62 - .30 * a.sit - .36 * Math.max(0, a.tall), .7 * c); g[21] += .10 * c; g[22] += .10 * c;
+}
+
+// il rilascio: in un decimo e mezzo le spalle scattano dall'altra parte, prima della tavola, e la portano nel giro; chi aveva le braccia alte le butta giù, chi le aveva basse le tira su. Poi il corpo si raccoglie
+function fling(g) {
+  const o = anim.rel, q = (o.t > 0 ? 1 : .6) * (1 - smooth(.17, .42, o.t)); if (q <= 0) return;
+  g[TW] = mix(g[TW], o.d * (.85 + .45 * o.k), q * Math.min(1, o.k * 3)); g[PYAW] = mix(g[PYAW], o.d * (.22 + .16 * o.k), q * Math.min(1, o.k * 3)); g[FWD] += .30 * Math.max(0, o.up) * q; g[FWD] -= .20 * Math.max(0, -o.up) * q;
+  swing(g, o.d, o.side, o.k, -o.up, .9 * q);
 }
 
 // lamina che gratta: il corpo è troppo buttato dentro, spezzato in vita, e le braccia si aprono in alto a cercare l'equilibrio
 function skidPose(g, side) {
   const a = anim, e = a.skid * side, k = Math.abs(e), n = a.lost; if (n < .01) return; const live = calm() ? 0 : 1, f1 = Math.sin(clock * 17) * live, f2 = Math.sin(clock * 14.3 + 2) * live;
   g[HX] += .03 * e; g[HY] -= .04 * k; g[FWD] -= (e > 0 ? .14 : .08) * k; g[LEAN] += .05 * f1 * n;
-  [[H0, .46, .22, .32, f1], [H1, .30, .42, .22, f2]].forEach(([h, fw, out, up, f]) => { [fw * e - .06, out + .04 * f, up + .15 * f].forEach((v, i) => { g[h + i] = mix(g[h + i], v, .85 * n); }); [-.2, .5, -.8].forEach((v, i) => { g[h + POLE + i] = mix(g[h + POLE + i], v, .7 * n); }); });
+  [[H0, .34, .50, .02, f1], [H1, .22, .52, -.06, f2]].forEach(([h, fw, out, up, f]) => { [fw * e - .06, out + .03 * f, up + .12 * f].forEach((v, i) => { g[h + i] = mix(g[h + i], v, .85 * n); }); [-.2, .5, -.8].forEach((v, i) => { g[h + POLE + i] = mix(g[h + POLE + i], v, .7 * n); }); });
 }
 
-const stand = (p, k) => { if (k <= 0) return; const f = rider.rig.brace({ ...p }); for (const n of ['hx', 'hy', 'hz']) p[n] = mix(p[n], f[n], k); };   // caviglie e ginocchia dentro i limiti degli scarponi, quanto il rider pesa sulla neve
+// quanto cedono scarponi e ginocchia: poco in curva, un filo di più ai cavalletti e nella spinta, molto in volo e nell'atterraggio, dove le gambe si raccolgono e ammortizzano. Si passa dall'uno all'altro senza scatti
+const LIM = { flex: 0, back: 0, knee: 0 }, GATE_LEGS = { flex: 36 * DEG, back: BOOT.back, knee: 82 * DEG }, FREE_LEGS = { flex: 36 * DEG, back: Math.sin(9 * DEG), knee: 48 * DEG };
+const legs = (u, free) => { for (const n in LIM) LIM[n] = mix(mix(GATE_LEGS[n], BOOT[n], u), FREE_LEGS[n], free); return LIM; };
+const stand = (p, k, lim) => { if (k <= 0) return; const f = rider.rig.brace({ ...p }, lim); for (const n of ['hx', 'hy', 'hz']) p[n] = mix(p[n], f[n], k); };   // caviglie e ginocchia dentro i limiti degli scarponi, quanto il rider pesa sulla neve
 const RUMP = { r: .19, min: .13, soft: .08 };            // quanto sporge il sedere sotto il bacino, luce minima sulla neve, da quanto prima comincia a salire
 function bodyPose(dt, t) {
   const a = anim, g = a.goal, sp = view.spin, air = a.phase === 'air', crash = a.phase === 'crash', held = (input.barHeld || input.steering) && started;
   // verso di marcia nel riferimento della tavola: in switch le spalle si specchiano
-  const qi = _qi.copy(a.q).invert(), fwdL = V(0, 0, 1).applyQuaternion(qi); if (!crash && (!air || a.tGround < .5 && a.upL.y > .5)) a.sw += ((fwdL.z < 0 ? 1 : 0) - a.sw) * damp(8, dt);   // anche negli ultimi istanti di volo: chi atterra in switch guarda già a valle
+  const qi = _qi.copy(a.q).invert(), fwdL = V(0, 0, 1).applyQuaternion(qi); if (!crash && (!air || a.tGround < .5 && a.upL.y > .5)) a.sw += (((a.phase === 'ground' ? st.switch : fwdL.z < 0) ? 1 : 0) - a.sw) * damp(8, dt);   // anche negli ultimi istanti di volo: chi atterra in switch guarda già a valle
   a.upL.set(0, 1, 0).applyQuaternion(qi);
+  { const pulling = started && input.barHeld && !st.pending && (a.phase === 'ground' || !!st.launchedHeld), way = input.spin !== undefined ? Math.sign(input.spin) : st.side, tall = pulling ? clamp((input.flip !== undefined && !way ? input.flip : input.axis) || 0, -1, 1) : 0;
+    if (a.pulled && !pulling && (st.pending || air) && (Math.abs(a.wound) > .1 || Math.abs(a.tall) > .15)) a.rel = { t: 0, d: Math.abs(a.wound) > .1 ? Math.sign(a.wound) : 0, k: Math.abs(a.wound), up: a.tall, side: st.switch ? -1 : 1 }; else if (a.rel && (a.rel.t += dt) > .6 || crash) a.rel = null;
+    a.pulled = pulling; { const to = pulling ? (way || Math.sign(view.load || 0)) * .85 * (st.reach || 0) * mix(.75, 1, clamp(st.grip || 0, 0, 1)) : 0; [a.ask, a.askV] = settle(a.ask, a.askV, to, 16, dt); } [a.tall, a.tallV] = settle(a.tall, a.tallV, tall, 22, dt); }
   let w = 11, lookDir = null; toward('ride', 1);
   if (a.phase === 'ground') {
     const fresh = 1 - smooth(.25, 1.25, st.t); toward('drop', fresh, false); g[H0] += .16 * fresh * Math.sin(Math.min(1, st.t / .8) * Math.PI); g[H1 + 2] += .14 * fresh;   // primi metri: le braccia accompagnano lo slancio, poi la posa di discesa
@@ -3482,21 +3523,19 @@ function bodyPose(dt, t) {
     }
     toward('brake', a.brake);
     if (held) { toward('charge', (1 - .4 * a.brake) * mix(.35, 1, view.crouch)); w = 12; }
-    edgePose(g, st.switch ? -1 : 1); { const l = view.load || 0, v = dt > 0 ? clamp((l - a.wound) / dt, -9, 9) : 0; a.wound = l; a.windV += (v - a.windV) * damp(40, dt); a.sit = 0; windPose(g, clamp(l + a.windV * .06, -1, 1), st.switch ? -1 : 1); w = mix(w, 26, smooth(.25, 1.6, Math.abs(a.windV))); } skidPose(g, st.switch ? -1 : 1);   // le spalle si avvolgono mentre il dito tira, non un attimo dopo
-    { const k = clamp((a.press - 1) / 1.4, 0, 1); const t = k * clamp(-a.flow[0] * (st.switch ? -1 : 1), 0, 1); g[HY] -= .10 * k - .03 * t; g[HX] += .03 * k + .05 * t; g[FWD] += .08 * k * (1 - a.sit) + .10 * t; g[H0 + 2] -= .06 * k; g[H1 + 2] -= .06 * k; w = Math.max(w, mix(w, 17, k)); w = Math.max(w, mix(w, 22, a.busy)); }   // la rampa schiaccia: le gambe cedono e reggono. Di punte cede l'anca, che va indietro: la caviglia è già in fondo
+    edgePose(g, st.switch ? -1 : 1); { const l = view.load || 0, v = dt > 0 ? clamp((l - a.wound) / dt, -9, 9) : 0; a.wound = l; a.windV += (v - a.windV) * damp(40, dt); a.sit = 0; if (a.rel) fling(g); else windPose(g, clamp(l + a.windV * .06, -1, 1), st.switch ? -1 : 1, a.tall, a.ask); w = mix(w, 26, Math.max(smooth(.25, 1.6, Math.abs(a.windV)), smooth(.2, 1.4, Math.abs(a.tallV)), smooth(.2, 1.4, Math.abs(a.askV)))); } skidPose(g, st.switch ? -1 : 1);   // le spalle si avvolgono mentre il dito tira, non un attimo dopo
+    { const k = clamp((a.press - 1) / 1.4, 0, 1); const t = k * clamp(-a.flow[0] * (st.switch ? -1 : 1), 0, 1); g[HY] -= .06 * k - .03 * t; g[HX] += .03 * k + .05 * t; g[FWD] += .08 * k * (1 - a.sit) + .10 * t; g[H0 + 2] -= .06 * k; g[H1 + 2] -= .06 * k; w = Math.max(w, mix(w, 17, k)); w = Math.max(w, mix(w, 22, a.busy)); }   // la rampa schiaccia: le gambe cedono e reggono. Di punte cede l'anca, che va indietro: la caviglia è già in fondo
     if (a.leap) {                                         // saltino: si distende, raccoglie le ginocchia con le braccia avanti, atterra ammortizzando e dà una spinta sola con le gambe. Chi sta già caricando finisce il gesto in posa di carica
       const l = a.leap, d = l.down ? st.t - l.down : -1;
       if (d < 0) { const u = l.on ? l.t / l.T : 0; toward('shove', 1, false); toward('spring', smooth(LEAP.hold - .02, LEAP.off, st.t), false); toward('hop', smooth(.06, .22, l.on ? l.t : 0), false); toward('reach', .8 * smooth(.60, .92, u), false); w = 24; }
-      else { const c = 1 - smooth(.12, .40, d), p = held ? 0 : Math.sin(Math.PI * clamp((d - .34) / .56, 0, 1)); toward('land', c, false); g[HY] -= .06 * c + .10 * p; g[FWD] += .14 * p; g[H0] -= .30 * p; g[H1] -= .34 * p; g[H0 + 2] -= .10 * p; g[H1 + 2] -= .10 * p; w = mix(w, 22, c); }
+      else { const c = 1 - smooth(.12, .40, d), p = held ? 0 : Math.sin(Math.PI * clamp((d - .34) / .56, 0, 1)); toward('touch', c, false); g[HY] -= .06 * c + .10 * p; g[FWD] += .14 * p; g[H0] -= .30 * p; g[H1] -= .34 * p; g[H0 + 2] -= .10 * p; g[H1 + 2] -= .10 * p; w = mix(w, 22, c); }
     }
-    if (st.pending) {                                     // ha già lasciato: le gambe si distendono arrivando sul labbro. Chi lascia troppo presto si srotola sulla neve, e si vede
-      const tl = (T.zLip - view.z) / Math.max(2, st.s), up = smooth(.12, 0, tl) * .8, slip = clamp((1 - st.pending.q) * 2.2, 0, 1) * smooth(.30, .02, tl);
-      g[HY] = mix(g[HY], 1.04, up); g[FWD] = mix(g[FWD], .20, up); g[HX] = mix(g[HX], .05, up); g[TW] = mix(g[TW], Math.sign(st.pending.off) * .5, slip); g[PYAW] = mix(g[PYAW], Math.sign(st.pending.off) * .2, slip); w = 20;
-    }
+    coilUp(g, dt); w = mix(w, 24, a.coil); if (a.rel) w = 40;
+    if (st.pending) { const tl = (T.zLip - view.z) / Math.max(2, st.s), slip = clamp((1 - st.pending.q) * 2.2, 0, 1) * smooth(.30, .02, tl); g[TW] = mix(g[TW], Math.sign(st.pending.off) * .5, slip); g[PYAW] = mix(g[PYAW], Math.sign(st.pending.off) * .2, slip); w = 20; }   // chi lascia troppo presto si srotola sulla neve, e si vede
     lookDir = V(.42 * a.flow[1] + 1.1 * (st.pending ? st.pending.off : view.load || 0) * smooth(.16, 0, (T.zLip - view.z) / Math.max(2, view.s)), -.10, 1);   // guarda dove finisce la curva; sul labbro la testa parte per prima verso il giro
   } else if (air) {
-    const T0 = view.airT, popped = st.takeoff && st.takeoff.pop > 0, spin = sp && sp.mode === 'spin', dir = sp ? sp.dir : 0, lead = Math.max(0, 1 - T0 / .55);
-    if (popped && T0 < .17) { toward('pop', 1); w = 26; }
+    coilUp(g, dt); const T0 = view.airT, popped = st.takeoff && st.takeoff.pop > 0, spin = sp && sp.mode === 'spin', dir = sp ? sp.dir : 0, lead = Math.max(0, 1 - (a.rel ? a.rel.t : T0) / .55);
+    if (popped && T0 < .17) { toward('pop', 1); w = 26; } else if (st.launchedHeld) { toward('pop', .5); windPose(g, a.wound, st.switch ? -1 : 1, a.tall); w = 26; }
     else if (st.grabbing && POSES[st.curGrab]) { toward(st.curGrab, 1, false); const n = a.hold[POSES[st.curGrab].by].age; w = 14 + 14 * smooth(0, .08, n) - 9 * smooth(.14, .4, n); }
     else if (st.opened) {
       const flip = sp && sp.mode === 'flip', u = smooth(.1, .6, a.upL.y), live = calm() ? 0 : 1, s1 = Math.sin(T0 * 6.1 + 1) * live, s2 = Math.sin(T0 * 4.3) * live, d = spin ? dir : 0, fast = spin ? smooth(60, 260, sp.omega) : 0, far = smooth(.3, 1.6, a.tGround);
@@ -3510,9 +3549,10 @@ function bodyPose(dt, t) {
     }
     else { toward('tuck', .85); w = 13; }
     if (spin && !st.grabbing && !st.opened && T0 >= .17) { const h = dir > 0 ? H0 : H1; g[h] = .20; g[h + 1] = .30; g[h + 2] = -.02; }                      // raccolto: il braccio che guida resta un po' aperto
-    if (spin) { const c = st.grabbing ? .35 : 1; g[TW] += dir * .75 * lead * c; g[PYAW] += dir * .2 * lead * c;            // le spalle anticipano la tavola
+    if (a.rel && !st.grabbing) { fling(g); w = Math.max(w, 40 * smooth(.36, .16, a.rel.t)); }
+    if (spin) { const c = st.grabbing ? .35 : a.rel ? smooth(.1, .4, a.rel.t) : 1; g[TW] += dir * .75 * lead * c; g[PYAW] += dir * .2 * lead * c;            // le spalle anticipano la tavola
       if (sp.parked > 2) { const k = smooth(0, 50, sp.parked) * (st.grabbing ? .4 : 1); g[TW] += dir * Math.min(75, sp.parked) * DEG * (st.grabbing ? .35 : .8); g[PYAW] += dir * .3 * k; g[H0 + 1] = mix(g[H0 + 1], .48, k); g[H1 + 1] = mix(g[H1 + 1], .48, k); g[H0 + 2] = mix(g[H0 + 2], dir > 0 ? .16 : -.12, k); g[H1 + 2] = mix(g[H1 + 2], dir > 0 ? -.12 : .16, k); w = 14; } }
-    else if (sp && sp.mode === 'flip') { g[LEAN] += dir * .5 * Math.max(0, 1 - T0 / .7) * (st.grabbing ? .3 : 1); if (!st.grabbing && !st.opened) toward('tuck', 1); }
+    else if (sp && sp.mode === 'flip') { g[LEAN] += dir * .5 * Math.max(0, 1 - T0 / .7) * (st.grabbing ? .3 : 1); if (!st.grabbing && !st.opened) toward('tuck', a.rel ? smooth(.16, .40, a.rel.t) : 1); }
     else if (sp) g[TW] += -sp.shifty * .6 * DEG;
     const down = smooth(st.grabbing ? .30 : .40, .10, a.tGround); toward('reach', down * .9);                                // le gambe cercano la neve, anche se la presa è ancora tenuta
     if (spin) { const c = down * smooth(60, 300, sp.omega + sp.parked); g[TW] -= dir * .30 * c; if (dir > 0) { g[H0 + 2] += .12 * c; g[H1 + 2] -= .12 * c; } else { g[H1 + 2] -= .16 * c; g[H1] -= .10 * c; } }     // e le spalle frenano la rotazione; in backside il braccio dietro resta basso, sennò copre il viso
@@ -3521,12 +3561,12 @@ function bodyPose(dt, t) {
   } else if (crash) {
     const u = a.t / 1.12; toward('ball', 1, false); toward('sit', smooth(.55, .95, u), false); w = 14; const f = 1 - smooth(.5, 1, u); g[H0 + 2] += Math.sin(a.t * 15) * .3 * f; g[H1 + 2] += Math.cos(a.t * 13) * .3 * f; lookDir = u > 1 ? V(-.7, .1, .5) : null;
   } else {                                               // ride: ammortizza con le ginocchia, poi si rialza
-    const I = a.impact, h = .10 + .16 * I, env = 1 - smooth(h, h + .38 + .3 * I, a.t);
+    const I = a.impact, high = smooth(2.3, 3.4, a.flown ? a.flown.T : 0), h = .10 + .16 * I + .07 * high, env = 1 - smooth(h, h + .38 + .3 * I, a.t);
     const f = a.flown || {}, up = smooth(h + .06, h + .42, a.t) * (1 - smooth(1.15, 1.9, a.t)), big = smooth(2.2, 3.4, f.T || 0), v = (f.turns || 0) % 3 - 1, d = f.dir || 0;
     if (f.flip) toward('wing', up * .75); else if (f.T) toward('rise', up * (.6 + .3 * big));                              // si rialza e scarica quello che ha appena fatto: petto aperto dopo un flip, spalle che finiscono il giro dopo una rotazione
     g[TW] += d * .30 * up; g[H0 + 2] -= d * .13 * up; g[H1 + 2] += d * .13 * up; g[H0 + 1] += .06 * v * up; g[H1 + 2] += .09 * v * up; g[FWD] -= .08 * v * up;
-    toward('land', env * (.55 + .45 * I)); w = 11 + 13 * env;
-    g[TW] -= d * .30 * env; g[H0 + 2] += d * .20 * env; g[H1 + 2] -= d * .20 * env; g[LEAN] += (f.flip ? -f.flip * .16 : (f.tilt || 0) * .07) * env; if (f.flip) { g[H0 + 2] += .20 * env; g[H1 + 2] += .14 * env; } g[HY] += .05 * v * env;
+    toward('land', env * (.45 + .32 * I + .22 * high)); w = 10 + 8 * env;
+    g[TW] -= d * .30 * env; g[H0 + 2] += d * .20 * env; g[H1 + 2] -= d * .20 * env; g[LEAN] += (f.flip ? -f.flip * .16 : (f.tilt || 0) * .07) * env; if (f.flip) { g[H0 + 2] += .20 * env; g[H1 + 2] += .14 * env; } g[HY] += .03 * v * env;
     if (a.quality === 'sketchy') { const k = 1 - smooth(.75, 1.25, a.t); toward('messy', k); g[H0 + 2] += Math.sin(a.t * 14) * .26 * k; g[H1 + 2] += Math.cos(a.t * 12) * .26 * k; g[LEAN] += Math.sin(a.t * 9) * .22 * k; }
     if (a.quality === 'perfect') toward('stoked', smooth(.50, .80, a.t));
     lookDir = V(0, -.15, 1);
@@ -3537,8 +3577,8 @@ function bodyPose(dt, t) {
   // sguardo
   if (lookDir) { const l = lookDir.normalize().applyQuaternion(qi).applyQuaternion(rider.rig.q[3].clone().invert()); let yw = Math.atan2(l.z, -l.x); const pt = Math.atan2(l.y, Math.hypot(l.x, l.z)), lim = 1.15; if (Math.abs(yw) > 2.1) yw = (sp && sp.dir && air ? sp.dir : Math.sign(a.x[LY]) || 1) * lim; g[LY] = clamp(yw, -lim, lim); g[LP] = clamp(pt, -.62, .78); } else g[LY] = g[LP] = 0;
   // dalla rincorsa allo stacco i gesti si passano il testimone: la meta si sposta in un paio di fotogrammi e il ritmo della molla con lei, così nessuna mano parte di scatto
-  a.w += (w - a.w) * damp(18, dt); if (a.phase === 'ground' && !a.leap || air && view.airT < .36) { w = Math.min(w, a.w); const u = air ? smooth(.16, .36, view.airT) : 0, kg = mix(34, 110, Math.max(a.busy, smooth(.25, 1.6, Math.abs(a.windV)))), k = damp(air ? mix(50, 90, u) : kg, dt), ka = damp(air ? mix(20, 90, u) : kg, dt); for (let i = 0; i < DIM; i++) g[i] = a.meta[i] += (g[i] - a.meta[i]) * (i >= H0 && i < 21 ? ka : k); } else a.meta.set(g);
-  springs(w, dt, air ? w * mix(.58, 1, smooth(.10, .36, view.airT)) : w);   // allo stacco le braccia seguono le spalle, non partono con loro
+  a.w += (w - a.w) * damp(18, dt); if (a.phase === 'ground' && !a.leap || air && view.airT < .36) { w = Math.min(w, a.rel ? a.w + 14 : a.w); const u = air ? smooth(.16, .36, view.airT) : 0, kg = a.rel ? 130 : mix(34, 110, Math.max(a.busy, smooth(.25, 1.6, Math.abs(a.windV)), smooth(.2, 1.4, Math.abs(a.tallV)))), kf = a.rel ? smooth(.36, .16, a.rel.t) : 0, k = damp(air ? mix(mix(50, 90, u), 130, kf) : kg, dt), ka = damp(air ? mix(mix(20, 90, u), 90, kf) : kg, dt); for (let i = 0; i < DIM; i++) g[i] = a.meta[i] += (g[i] - a.meta[i]) * (i >= H0 && i < 21 ? ka : k); } else a.meta.set(g);
+  springs(w, dt, air ? w * (a.rel ? .8 : mix(.58, 1, smooth(.10, .36, view.airT))) : w * (a.rel ? .8 : 1));   // allo stacco le braccia seguono le spalle, non partono con loro
   // presa: la mano raggiunge il punto esatto sulla tavola e ci resta; se il grab cambia in volo si apre, si stacca e scorre sul nuovo punto
   const name = air && st.grabbing && view.airT > .1 && a.tGround > .16 && POSES[st.curGrab] ? st.curGrab : null;   // un attimo prima di toccare la mano lascia la tavola
   const p = { soft: damp(16, dt), grab: [0, 0], pull: [0, 0], wrist: [V(), V()], wristQ: [new THREE.Quaternion(), new THREE.Quaternion()], arc: [V(), V()], elbow: [V(), V()], curl: [RELAX, RELAX], level: a.level.lerp(_low.copy(a.upL).multiplyScalar(smooth(0, .8, a.upL.y)), damp(9, dt)) };   // la testa cerca l'orizzonte con calma
@@ -3555,16 +3595,18 @@ function bodyPose(dt, t) {
   }
   if (a.leap && st.t < .24) { _iq.copy(a.q).invert(); const k = 1 - smooth(LEAP.hold, LEAP.hold + .08, st.t); for (const i of [0, 1]) { barGrip(i, k); if (k > 0) { const f = freeHand[i]; p.grab[i] = k; p.wrist[i].copy(f.p); p.wristQ[i].copy(f.q); p.elbow[i].copy(f.e); p.curl[i] = RELAX.map((v, n) => mix(v, f.c[n], smooth(.55, 1, k))); } } }   // le mani restano sulle sbarre finché non sono dietro le anche, poi lasciano
   const x = a.x, breath = started && a.phase !== 'ride' ? 0 : Math.sin(t * 2.1) * .008, buzz = !air && started && !calm() ? Math.sin(t * 41) * .004 * clamp(st.s / 14, 0, 1) : 0;
-  const rise = a.phase === 'ground' ? clamp(1.115 - x[HY], 0, .28) * Math.min(1, a.swap * 1.15) : 0;     // cambio di lamina: le gambe si distendono e la tavola passa leggera. Sommato dopo le molle, così non arriva tardi
-  const beat = a.phase === 'ground' ? .055 * a.chat * (st.switch ? -1 : 1) : 0;   // la tavola sbatte e le gambe assorbono: la testa trema molto meno dei piedi
-  Object.assign(p, { hx: x[HX] + x[HY] * beat, hy: clamp(x[HY] + rise + breath + buzz - (a.phase === 'ground' ? .75 * a.jolt / RIDER_SCALE : 0), .32, 1.13), hz: x[HZ], pYaw: x[PYAW], fwd: x[FWD] - beat, side: x[LEAN], tw: x[TW], lookYaw: x[LY], lookPitch: x[LP], hand: [[x[9], x[10], x[11] + breath], [x[12], x[13], x[14] + breath]], pole: [[x[15], x[16], x[17]], [x[18], x[19], x[20]]], knee: [x[21], x[22]] });
+  const beat = a.phase === 'ground' ? .055 * a.chat * (1 - a.brake) * (st.switch ? -1 : 1) : 0;   // la tavola sbatte e le gambe assorbono: la testa trema molto meno dei piedi
+  Object.assign(p, { hx: x[HX] + x[HY] * beat, hy: clamp(x[HY] + breath + buzz - (a.phase === 'ground' ? .75 * a.jolt / RIDER_SCALE : 0), .32, 1.13), hz: x[HZ], pYaw: x[PYAW], fwd: x[FWD] - beat, side: x[LEAN], tw: x[TW], lookYaw: x[LY], lookPitch: x[LP], hand: [[x[9], x[10], x[11] + breath], [x[12], x[13], x[14] + breath]], pole: [[x[15], x[16], x[17]], [x[18], x[19], x[20]]], knee: [x[21], x[22]] });
+  if (!crash) { const e = a.hang - a.lean, d = e / (1 + (e / HANG.max) ** 4) ** .25 * (st.switch ? -1 : 1) * (1 - smooth(0, .4, a.brake)), c = Math.cos(d), n = Math.sin(d), x = p.hx, y = p.hy; p.hx = x * c + y * n; p.hy = Math.min(1.13, y * c - x * n); p.fwd -= d; }   // tutto il corpo gira intorno ai piedi di quanto è avanti o indietro rispetto alla tavola
+  if (a.phase === 'ground') { const k = Math.min(1, a.swap * CREST.k) * smooth(CREST.from, 0, Math.abs(mix(a.lean, a.hang, CREST.body))) * (1 - smooth(0, .6, a.brake)); p.hx = mix(p.hx, .10, CREST.mid * k); p.hy += clamp(1.115 - 2 * Math.max(0, p.hx - .10) ** 2 - p.hy, 0, .28) * k; }   // cambio di lamina: il bacino passa sopra i piedi, le gambe si distendono e la tavola passa leggera. Dopo le molle, così la cima cade a tavola piatta
+  if (a.push > .001) { const k = a.push; p.hy = mix(p.hy, 1.10, k); p.hx = mix(p.hx, .03, k); p.fwd = mix(p.fwd, .16, .85 * k); }   // dopo le molle: la spinta delle gambe non arriva tardi
   // andata e ritorno della mano passano al largo delle ginocchia
   for (const i of [0, 1]) { const h = a.hold[i]; h.wide = clamp((h.wide || 0) + (h.w > 0 ? dt / .06 : -dt / .38), 0, 1); if (h.wide) { const k = smooth(0, 1, h.wide); p.hand[i] = p.hand[i].map((v, n) => mix(v, OUTSIDE[n], k)); } }
   // il busto va incontro alla mano con una sola curva continua: la correzione piena si calcola a parte e si dosa. Alla fine della presa resta l'ultima e svanisce, senza rincorrere la mano che si stacca
   const PULL = ['hx', 'hy', 'hz', 'side', 'fwd']; if (name !== a.pullOf) { a.pullOf = name; a.pullSoft = a.pullW > 0 ? .45 : 0; } a.pullSoft -= dt;                      // cambio di presa in volo: si passa da una piega all'altra senza salti
   if (name) { const full = { ...p }, k = a.pullSoft > 0 ? damp(11, dt) : 1; rider.rig.gather(full, [0, 1].map((i) => +(POSES[name].by === i))); PULL.forEach((key, n) => { a.pull[n] += (full[key] - p[key] - a.pull[n]) * k; }); }
   a.pullW = clamp(a.pullW + (name ? dt / .30 : -dt / .34), 0, 1); const pk = smooth(0, 1, a.pullW); PULL.forEach((k, n) => { p[k] += a.pull[n] * pk; });
-  const feet = air ? Math.max(smooth(.16, .02, view.airT), smooth(.16, .04, a.tGround)) : crash || a.leap && a.leap.on ? 0 : 1; stand(p, feet);
+  const feet = air ? Math.max(smooth(.16, .02, view.airT), smooth(.16, .04, a.tGround)) : crash ? 0 : 1; { const on = a.phase === 'ride' ? a.t < 1 : a.phase !== 'ground' || a.leap && a.leap.on && a.leap.t < .8 * a.leap.T; a.free += ((on ? 1 : 0) - a.free) * damp(on ? 16 : a.leap ? 20 : 4, dt); a.free = Math.max(a.free, smooth(0, .5, a.coil)); stand(p, feet, legs(a.phase === 'ground' ? smooth(.10, 1.1, st.t) : 1, a.free)); }
   if (feet && !air) {                                    // il sedere non tocca mai la neve: se la piega lo porta troppo giù il bacino sale in verticale, piano, prima di arrivarci
     const h = _low.set(p.hx, p.hy, p.hz).applyMatrix4(rider.root.matrixWorld).y - under(_low.x, _low.z) - RUMP.r * RIDER_SCALE, d = RUMP.min - h, up = d < -RUMP.soft ? 0 : d > RUMP.soft ? d : (d + RUMP.soft) ** 2 / (4 * RUMP.soft);
     if (up > 0) { const k = up / RIDER_SCALE; p.hx += a.upL.x * k; p.hy = Math.min(1.13, p.hy + a.upL.y * k); p.hz += a.upL.z * k; }
@@ -3735,7 +3777,7 @@ function placeStart(dt) {
   const swing = jog * c1, p = { soft: damp(20, dt), foot, grab: [freeHand[0].w, freeHand[1].w], pull: [0, 0], wrist: freeHand.map((f) => f.p), wristQ: freeHand.map((f) => f.q), elbow: freeHand.map((f) => f.e), arc: [V(), V()], curl: freeHand.map((f) => RELAX.map((v, n) => mix(v, f.c[n], smooth(.55, 1, f.w)))), level: a.level.lerp(_low.copy(a.upL), damp(9, dt)),
     hx: x[HX], hy: clamp(hy + breath * .5, .32, 1.13), hz: x[HZ], pYaw: x[PYAW] - .16 * swing, fwd: x[FWD], side: x[LEAN], tw: x[TW] + .30 * swing, lookYaw: x[LY], lookPitch: x[LP], shrug: [breath, breath],
     hand: [[x[9] - .34 * swing, x[10], x[11] + breath + .10 * jog * Math.abs(c1)], [x[12], x[13], x[14] + breath]], pole: [[x[15], x[16], x[17]], [x[18], x[19], x[20]]], knee: [x[21], x[22]] };
-  if (onBoard && t > CUE.rise) p.pull = [0, 0];
+  if (onBoard && t > CUE.rise) { p.pull = [0, 0]; stand(p, k(CUE.rise, CUE.rise + .30), legs(0, 0)); }
   applyRig(rider.rig.solve(p)); root.updateMatrixWorld();
   startFx(t);
 }

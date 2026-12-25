@@ -22,3 +22,16 @@ Parole dell'utente: "non mi sembra molto fluido, non capisco il perche', anche c
 Cercare le cause vere: scatti di posizione, direzione, camera o posa (misurare accelerazione e strappo fotogramma per fotogramma), ritardo tra pollice e curva (massimo circa 0,1 s percepiti), allineamento alla corsia che litiga col pollice, lavoro per fotogramma troppo pesante sul telefono, qualita' che sale e scende da sola, neve C.
 ## Controlli
 Giocatori simulati (principiante, allenato, bravo) con le percentuali di S buona, Perfetto e cadute per trick; gesti a caso senza scatti ne' errori; stessi gesti = stesso risultato; dito e tasti veri nel browser; M e L; regular e switch; meno animazioni; 320, 390, PC. Poi i 655 trick con gesti nuovi.
+
+# AGGIUNTA (25/12, 2:30): valutare piu' schemi di comandi
+Parole dell'utente: "valuta anche un SECONDO STICK A DESTRA, quello lo usi per virare a sinistra e a destra per fare la curva e per muoverti in giro, e quello a SINISTRA lo tiriamo per CARICARE DI SPALLE la rotazione. Valuta tutte le opzioni per fare le curve e la rotazione, la cosa piu' realistica possibile. Cerca online com'e' la realta'. Il gioco deve essere difficile per una classifica, pero' non troppo, deve restare divertente. Fai te, valuta tutto."
+## Cosa resta uguale in tutti gli schemi
+Fisica del carving, S a tre curve, voto e bonus sullo spin, uscita dove punta la tavola, pop sul labbro.
+## La fisica riceve due ingressi separati
+- steer (-1..1, + = sinistra): lamina, cioe' dove va la tavola.
+- barOff (-1..1): spalle, cioe' verso e potenza della rotazione. Lo stacco (barHeld che finisce) = pop.
+## Schemi da costruire e confrontare (scelta provvisoria nelle impostazioni)
+1. UNO STICK: sinistra guida e carica insieme (quanto sei sulla lamina allo stacco = potenza).
+2. DUE STICK: destra = TAVOLA (di lato curva; giu' = freno di traverso), sinistra = SPALLE (di lato tira e carica la rotazione, lascia sul labbro = pop). In aria come adesso: destra i 4 grab, sinistra frena o spinge. Il fuori asse va trovato un posto: su/giu' della sinistra (la spalla che scende, come nella realta'), oppure la levetta di adesso in piccolo. Regola facile da ricordare: sinistra = busto, destra = tavola.
+3. Eventuale terzo schema se la ricerca o le prove ne mostrano uno migliore (per esempio spalle caricate dal lato opposto e lanciate sul labbro).
+Per ognuno: quanto e' realistico, quanto e' chiaro senza spiegazioni, quanto si fa bene con due pollici a 320-430 px, quanta pratica premia, quanto diverte, tastiera e mouse.

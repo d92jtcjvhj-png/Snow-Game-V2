@@ -78,3 +78,7 @@ Gravi: lamina che cambia lato da sola tenendo il pollice fermo (S regalata, vers
 
 # VERIFICA 2 (25/12, corpo e partenza, a6104 su 2c6d2d7)
 Partenza chiusa. Corpo: di punte in ginocchio (caviglia oltre 35°), sedere nella neve quando gratta, statua nella curva grande, poco alleggerimento, guanto sul casco, ultima curva frontside poco inclinata -> a4863. FRENO sopra la tavola a 390 sulla L e scritta Punte/Talloni sul viso a 320 -> ad894. Dopo: unione, nuova verifica incrociata (a6104 sulla guida, abc48 sul corpo), 655 trick.
+
+# RICHIESTA DELL'UTENTE (25/12, ~12:50 Roma)
+"se invece di controllare il senso di rotazione con quello di destra facessimo con quello di sinistra?" -> schema nuovo predefinito: destro = tavola; sinistro = tutto il trick (di lato verso e quanto giri, su cork, giù misty/rodeo, solo su/giù flip). La S serve a reggere: ultima curva dallo stesso lato del giro = pieno; senza curve tetti 540/720; opposta = meno. Sostituisce Torsione; la fionda resta per confronto. Affidato ad ad894.
+Prima: non capiva la levetta sinistra (ventaglio, schema mandato: _lavoro/fase4/schemi/), flip troppo stretti (34-40 px M, 30-32 L) da allargare.

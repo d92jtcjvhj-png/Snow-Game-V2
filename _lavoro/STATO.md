@@ -11,3 +11,10 @@ L'utente dorme: niente domande, decido io, al mattino messaggio breve in italian
 1. Verifica con agenti DIVERSI di ogni pezzo; difetti all'autore. 2. Unione in f5-unito. 3. 655 trick con gesti nuovi, tempo reale telefono e PC, limiti, 320/390/PC, meno animazioni. 4. Aggiornare il link di PROVA (anche con versioni intermedie buone), poi il link principale quando tutto e' a posto. 5. Continuare a migliorare la curva tutta la notte.
 ## Regole e decisioni
 CURVA3.md (in fondo DECISIONE SUI COMANDI), FASE4.md, ricerca_curve/, schemi/. Futuro: appunti/DOPO.md.
+
+
+## 25/12, 11:00 UTC (12:00 Roma): ripresa dopo il reset
+- Link di prova fermo a 1798180628-56c5 (= f5-unito 49d57bf). Link principale fermo a 1798148123-e168.
+- In corso: ad894 (guida, consigli, freno; ramo lavoro/f5-curva, 5356ac3) e a4863 (corpo di punte; ramo lavoro/f5-corpo).
+- Dopo: unire in f5-unito, verifica incrociata (a6104 sulla guida, abc48 sul corpo), aggiornare la prova, 655 trick, poi il link principale.
+- Prossima ripresa automatica: 16:05 UTC.

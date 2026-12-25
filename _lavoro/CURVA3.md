@@ -82,3 +82,6 @@ Partenza chiusa. Corpo: di punte in ginocchio (caviglia oltre 35°), sedere nell
 # RICHIESTA DELL'UTENTE (25/12, ~12:50 Roma)
 "se invece di controllare il senso di rotazione con quello di destra facessimo con quello di sinistra?" -> schema nuovo predefinito: destro = tavola; sinistro = tutto il trick (di lato verso e quanto giri, su cork, giù misty/rodeo, solo su/giù flip). La S serve a reggere: ultima curva dallo stesso lato del giro = pieno; senza curve tetti 540/720; opposta = meno. Sostituisce Torsione; la fionda resta per confronto. Affidato ad ad894.
 Prima: non capiva la levetta sinistra (ventaglio, schema mandato: _lavoro/fase4/schemi/), flip troppo stretti (34-40 px M, 30-32 L) da allargare.
+
+# VERIFICA 3 (25/12, 13:00 Roma, a6104 su b6ce7f3: guida e consigli)
+Tengono lamina, verso, ripetizioni, scorciatoie. 7 medi mandati ad ad894: FRENO nascosto che fa partire un 180; 900 sulla L con una curva sola; consiglio sulla prima curva corta; pollice alzato che cancella la S; cadute di rotazione spiegate con la curva; "carica di più" inutile; controrotazione che peggiora. Link di prova: 1798199813-8359 = f5-unito fb7dd33 (schema croce predefinito).
